@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
+Released as `v0.1.0`.
+
 ### Added
 
 - murmur, a feed service for the apps of ward: posts, comments with replies, reactions and the lists of them, over gRPC and HTTP/JSON, with PostgreSQL. Each app, one `[[apps]]` table, has posts, audiences, reactions, limits, word lists, keys and events of its own.
