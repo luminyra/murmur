@@ -21,6 +21,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Events `post.created`, `post.deleted`, `comment.created`, `comment.deleted` and `reaction.added`, to NATS JetStream and signed webhooks, with the IDs of everyone concerned and no text.
 - Users and machines whom ward deletes, told of over NATS or by webhook, lose what they left, in batches.
 - `murmur check`, discovery with Consul, workload identity, telemetry, and routes for quay in [deploy/quay.toml](deploy/quay.toml).
+- sdk: `Dial` and `Connect`, helpers for audiences, hidden pairs and subscriptions, `PostAs`, `CommentAs`, `DeletePost`, `DeleteComment` and `ForUser`, and `Events` with `Webhook`, `Dove` and `NewConsumer`.
+
+## [event 0.1.0, api 0.1.0] - 2026-12-24
+
+Released as `event/v0.1.0`, `api/v0.1.0`.
+
+### Added
+
 - api: the package `murmur.v1`.
 - event: the types, subjects and bodies of the events.
-- sdk: `Dial` and `Connect`, helpers for audiences, hidden pairs and subscriptions, `PostAs`, `CommentAs`, `DeletePost`, `DeleteComment` and `ForUser`, and `Events` with `Webhook`, `Dove` and `NewConsumer`.
