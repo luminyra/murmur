@@ -1,0 +1,487 @@
+//go:build integration
+
+// Package e2e runs murmur against PostgreSQL and an embedded NATS server,
+// with ward's signing key: users call with tokens as ward issues them, over
+// gRPC, HTTP/JSON or behind a gateway, backends with the SDK, and the app's
+// webhook is the SDK's receiver. Two apps, shop and blog, share the users.
+package e2e
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/luminyra/cask/casktest"
+	"github.com/luminyra/hail"
+	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
+	"github.com/luminyra/murmur/event"
+	"github.com/luminyra/murmur/internal/murmur"
+	murmursdk "github.com/luminyra/murmur/sdk"
+	"github.com/luminyra/seal"
+	"github.com/nats-io/nats-server/v2/server"
+	natsgo "github.com/nats-io/nats.go"
+	"github.com/nats-io/nats.go/jetstream"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+)
+
+const (
+	issuer  = "https://ward.test"
+	shop    = "shop"
+	blog    = "blog"
+	shopKey = "murmur_sk_shop0123456789abcdef0123456789ab"
+	blogKey = "murmur_sk_blog0123456789abcdef0123456789ab"
+
+	notFound = "MURMUR_NOT_FOUND"
+)
+
+var gatewaySecret = []byte("0123456789abcdef0123456789abcdef")
+
+type logBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *logBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *logBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+// startNATS runs a NATS server with JetStream for the test.
+func startNATS(t testing.TB) string {
+	t.Helper()
+	s, err := server.NewServer(&server.Options{Host: "127.0.0.1", Port: -1, JetStream: true, StoreDir: t.TempDir(), NoLog: true, NoSigs: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	go s.Start()
+	if !s.ReadyForConnections(10 * time.Second) {
+		t.Fatal("NATS did not start")
+	}
+	t.Cleanup(func() { s.Shutdown(); s.WaitForShutdown() })
+	return s.ClientURL()
+}
+
+// told is an event as someone received it.
+type told struct {
+	id, typ, app string
+	body         string
+}
+
+// ear collects events.
+type ear struct {
+	mu   sync.Mutex
+	got  []told
+	fail int // how many of the next to refuse
+}
+
+func (r *ear) add(id string, t event.Type, app string, data any) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.fail > 0 {
+		r.fail--
+		return fmt.Errorf("down")
+	}
+	body, err := json.Marshal(data)
+	r.got = append(r.got, told{id, string(t), app, string(body)})
+	return err
+}
+
+func (r *ear) all() []told {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.got)
+}
+
+// events gives everything murmur tells to r.
+func (r *ear) events() murmursdk.Events {
+	post := func(_ context.Context, m event.Message[event.PostData]) error {
+		return r.add(m.ID, m.Type, m.Data.AppID, m.Data)
+	}
+	comment := func(_ context.Context, m event.Message[event.CommentData]) error {
+		return r.add(m.ID, m.Type, m.Data.AppID, m.Data)
+	}
+	return murmursdk.Events{
+		PostCreated: post, PostDeleted: post, CommentCreated: comment, CommentDeleted: comment,
+		ReactionAdded: func(_ context.Context, m event.Message[event.ReactionData]) error {
+			return r.add(m.ID, m.Type, m.Data.AppID, m.Data)
+		},
+	}
+}
+
+// env is a running murmur with its dependencies.
+type env struct {
+	t      testing.TB
+	signer *seal.Signer
+	hook   *ear
+	hooks  hail.Secret // signs ward's webhooks
+	db     *sql.DB
+	js     jetstream.JetStream
+	config string // the path of the configuration
+	log    *logBuffer
+	addrs  map[string]net.Addr
+	shop   *murmursdk.Client
+	blog   *murmursdk.Client
+	murmurv1.FeedServiceClient
+}
+
+// settings change the configuration of a test: more is added at its end, and
+// app to the table of the app shop.
+type settings struct{ app, more string }
+
+func start(t testing.TB) *env {
+	t.Helper()
+	return startWith(t, settings{})
+}
+
+func startWith(t testing.TB, with settings) *env {
+	t.Helper()
+	natsURL := startNATS(t)
+	key, err := seal.GenerateKey("EdDSA")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ring, err := seal.NewKeyRing(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, err := seal.NewSigner(seal.SignerConfig{Issuer: issuer, Keys: ring, Type: "at+jwt"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jwks := httptest.NewServer(ring.Handler(time.Minute))
+	t.Cleanup(jwks.Close)
+
+	e := &env{t: t, signer: signer, hook: &ear{}, hooks: hail.NewSecret(), log: &logBuffer{}}
+	hookSecret := hail.NewSecret()
+	handler, err := murmursdk.Webhook{Secrets: []string{hookSecret.Encode()}, Events: e.hook.events()}.Handler()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hooks := httptest.NewServer(handler)
+	t.Cleanup(hooks.Close)
+
+	databaseURL := casktest.URL(t, "MURMUR_TEST_DATABASE_URL")
+	if e.db, err = sql.Open("pgx", databaseURL); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = e.db.Close() })
+	nc, err := natsgo.Connect(natsURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(nc.Close)
+	if e.js, err = jetstream.New(nc); err != nil {
+		t.Fatal(err)
+	}
+	config := fmt.Sprintf(`
+[[apps]]
+id = "shop"
+name = "Shop"
+keys = [%q]
+machines = true
+subscriptions = "users"
+attachment_prefix = "{author}/"
+reactions = [{ name = "like" }, { name = "keep", private = true }]
+webhook = { enabled = true, url = %q, secrets = [%q], events = ["post.*", "comment.*", "reaction.added"] }
+%s
+
+[[apps]]
+id = "blog"
+keys = [%q]
+reactions = [{ name = "like" }, { name = "keep", private = true }]
+
+[auth]
+issuer = %q
+jwks_url = %q
+gateway_secrets = [%q]
+
+[ward]
+events = { enabled = true }
+webhook = { secrets = [%q] }
+
+[database]
+url = %q
+
+[nats]
+url = %q
+
+[events]
+enabled = true
+interval = "50ms"
+
+[webhooks]
+allow_private_networks = true
+
+[cleanup]
+interval = "200ms"
+batch = 3
+
+[http]
+addr = "127.0.0.1:0"
+
+[grpc]
+addr = "127.0.0.1:0"
+
+[internal]
+addr = "127.0.0.1:0"
+
+[log]
+level = "debug"
+
+[lifecycle]
+shutdown_timeout = "10s"
+
+%s`, shopKey, hooks.URL, hookSecret.Encode(), with.app, blogKey, issuer, jwks.URL, base64.StdEncoding.EncodeToString(gatewaySecret),
+		e.hooks.Encode(), databaseURL, natsURL, with.more)
+	if !strings.Contains(with.app, "limits") {
+		// Tests that are not of the limits do more than a user does.
+		config = strings.ReplaceAll(config, "machines = true", "machines = true\n"+noLimits)
+	}
+	config = strings.ReplaceAll(config, "id = \"blog\"", "id = \"blog\"\n"+noLimits)
+	e.config = filepath.Join(t.TempDir(), "murmur.toml")
+	if err := os.WriteFile(e.config, []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.addrs = e.run()
+	e.FeedServiceClient = e.connect(e.addrs)
+	e.shop, e.blog = e.backend(shopKey), e.backend(blogKey)
+	return e
+}
+
+const noLimits = `limits = { posts = { max = 0 }, comments = { max = 0 }, reactions = { max = 0 }, subscriptions = { max = 0 } }`
+
+// run starts a replica of murmur and returns its addresses.
+func (e *env) run() map[string]net.Addr {
+	t := e.t
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	started, done := make(chan map[string]net.Addr, 1), make(chan error, 1)
+	go func() {
+		done <- murmur.Run(ctx, []string{"-config", e.config}, murmur.Options{
+			Version: "test", Log: e.log, Lookup: func(string) (string, bool) { return "", false },
+			Started: func(a map[string]net.Addr) { started <- a },
+		})
+	}()
+	select {
+	case addrs := <-started:
+		t.Cleanup(func() {
+			http.DefaultClient.CloseIdleConnections()
+			cancel()
+			select {
+			case err := <-done:
+				if err != nil {
+					t.Errorf("murmur stopped with %v", err)
+				}
+			case <-time.After(30 * time.Second):
+				t.Error("murmur did not stop")
+			}
+			if t.Failed() && os.Getenv("MURMUR_TEST_LOG") != "" {
+				t.Log(e.log)
+			}
+		})
+		return addrs
+	case err := <-done:
+		cancel()
+		t.Fatalf("murmur did not start: %v\n%s", err, e.log)
+	case <-time.After(30 * time.Second):
+		cancel()
+		t.Fatalf("murmur did not start in time\n%s", e.log)
+	}
+	return nil
+}
+
+func (e *env) connect(addrs map[string]net.Addr) murmurv1.FeedServiceClient {
+	e.t.Helper()
+	conn, err := grpc.NewClient(addrs["grpc"].String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	e.t.Cleanup(func() { _ = conn.Close() })
+	return murmurv1.NewFeedServiceClient(conn)
+}
+
+func (e *env) backend(key string) *murmursdk.Client {
+	e.t.Helper()
+	c, err := murmursdk.Dial(murmursdk.ClientConfig{Address: e.addrs["grpc"].String(), Key: key, Insecure: true})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	e.t.Cleanup(func() { _ = c.Close() })
+	return c
+}
+
+// token is an access token of user in app, as ward issues it.
+func (e *env) token(app, user string) string {
+	e.t.Helper()
+	tok, err := e.signer.Sign(context.Background(), seal.Token{Subject: user, Audience: []string{app}, TTL: time.Hour, Extra: map[string]any{"sid": "s-" + user}})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return tok
+}
+
+func (e *env) in(app, user string) context.Context {
+	return metadata.AppendToOutgoingContext(context.Background(), "authorization", "Bearer "+e.token(app, user))
+}
+
+// as makes the calls of the context those of user in the app shop.
+func (e *env) as(user string) context.Context { return e.in(shop, user) }
+
+// post publishes a post of user in shop and returns its ID.
+func (e *env) post(user string, c *murmurv1.PostContent) string {
+	e.t.Helper()
+	resp, err := e.CreatePost(e.as(user), &murmurv1.CreatePostRequest{RequestId: fmt.Sprint(time.Now().UnixNano()), Content: c})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return resp.GetPost().GetId()
+}
+
+func (e *env) comment(user, post, replyTo string) string {
+	e.t.Helper()
+	resp, err := e.AddComment(e.as(user), &murmurv1.AddCommentRequest{RequestId: fmt.Sprint(time.Now().UnixNano()), PostId: post, ReplyTo: replyTo, Text: "a comment"})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return resp.GetComment().GetId()
+}
+
+// list returns the IDs of the posts of a whole list, read in pages of size.
+func (e *env) list(ctx context.Context, size int32, req *murmurv1.ListPostsRequest) []string {
+	e.t.Helper()
+	req = &murmurv1.ListPostsRequest{PageSize: size, Following: req.GetFollowing(), Author: req.GetAuthor(), Audience: req.GetAudience(), Reaction: req.GetReaction(), Tags: req.GetTags()}
+	var out []string
+	for {
+		resp, err := e.ListPosts(ctx, req)
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		if len(resp.GetPosts()) > int(size) {
+			e.t.Fatalf("a page of %d, asked for %d", len(resp.GetPosts()), size)
+		}
+		for _, p := range resp.GetPosts() {
+			out = append(out, p.GetId())
+		}
+		if req.PageToken = resp.GetNextPageToken(); req.PageToken == "" {
+			return out
+		}
+	}
+}
+
+// members makes users the members of an audience of shop.
+func (e *env) members(audience string, revision int64, users ...string) {
+	e.t.Helper()
+	if o, err := e.shop.ReplaceMembers(e.t.Context(), audience, revision, users); err != nil || o != murmursdk.Applied {
+		e.t.Fatalf("members of %s: %v, %v", audience, o, err)
+	}
+}
+
+func (e *env) hide(a, b string, revision int64, hidden bool) {
+	e.t.Helper()
+	if o, err := e.shop.SetHiddenPairs(e.t.Context(), murmursdk.HiddenPair{UserID: a, PeerID: b, Hidden: hidden, Revision: revision}); err != nil || o[0] != murmursdk.Applied {
+		e.t.Fatalf("hide %s and %s: %v, %v", a, b, o, err)
+	}
+}
+
+// count runs a SELECT count(*).
+func (e *env) count(query string, args ...any) int {
+	e.t.Helper()
+	var n int
+	if err := e.db.QueryRowContext(e.t.Context(), query, args...).Scan(&n); err != nil {
+		e.t.Fatal(err)
+	}
+	return n
+}
+
+// reason returns the MURMUR_ reason of err, "" for none, or err's own text.
+func reason(err error) string {
+	if err == nil {
+		return ""
+	}
+	for _, d := range status.Convert(err).Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetDomain() == "murmur.luminyra.dev" {
+			return info.GetReason()
+		}
+	}
+	return err.Error()
+}
+
+func (e *env) expect(what string, err error, want string) {
+	e.t.Helper()
+	if got := reason(err); got != want {
+		e.t.Errorf("%s: %q, want %q", what, got, want)
+	}
+}
+
+// call makes an HTTP call with headers, and returns the status and the
+// decoded answer.
+func (e *env) call(method, path string, headers map[string]string, body any) (int, map[string]any) {
+	e.t.Helper()
+	var reader io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		reader = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(e.t.Context(), method, "http://"+e.addrs["http"].String()+path, reader)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	out := map[string]any{}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		e.t.Fatalf("%s %s: %d, %v", method, path, resp.StatusCode, err)
+	}
+	return resp.StatusCode, out
+}
+
+func (e *env) eventually(what string, ok func() bool) {
+	e.t.Helper()
+	for deadline := time.Now().Add(20 * time.Second); !ok(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			e.t.Fatalf("timed out: %s", what)
+		}
+	}
+}
+
+func bearer(token string) map[string]string {
+	return map[string]string{"Authorization": "Bearer " + token}
+}

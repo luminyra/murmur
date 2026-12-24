@@ -1,0 +1,305 @@
+syntax = "proto3";
+
+package murmur.v1;
+
+import "google/api/annotations.proto";
+import "murmur/v1/resources.proto";
+import "trans/v1/access.proto";
+
+option go_package = "github.com/luminyra/murmur/api/gen/go/murmur/v1;murmurv1";
+
+// BackendService is murmur's API for an app's backend, never for users: keep
+// it off the gateway. Call it with Authorization: Bearer <one of the app's
+// murmur_sk_ keys>. The key names the app, and every call acts in it alone.
+//
+// Who knows whom is the app's: its backend tells murmur of it as audiences,
+// hidden pairs and subscriptions. Each change carries a revision, a positive
+// number that the backend raises whenever that state changes, such as the
+// version of the row it comes from. The highest revision stands, so calls
+// may arrive late, twice and in any order, and replaying all of them brings
+// murmur up to date.
+service BackendService {
+  // CreatePost publishes a post as any author, also one who is no ward user,
+  // such as an official account, and to any audience. The app's limits and
+  // its attachment_prefix do not apply; its word lists do.
+  rpc CreatePost(BackendServiceCreatePostRequest) returns (BackendServiceCreatePostResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/posts"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // GetPost returns any post of the app, such as one that was reported.
+  rpc GetPost(BackendServiceGetPostRequest) returns (Post) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/backend/posts/{id}"};
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // DeletePost takes a post down, for a reason that the event and the audit
+  // trail carry. Deleting it again changes nothing.
+  rpc DeletePost(BackendServiceDeletePostRequest) returns (BackendServiceDeletePostResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/posts/{id}:delete"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // AddComment comments on any post of the app as any author, or replies to
+  // a comment. It fails with MURMUR_NOT_FOUND when the author is hidden from
+  // the author of the post or of the comment.
+  rpc AddComment(BackendServiceAddCommentRequest) returns (BackendServiceAddCommentResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/posts/{post_id}/comments"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // GetComment returns any comment of the app.
+  rpc GetComment(BackendServiceGetCommentRequest) returns (Comment) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/backend/comments/{id}"};
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // DeleteComment takes a comment down, as DeletePost does a post.
+  rpc DeleteComment(BackendServiceDeleteCommentRequest) returns (BackendServiceDeleteCommentResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/comments/{id}:delete"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // PutAudience sets who owns an audience and who may post to it, and makes
+  // the audience when there is none.
+  rpc PutAudience(PutAudienceRequest) returns (PutAudienceResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/audiences:put"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // GetAudience returns an audience.
+  rpc GetAudience(GetAudienceRequest) returns (Audience) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/backend/audiences:get"};
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // DeleteAudience deletes an audience with its settings and members of the
+  // same and lower revisions. Its posts are then hidden from all but their
+  // authors for good: an audience made later under the name has none of
+  // them.
+  rpc DeleteAudience(DeleteAudienceRequest) returns (DeleteAudienceResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/audiences:delete"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // ReplaceMembers sets the whole membership of an audience as it was at a
+  // revision, and makes the audience when there is none. Of each user the
+  // highest revision stands: a membership that SetMemberships set at a
+  // higher one stays, and those of the same and lower ones give way.
+  //
+  // A membership of more than 10,000 comes in parts, in any order, which
+  // take effect together with the last to arrive.
+  rpc ReplaceMembers(ReplaceMembersRequest) returns (ReplaceMembersResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/audiences:replaceMembers"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // SetMemberships adds and removes single members, each at a revision of
+  // its audience, and makes the audiences that are not there. All changes of
+  // a call are made together; one that is not APPLIED holds up no other.
+  rpc SetMemberships(SetMembershipsRequest) returns (SetMembershipsResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/memberships:set"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // SetHiddenPairs says of pairs of users whether they are hidden from each
+  // other, always both ways: neither sees the other's posts, comments,
+  // reactions and subscriptions, or can answer them.
+  rpc SetHiddenPairs(SetHiddenPairsRequest) returns (SetHiddenPairsResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/hiddenPairs:set"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+
+  // SetSubscriptions says of users whether they subscribe to authors. It
+  // fails with MURMUR_SUBSCRIPTIONS_BY_USERS in an app whose users do that
+  // themselves.
+  rpc SetSubscriptions(SetSubscriptionsRequest) returns (SetSubscriptionsResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/backend/subscriptions:set"
+      body: "*"
+    };
+    option (trans.v1.access) = {scopes: "murmur.backend"};
+  }
+}
+
+message BackendServiceCreatePostRequest {
+  // Any ID: 1 to 128 bytes of printable ASCII without spaces.
+  string author = 1;
+  // The backend's own ID of the request, which makes the post once per
+  // author, apart from the request IDs of users.
+  string request_id = 2;
+  PostContent content = 3;
+}
+
+message BackendServiceCreatePostResponse {
+  Post post = 1;
+  bool duplicate = 2;
+}
+
+message BackendServiceGetPostRequest {
+  string id = 1;
+}
+
+message BackendServiceDeletePostRequest {
+  string id = 1;
+  // Why: 1 to 500 characters.
+  string reason = 2;
+}
+
+message BackendServiceDeletePostResponse {}
+
+message BackendServiceAddCommentRequest {
+  string post_id = 1;
+  string author = 2;
+  string request_id = 3;
+  string text = 4;
+  string reply_to = 5;
+}
+
+message BackendServiceAddCommentResponse {
+  Comment comment = 1;
+  bool duplicate = 2;
+}
+
+message BackendServiceGetCommentRequest {
+  string id = 1;
+}
+
+message BackendServiceDeleteCommentRequest {
+  string id = 1;
+  // Why: 1 to 500 characters.
+  string reason = 2;
+}
+
+message BackendServiceDeleteCommentResponse {}
+
+message PutAudienceRequest {
+  string name = 1;
+  // Required when posting is OWNER.
+  string owner = 2;
+  Posting posting = 3;
+  int64 revision = 4;
+}
+
+message PutAudienceResponse {
+  Outcome outcome = 1;
+}
+
+message GetAudienceRequest {
+  string name = 1;
+}
+
+message DeleteAudienceRequest {
+  string name = 1;
+  int64 revision = 2;
+}
+
+message DeleteAudienceResponse {
+  Outcome outcome = 1;
+}
+
+message ReplaceMembersRequest {
+  string audience = 1;
+  int64 revision = 2;
+  // At most 10,000, and in all parts together at most
+  // audiences.max_members of murmur's configuration.
+  repeated string user_ids = 3;
+  // Which part this is, from 0, and how many there are; 0 parts is 1.
+  int32 part = 4;
+  int32 parts = 5;
+}
+
+message ReplaceMembersResponse {
+  // PENDING until every part is there.
+  Outcome outcome = 1;
+}
+
+message Membership {
+  string audience = 1;
+  string user_id = 2;
+  // Whether the user is a member.
+  bool member = 3;
+  int64 revision = 4;
+}
+
+message SetMembershipsRequest {
+  // At most 1,000.
+  repeated Membership memberships = 1;
+}
+
+message SetMembershipsResponse {
+  // One for each membership of the request, in its order.
+  repeated Outcome outcomes = 1;
+}
+
+message HiddenPair {
+  string user_id = 1;
+  string peer_id = 2;
+  bool hidden = 3;
+  int64 revision = 4;
+}
+
+message SetHiddenPairsRequest {
+  // At most 1,000.
+  repeated HiddenPair pairs = 1;
+}
+
+message SetHiddenPairsResponse {
+  repeated Outcome outcomes = 1;
+}
+
+message SubscriptionChange {
+  string subscriber = 1;
+  string author = 2;
+  bool subscribed = 3;
+  int64 revision = 4;
+}
+
+message SetSubscriptionsRequest {
+  // At most 1,000.
+  repeated SubscriptionChange subscriptions = 1;
+}
+
+message SetSubscriptionsResponse {
+  repeated Outcome outcomes = 1;
+}

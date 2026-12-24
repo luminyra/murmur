@@ -1,0 +1,125 @@
+# murmur's configuration for deploy/compose.yaml. dev.sh copies it to
+# murmur.local.toml with a fresh database password; fill in the apps, then
+# run make dev. Every setting outside apps can also be set with a MURMUR_
+# variable, such as MURMUR_DATABASE_PASSWORD; murmur -h lists them all.
+
+# The ward apps murmur serves, one [[apps]] table each. Nothing of one
+# reaches another, also when they share ward's users.
+[[apps]]
+id = ""
+# What the log calls it; its ID without a name.
+name = ""
+# The murmur_sk_ keys the app's backends call murmur with: murmur_sk_ and at
+# least 32 random characters, such as "murmur_sk_$(openssl rand -hex 24)".
+keys = []
+# Whether ward's machines of the app, such as its agents, may use the feed as
+# its users do.
+machines = false
+# Who says who subscribes to whom: "backend", or "users", each for themselves.
+subscriptions = "backend"
+# What the key of an attachment of a user's post must start with, so that
+# they post files of their own alone; {author} is their ID. "{author}/" fits
+# crate's keys. Empty allows any key.
+attachment_prefix = ""
+# The kinds of reaction, in the order posts show them. murmur gives none a
+# meaning. A private one is seen by the user who set it alone, who can list
+# the posts it is on.
+reactions = [{ name = "like" }, { name = "save", private = true }]
+# How often one user may do what, across replicas; max = 0 is no limit. These
+# are the defaults. An attempt that fails counts; the retry of one that
+# succeeded does not. Backends have no limits.
+[apps.limits]
+posts = { max = 30, window = "1h" }
+comments = { max = 60, window = "10m" }
+reactions = { max = 300, window = "10m" }
+subscriptions = { max = 200, window = "1h" }
+# Word lists (https://github.com/luminyra/comb) that texts are checked
+# against: "off", "mask" the words with asterisks, or "reject" the text. The
+# files are read again every reload.
+[apps.filter]
+mode = "off"
+# words = ["/etc/murmur/words/*.txt"]
+# reload = "1m"
+# The app's endpoint and the events it takes, all of them without events;
+# sent to and checked only when enabled:
+#   [apps.webhook]
+#   enabled = true
+#   url = "https://shop.example.com/hooks/murmur"
+#   secrets = ["whsec_..."]
+#   events = ["comment.created", "reaction.added", "post.*"]
+
+[auth]
+issuer = "http://localhost:8081"
+# Optional: where to fetch the keys when <issuer>/.well-known/jwks.json is
+# not reachable from murmur, as here from inside Compose.
+jwks_url = "http://host.docker.internal:8081/.well-known/jwks.json"
+# The secrets with which quay signs the Identity-* headers.
+gateway_secrets = []
+# Only for a local ward; production keys come over HTTPS.
+jwks = { allow_http = true }
+
+# ward's events of deleted users and machines, over the NATS below or, from
+# a ward that does not share it, by webhook on the internal listener. With
+# neither, what a deleted user left stays.
+[ward.events]
+enabled = true
+stream = "WARD_EVENTS"
+subject_prefix = "ward.events"
+group = "murmur"
+
+[ward.webhook]
+path = "/hooks/ward"
+# These, and app_secrets = { "<app>" = ["whsec_..."] }, reload at once.
+secrets = []
+
+[audiences]
+max_members = 100000
+
+[subscriptions]
+max_per_user = 2000
+
+[database]
+url = "postgres://murmur@postgres:5432/murmur?sslmode=disable"
+password = ""
+max_open_conns = 30
+
+[nats]
+url = "nats://nats:4222"
+
+# Posts, comments and reactions, published to NATS JetStream on
+# <subject_prefix>.<app>.<type>, such as murmur.events.<app>.post.created.
+[events]
+enabled = true
+subject_prefix = "murmur.events"
+stream = "MURMUR_EVENTS"
+
+# What deleted users left, and the comments and reactions of deleted posts,
+# which are out of sight at once, are deleted in the background, batch rows
+# to a transaction.
+[cleanup]
+interval = "10s"
+batch = 200
+
+# How long records are kept:
+[retention]
+deleted = "720h"  # the IDs of what was deleted, so that a late retry does not post again
+parts = "24h"     # parts of a replacement of members that wait for the others
+audit = "8760h"   # what backends took down
+
+[http]
+addr = ":8080"
+
+[grpc]
+addr = ":9090"
+
+[internal]
+addr = ":9100"
+
+[log]
+level = "info"
+
+# Registers murmur's gRPC address in Consul while it is ready:
+#   [discovery]
+#   enabled = true
+#   address = "murmur:9090"
+#   consul = { addr = "http://consul:8500" }

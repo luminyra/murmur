@@ -1,0 +1,416 @@
+# murmur
+
+murmur is the feed service of the Luminyra platform: posts, comments, reactions and the lists of them, for any app whose users sign in with [ward](https://github.com/luminyra/ward). It is named after the murmur of many voices. Your backend tells murmur who may see what, as named audiences and hidden pairs; murmur keeps to it in every call, and knows nothing of friends, groups or contacts itself.
+
+- **Posts.** A text, attachments, tags, a place, references to things of your app, and small attributes of your own, for everyone, for a few audiences or for the author alone.
+- **Audiences.** Groups of user IDs under names that you choose, such as `friends:u1` or `team:7`, of up to 100,000 members, written by your backend alone.
+- **Hidden pairs.** Two users whom your backend hides from each other see nothing of each other and cannot answer each other, in any call.
+- **Safe to send in any order.** What your backend tells carries a revision. The highest one stands, whether calls arrive late, twice or out of order, and sending everything again [brings murmur up to date](#starting-late-and-catching-up).
+- **Reactions of your own.** Each app names its reactions, such as a public `like` with a count, or a private `save` that only its user sees and lists. murmur gives none a meaning.
+- **Comments** with replies, counted and paged.
+- **Lists.** Everything a user may see, whom they follow, an author, a tag, an audience, or what they saved: the newest first, in pages without gaps or repeats, each read from an index.
+- **Once.** A post or a comment carries a request ID, so that a retry makes no second one, on any replica.
+- **Safety.** Word lists per app that mask or refuse, and reload; rate limits per user, shared by the replicas; takedowns with a reason, in an audit trail.
+- **Events.** Posts, comments and first reactions go to NATS JetStream and to your webhook, with the IDs of everyone you may want to notify, and never with what anyone wrote.
+- **Apps kept apart.** Nothing of one app reaches another, also when they share ward's users.
+- **Clean goodbyes.** When ward deletes a user, murmur deletes what they left, in the background.
+
+## Contents
+
+- [Status](#status) · [Quick start](#quick-start) · [Audiences](#audiences) · [Revisions](#revisions) · [Hidden pairs](#hidden-pairs) · [Subscriptions](#subscriptions) · [Starting late and catching up](#starting-late-and-catching-up)
+- [Posts](#posts) · [Comments](#comments) · [Reactions](#reactions) · [Lists](#lists) · [Safety](#safety) · [Reports](#reports) · [Events](#events) · [Deleted users](#deleted-users)
+- [API](#api) · [Behind quay, with ward](#behind-quay-with-ward) · [Go SDK](#go-sdk) · [Configuration](#configuration) · [Operating murmur](#operating-murmur) · [Where it stops scaling](#where-it-stops-scaling) · [Limitations](#limitations) · [Development](#development)
+
+## Status
+
+Not released yet. The configuration, the API and the error codes may change before 1.0.
+
+| Module | What it is |
+|---|---|
+| `github.com/luminyra/murmur` | The service |
+| [`github.com/luminyra/murmur/api`](api) | The protobuf API and its Go bindings |
+| [`github.com/luminyra/murmur/event`](event) | The events murmur sends, for services that decode them without the SDK or gRPC |
+| [`github.com/luminyra/murmur/sdk`](sdk) | The Go client of backends and the event receivers, package `murmur` |
+
+## Quick start
+
+murmur needs PostgreSQL, a ward, and NATS with JetStream for its events and ward's. `make dev` runs murmur, PostgreSQL and NATS with Compose. The first time, it writes `deploy/murmur.local.toml` from [deploy/murmur.toml](deploy/murmur.toml). Fill in the app first:
+
+```sh
+make dev                          # Writes deploy/murmur.local.toml and stops
+$EDITOR deploy/murmur.local.toml  # The app's ID, and a key: murmur_sk_$(openssl rand -hex 24)
+make dev                          # murmur on :8080 (HTTP), :9090 (gRPC) and :9100 (metrics, probes, ward's webhooks)
+```
+
+Your backend makes a team and posts to it, with the app's key:
+
+```sh
+backend=(-H "Authorization: Bearer $MURMUR_KEY" -H "Content-Type: application/json")
+curl -s localhost:8080/v1/backend/audiences:replaceMembers "${backend[@]}" -d '{"audience": "team:7", "userIds": ["ann", "bo"], "revision": "1"}'
+# {"outcome":"OUTCOME_APPLIED"}
+curl -s localhost:8080/v1/backend/posts "${backend[@]}" -d '{
+  "author": "official", "requestId": "welcome:7",
+  "content": {"text": "Welcome!", "visibility": "VISIBILITY_AUDIENCES", "audiences": ["team:7"]}
+}'
+```
+
+A member reads and answers, with their ward access token:
+
+```sh
+user=(-H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: application/json")
+curl -s localhost:8080/v1/feed/posts "${user[@]}"
+curl -s -X PUT localhost:8080/v1/feed/posts/pst_…/reactions/like "${user[@]}" -d '{}'
+curl -s localhost:8080/v1/feed/posts/pst_…/comments "${user[@]}" -d '{"requestId": "5f1c…", "text": "Hello"}'
+```
+
+## Audiences
+
+An audience is a group of users of one app under a name of 1 to 128 bytes that the app chooses. murmur reads nothing into the name. Only the app's backend writes audiences:
+
+| Call | What it does |
+|---|---|
+| `PutAudience` | Sets who may post to it: the `BACKEND` alone (the default), its `OWNER`, one named user, member or not, or its `MEMBERS` |
+| `ReplaceMembers` | Sets its whole membership, as it was at a revision |
+| `SetMemberships` | Adds and removes single members, up to 1,000 a call, of any audiences |
+| `DeleteAudience` | Deletes it |
+| `GetAudience` | Returns its settings, number of members and revisions |
+
+Each makes the audience if there is none, so no call has to come first. A few patterns:
+
+| To share with | Make | Posting |
+|---|---|---|
+| One's contacts | `contacts:<user>` for each user, with their contacts as members | `OWNER`, the user |
+| A group | `group:<id>`, with its members | `MEMBERS` |
+| Readers of a channel | `channel:<id>`, with its readers | `OWNER`, or `BACKEND` |
+
+A post is for everyone signed in to the app, for one to five audiences, or for its author alone, and its author always sees it. It is for whoever is a member when they look, not when it was posted: who joins sees the earlier posts, and who leaves no longer sees any. A post shows its reader only those names of its audiences that they are a member of.
+
+A membership of more than 10,000 is sent in numbered parts of one revision, in any order, which take effect together with the last to arrive; the SDK does it for you. Parts whose others do not come are dropped after `retention.parts`.
+
+**Deleting an audience hides its posts from all but their authors, for good.** An audience made later under the same name is a new one, without the old posts.
+
+## Revisions
+
+Every change of audiences, hidden pairs and subscriptions carries a `revision`: a positive number that your backend raises whenever that state changes, such as the version of the row it comes from. The backend is the source of truth and murmur a copy, and a copy must not depend on the order of delivery. The rule is one: **the highest revision stands.**
+
+All changes of one audience share one line of revisions, and the three kinds mix by this:
+
+- Of each user, the highest revision stands, whether a `SetMemberships` for them or a `ReplaceMembers`, which speaks for every user, those it does not list too.
+- When both have the same revision, the replacement stands: it is the audience as it was at that revision, with every single change up to it.
+- A deletion takes the settings and members of its own and lower revisions away. What has a higher one stays, or makes the audience again.
+- The settings are apart from the members: those of the highest revision stand.
+
+So a backend may send single changes as they happen and a full replacement now and then, such as every night, from the same version counter. A pair, and a subscription, each have a line of revisions of their own.
+
+Each change has an outcome:
+
+| Outcome | Meaning | Do |
+|---|---|---|
+| `APPLIED` | It took effect | |
+| `UNCHANGED` | murmur had it: a replay | |
+| `STALE` | murmur has something newer: it came late | |
+| `PENDING` | A part that waits for the others | Send the others |
+| `CONFLICT` | Another state has this revision, and stands | Fix the backend: it gave one revision to two states. Send the right one at a higher revision |
+| `LIMIT` | The audience has `audiences.max_members`, or the user `subscriptions.max_per_user` | |
+
+One item that is not applied holds up no other of its call. Two full replacements of one revision are not compared: the first stands, and the second is `UNCHANGED`.
+
+## Hidden pairs
+
+`SetHiddenPairs` hides two users from each other, always both ways, or shows them again. While hidden, neither sees the other's posts, comments, reactions or subscriptions, in lists or by ID, and neither can comment on, reply to, react to or subscribe to the other: it is all `MURMUR_NOT_FOUND`, as if it were not there. The backend cannot make them answer each other either. Counts stay whole: a post's number of likes includes that of someone hidden from its reader. Nothing is deleted, so showing them again brings everything back, subscriptions too.
+
+## Subscriptions
+
+The following list holds the posts of whom a user subscribes to, and their own. Who writes the subscriptions is a setting of the app, so that no two writers overrule each other:
+
+- `subscriptions = "backend"`, the default: the backend does, with `SetSubscriptions`, up to 1,000 a call, each at its revision.
+- `subscriptions = "users"`: each user does for themselves, with `Subscribe` and `Unsubscribe`. murmur is then where they are kept. The backend may do it in a user's place.
+
+A user subscribes to at most `subscriptions.max_per_user` authors, 2,000 by default. Subscribing gives no right to see anything: a post for an audience shows up only for its members.
+
+## Starting late and catching up
+
+A murmur that starts after your app did, that lost its database, or whose changes were lost with a queue is brought up to date through the same calls. Send, in any order and as often as you like, all that is true now, each at its present revision:
+
+1. `PutAudience` and `ReplaceMembers` for every audience.
+2. `DeleteAudience` for every audience deleted since murmur last knew, if you keep them; one that was never told of needs nothing.
+3. `SetHiddenPairs` for every pair of which you ever decided, with `hidden: false` for those shown again.
+4. `SetSubscriptions` likewise, unless users write them.
+
+A database restored from a backup also lacks the users that ward deleted since: what they wrote is back, and ward does not tell of them again by itself. Stop murmur, restore, delete its consumers of the stream, whose names start with `ward.events.group`, and start it: it then hears every deletion the stream still holds, 7 days of them unless ward keeps them for another time, and hearing of one twice does no harm. `nats consumer ls WARD_EVENTS` and `nats consumer rm WARD_EVENTS <name>` do it. Deletions older than that, and those told by webhook, have to be sent again, as `user.deleted`, to `ward.webhook`. Do this too before users read.
+
+Go on sending changes as they happen meanwhile. What is older than what murmur has is `STALE` and does nothing, so a resync never undoes a newer change, and one that stops half way is simply run again. Start it before users read: until a hidden pair is told, its two see each other. Keep a revision for what ended, too. If a contact row is deleted, its version must live on, or the removal has no revision higher than the addition.
+
+## Posts
+
+| Field | Bounds |
+|---|---|
+| `text` | 10,000 characters. A post needs a text, an attachment or a ref |
+| `attachments` | 20 keys of files, with their media types. murmur never opens them |
+| `tags` | 10 of 50 characters, kept and compared without `#`, spaces and case |
+| `place` | 100 characters |
+| `refs` | 10 things a post is about: a `kind`, an `id` and a `title` for clients that do not know the kind |
+| `attributes` | 16 short strings of your own |
+
+- **Attachments.** Upload files elsewhere, such as to [crate](https://github.com/luminyra/crate), and post their keys. With `attachment_prefix = "{author}/"`, a user posts only files whose keys start with their own ID. Whoever may see the post learns the keys; whether that opens the files is up to the store.
+- **Attributes** of a user's post are what their client said. For ones that you rely on, let your backend post in the user's name.
+- **Request IDs.** The same `request_id` of the same author returns the first post, with `duplicate`. IDs of users and of backends are apart. After a post is deleted, a late retry fails with `MURMUR_NOT_FOUND` rather than post it again, for `retention.deleted`.
+- **A post cannot be edited.** Comments, reactions, and the decision of whoever reviewed it were about the text as it was, and events carry no text by which you could tell that it changed. Delete it and post again.
+- **Posting as anyone.** `BackendService.CreatePost` takes any author ID, also one that is no ward user, such as an official account, and any audience.
+- **Deleting.** An author deletes their posts, and the backend any, for a reason. The content is gone at once; the comments and reactions follow in the background.
+
+## Comments
+
+A comment is on a post or answers another comment of it with `reply_to`. `ListComments` returns them the oldest first: all of them, only those that answer the post (`top_level`), or the replies to one. Posts count their comments, replies included, and comments their replies. A comment is deleted by its author, the author of the post, or the backend. The replies to it stay, and name a comment that is no longer there.
+
+## Reactions
+
+```toml
+reactions = [{ name = "like" }, { name = "save", private = true }]
+```
+
+A user has each reaction of the app on a post once. A public one is counted, and `ListReactions` says who has it. A private one is known to its user alone: others, the backend included, see neither a count nor who, no event tells of it, and `ListPosts` with `reaction` lists the posts it is on. Setting one twice, or taking it back twice, changes nothing. The first time a user sets a public reaction on a post is an event, and setting it again after taking it back is not.
+
+## Lists
+
+`ListPosts` returns what the caller may see, the newest first:
+
+| Filter | The posts |
+|---|---|
+| none | For everyone, for the caller's audiences, and their own |
+| `following` | Of whom they subscribe to, and their own |
+| `author` | Of one user |
+| `audience` | For one audience, for its members; others find their own |
+| `reaction` | On which they have a private reaction, by the time of the post |
+| `tags` | With one of up to 10 tags; goes with any of the above |
+
+Pages hold up to 100. A page continues after the last post of the one before, by time and ID, so posts made meanwhile neither shift nor repeat it. There is no ranking, and there are no recommendations. `GetPerson` counts a user's posts that the caller may see, up to 10,000, and their subscriptions both ways.
+
+## Safety
+
+- **Word lists.** `[apps.filter]` checks texts, places and titles of refs against [comb](https://github.com/luminyra/comb) word lists, also those that backends post. `mask` puts asterisks in place of the words, and `reject` refuses with `MURMUR_CONTENT_REJECTED`; both refuse a tag with a listed word. The files are read again every `reload`, a minute by default; one that cannot be read leaves the list as it was.
+- **Limits.** `[apps.limits]` bounds what a user posts, comments, reacts and subscribes per window, counted in PostgreSQL across replicas. A retry of a request that succeeded does not count. While the counters cannot be reached, each replica limits on its own. Calls of `BackendService` are not limited.
+- **Taking down.** `DeletePost` and `DeleteComment` of `BackendService` need a reason. The event carries it, and an audit record is written in the same transaction, in `murmur_audit`, whose rows cannot be updated ([wake](https://github.com/luminyra/wake)), kept for `retention.audit`.
+
+## Reports
+
+murmur has no reports: who may report, for what, and who decides is your app's. The parts to build them from:
+
+1. A client reports a post or a comment to your backend by its ID.
+2. Your backend checks that the reporter may see it: `FeedService.GetPost` in the reporter's place (`ForUser`) fails for what they may not.
+3. It keeps a copy for whoever decides, read with `BackendService.GetPost` or `GetComment`, since the author may delete the original.
+4. The decision is `DeletePost` or `DeleteComment` with the reason. The event comes back with `deletedBy: "backend"`, on which you close the case and tell the author.
+5. `post.deleted` and `comment.deleted` by anyone else close cases whose object is gone.
+
+To review posts before many see them, consume `post.created`, read each post, and take down what fails. To open a case from a post of your own, such as an appeal, point to it with a ref: `{"kind": "report", "id": "…"}`.
+
+## Events
+
+With `events.enabled`, murmur publishes to NATS JetStream on `murmur.events.<app>.<type>`, in the stream `MURMUR_EVENTS`, which it creates. An app's webhook takes the types in `apps[].webhook.events`.
+
+| Type | When | Data |
+|---|---|---|
+| `post.created` | A post was made | `PostData`: the post, its author, `visibility`, `audiences`, `refs` without titles, `attachments` |
+| `post.deleted` | A post was deleted, with its comments, of which no event tells | `PostData`, with `deletedBy` and the backend's `reason` |
+| `comment.created` | A comment or reply was made | `CommentData`: the comment, its post, and the authors of the comment, the post (`postAuthorId`) and the comment it answers (`replyToAuthorId`) |
+| `comment.deleted` | A comment was deleted | `CommentData`, with `deletedBy` and `reason` |
+| `reaction.added` | A user set a public reaction on a post for the first time | `ReactionData`: the post, its author, the user, the reaction |
+
+`deletedBy` is `author`, `post_author`, `backend` or `user_deleted`. No event has a text, a tag, a place, a title or an attribute: read the post when you need them.
+
+An event is staged in the transaction of its change and sent after it commits, at least once: drop one whose ID you have handled. The events about one post arrive in order. Messages carry `Murmur-Event-Type`, `Murmur-App-Id` and `Murmur-Post-Id`, besides dove's `Dove-Id`, the event's ID, and `Dove-Key`. Webhooks are signed as [Standard Webhooks](https://www.standardwebhooks.com) describes and tried for `webhooks.lifetime`; endpoints on private addresses need `webhooks.allow_private_networks`.
+
+An event tells what happened, not who may still see it. Before you notify someone, you may ask whether they still see the post: `GetPost` in their place.
+
+## Deleted users
+
+murmur hears of users whom ward deleted by ward's `user.deleted` events, over NATS (`ward.events`) or by webhook (`ward.webhook`), and of deleted machines by `machine.deleted`. From then on they can do nothing, whatever token is left, and their posts, comments, reactions, subscriptions, memberships and hidden pairs are deleted, `cleanup.batch` rows to a transaction. Each post and comment has its event, by `user_deleted`, so that you can delete the files. Without either source, murmur warns at its start, and what a deleted user left stays.
+
+Stop telling murmur of a deleted user: a later replacement that still lists them makes them a member again, which harms nothing, but stays.
+
+## API
+
+gRPC on `grpc.addr` and HTTP/JSON on `http.addr`, from [api/proto/murmur/v1](api/proto/murmur/v1):
+
+| Service | HTTP | Callers |
+|---|---|---|
+| `FeedService` | `/v1/feed/…` | Users with ward's access tokens or quay's signed identity; machines, where the app sets `machines`; backends with a key in the place of the user in the `Murmur-User-Id` header, who then see and may do what that user may |
+| `BackendService` | `/v1/backend/…` | Backends with one of the app's `murmur_sk_` keys, which names the app |
+
+| `FeedService` | HTTP |
+|---|---|
+| `CreatePost`, `ListPosts` | `POST`, `GET /v1/feed/posts` |
+| `GetPost`, `DeletePost` | `GET`, `DELETE /v1/feed/posts/{id}` |
+| `AddReaction`, `RemoveReaction`, `ListReactions` | `PUT`, `DELETE`, `GET /v1/feed/posts/{post_id}/reactions/{reaction}` |
+| `AddComment`, `ListComments` | `POST`, `GET /v1/feed/posts/{post_id}/comments` |
+| `DeleteComment` | `DELETE /v1/feed/posts/{post_id}/comments/{id}` |
+| `Subscribe`, `Unsubscribe` | `PUT`, `DELETE /v1/feed/subscriptions/{user_id}` |
+| `ListSubscriptions`, `ListSubscribers` | `GET /v1/feed/subscriptions`, `GET /v1/feed/subscribers` |
+| `GetPerson` | `GET /v1/feed/people/{user_id}` |
+
+| `BackendService` | HTTP |
+|---|---|
+| `CreatePost`; `GetPost`; `DeletePost` | `POST /v1/backend/posts`; `GET /v1/backend/posts/{id}`; `POST /v1/backend/posts/{id}:delete` |
+| `AddComment`; `GetComment`; `DeleteComment` | `POST /v1/backend/posts/{post_id}/comments`; `GET /v1/backend/comments/{id}`; `POST /v1/backend/comments/{id}:delete` |
+| `PutAudience`, `GetAudience`, `DeleteAudience`, `ReplaceMembers` | `POST /v1/backend/audiences:put`, `GET …:get?name=`, `POST …:delete`, `POST …:replaceMembers` |
+| `SetMemberships`, `SetHiddenPairs`, `SetSubscriptions` | `POST /v1/backend/memberships:set`, `/v1/backend/hiddenPairs:set`, `/v1/backend/subscriptions:set` |
+
+Every method may be sent again, and says so in its `idempotency_level`, by which [trans](https://github.com/luminyra/trans) retries it. Errors carry a `google.rpc.ErrorInfo` of the domain `murmur.luminyra.dev`; over HTTP it is in `details` of the problem document:
+
+| Reason | HTTP | Meaning |
+|---|---|---|
+| `MURMUR_NOT_FOUND` | 404 | There is no such thing, or the caller may not see it |
+| `MURMUR_INVALID_ARGUMENT`, `MURMUR_INVALID_PAGE_TOKEN` | 400 | The message names the field |
+| `MURMUR_UNKNOWN_REACTION`, `MURMUR_CONTENT_REJECTED` | 400 | The app has no such reaction; a listed word |
+| `MURMUR_UNAUTHENTICATED` | 401 | The key is not one of murmur's |
+| `MURMUR_FORBIDDEN`, `MURMUR_UNKNOWN_APP`, `MURMUR_MACHINE_REFUSED`, `MURMUR_USER_DELETED` | 403 | Who is calling may not |
+| `MURMUR_NOT_YOURS`, `MURMUR_AUDIENCE_REFUSED`, `MURMUR_PRIVATE_REACTION` | 403 | What the caller may see but not do; an audience they may not post to, or that is not there |
+| `MURMUR_AUDIENCE_NOT_FOUND` | 404 | The backend posted to an audience that is not there |
+| `MURMUR_TOO_MANY_SUBSCRIPTIONS`, `MURMUR_SUBSCRIPTIONS_BY_BACKEND`, `MURMUR_SUBSCRIPTIONS_BY_USERS` | 400 | See [Subscriptions](#subscriptions) |
+| `MURMUR_RATE_LIMITED` | 429 | See [Safety](#safety) |
+
+## Behind quay, with ward
+
+[deploy/quay.toml](deploy/quay.toml) holds the clusters and routes to merge into [quay](https://github.com/luminyra/quay)'s configuration. Only `FeedService` is routed:
+
+| Route | Match | To |
+|---|---|---|
+| `murmur` | prefix `/v1/feed` | murmur's HTTP listener, `http.addr` |
+| `murmur-grpc` | prefix `/murmur.v1.FeedService` | murmur's gRPC listener, found in Consul |
+
+`BackendService` stays inside: give no route that covers `/v1/backend` or `/murmur.v1.BackendService`, such as one for `/v1`. Its keys are the only thing it asks for.
+
+1. **The identity.** Give quay's `auth.identity` secret, base64 of 32 bytes, to murmur as `auth.gateway_secrets`. murmur then takes the caller from the `Identity-*` headers that quay signed. Without it, it checks the access token, which quay passes on only if the provider sets `forward_credential`.
+2. **The provider.** The `ward` provider of the routes accepts the apps that murmur serves:
+
+   ```toml
+   [[auth.providers]]
+   name = "ward"
+   ward.issuer = "https://auth.example.com"
+   ward.apps = ["<app ID>"]
+   ```
+
+3. **Discovery.** Set murmur's `[discovery]` to register its gRPC address in the Consul of quay's `[discovery.consul]`; or give the cluster `endpoints`.
+4. **mutual TLS.** With murmur's `[identity]`, both of its listeners ask for a certificate: set `protocol = "h2"` on the gRPC cluster, and `server_name = "murmur"` and `upstream_tls` on both.
+
+In ward, murmur needs no key of its own:
+
+1. The app: its ID is `apps[].id`, the audience of its access tokens. Any session's token works; murmur asks for no scope or role.
+2. Deleted users: with `nats.url` set, ward publishes them to `WARD_EVENTS`, which murmur reads with `ward.events.enabled`. Otherwise, add a webhook that reaches murmur's internal listener, and put its secret in `ward.webhook.app_secrets.<app>`:
+
+   ```sh
+   curl -s "${admin[@]}" -d '{"url": "http://murmur.internal:9100/hooks/ward", "eventTypes": ["user.deleted", "machine.deleted"], "enabled": true}' "$base/v1/apps/${app}/webhooks"
+   ```
+
+3. Machines: create them in ward as usual, and set `machines = true` for the app.
+
+## Go SDK
+
+```go
+import murmur "github.com/luminyra/murmur/sdk"
+
+client, err := murmur.Dial(murmur.ClientConfig{Address: "murmur.internal:9090", Key: os.Getenv("MURMUR_KEY")})
+_, err = client.SetMemberships(ctx,
+	murmur.Membership{Audience: "contacts:" + a, UserID: b, Member: true, Revision: contact.Version},
+	murmur.Membership{Audience: "contacts:" + b, UserID: a, Member: true, Revision: contact.Version},
+)
+post, duplicate, err := client.PostAs(ctx, "official", "news:"+news.ID, murmur.Everyone(news.Text))
+err = client.DeletePost(ctx, post.GetId(), "breaks rule 3")
+
+handler, err := murmur.Webhook{Secrets: []string{secret}, Events: murmur.Events{
+	CommentCreated: func(ctx context.Context, m event.Message[event.CommentData]) error { … },
+}}.Handler()
+```
+
+See [sdk](sdk).
+
+## Configuration
+
+Every setting is in [deploy/murmur.toml](deploy/murmur.toml). Those outside `apps` can be set with a `MURMUR_` variable; `murmur -h` lists them. With `MURMUR_CONSUL_KEY`, the configuration comes from Consul.
+
+| Section | What it sets |
+|---|---|
+| `apps` | Each app: `id`, `name`, backend `keys`, `machines`, `subscriptions`, `attachment_prefix`, `reactions`, `limits`, `filter`, `webhook` |
+| `auth` | ward's `issuer`, `jwks_url`, and quay's `gateway_secrets` |
+| `ward` | Where ward's deletions come from: `events` over NATS, `webhook` on the internal listener |
+| `audiences`, `subscriptions` | `max_members` of an audience, `max_per_user` of a user's subscriptions |
+| `database`, `nats`, `events`, `webhooks` | Storage and events |
+| `cleanup`, `retention` | Deletions in the background, and how long tombstones, parts and audit records are kept |
+| `http`, `grpc`, `internal`, `log`, `telemetry`, `lifecycle` | Listeners, observability through [obs](https://github.com/luminyra/obs), and shutdown |
+| `discovery` | Registers murmur's gRPC `address` in Consul while it is ready, through [disc](https://github.com/luminyra/disc) |
+| `identity` | murmur's identity among the platform's services ([seal/workload](https://github.com/luminyra/seal/tree/main/workload)): both listeners serve mutual TLS as `spiffe://<trust_domain>/murmur`, and murmur reads ward's keys with its certificate |
+
+`murmur check -config murmur.toml` validates the configuration and loads the word lists.
+
+murmur reads the configuration again on `SIGHUP`, and when the Consul key changes. `ward.webhook.secrets` and `app_secrets` take effect at once; a change of anything else is logged and waits for a restart, and one that does not validate is logged and ignored. The word lists reload on their own.
+
+- **Rotating a key.** List the new one beside the old in `apps[].keys`, restart, move the backends, then remove the old one.
+- **Changing reactions.** Counts are kept of private reactions too, so making one public shows the right number. One removed from the list is no longer shown, and is back when it is listed again.
+
+## Operating murmur
+
+murmur keeps everything in PostgreSQL and migrates it at its start. Run as many replicas as you like: request IDs, counts, limits and revisions hold across them. `/livez`, `/readyz` and `/metrics` are on `internal.addr`, which clients must not reach.
+
+| Metric | Labels | What it counts |
+|---|---|---|
+| `murmur_events_total` | `app`, `type` | Posts and comments made and deleted, and first reactions |
+| `murmur_changes_total` | `kind` (`audience`, `membership`, `pair`, `subscription`), `outcome` | What the backends' changes came to. `conflict` and `limit` are worth an alert |
+| `resil_calls_total` | `resil_policy` (`murmur.posts`, …) | Decisions of the limits |
+
+Every use case is also measured and traced by its name, such as `feeds.ListPosts`. No label holds an ID of a user or an audience, and no log what anyone wrote.
+
+## Where it stops scaling
+
+murmur writes a post once and works out who sees it when they read: fan-out on read. A new member sees the past, a deletion or a hidden pair holds at once, and an author of a million readers costs no more than one of ten. The price is at the reader: a page reads the newest posts of each range that it merges, one range for each audience of the reader, or for each author that they follow. No list scans a table; [tests](internal/adapter/persistence/plans_integration_test.go) check the plans of all of them on 240,000 posts, custom and generic.
+
+Measured on that data with PostgreSQL 17 on a laptop, warm, for a first page of 20:
+
+| List | Ranges | Time | Pages of 8 KiB looked at |
+|---|---|---|---|
+| Everything, a member of 105 audiences | 107 | 0.9 ms | 2,400 |
+| Everything, a member of 1,000 | 1,002 | 5 ms | 14,000 |
+| Everything, a member of 2,000 | 2,002 | 10 ms | 27,000 |
+| Following 200 authors | 201 | 5 ms | 14,000 |
+| Following 1,000 | 1,001 | 22 ms | 55,000 |
+| Following 2,000 | 2,001 | 48 ms | 110,000 |
+
+- **Users in many audiences.** The cost grows with the audiences of the reader, not with their size. It is fine for hundreds and bearable for a few thousand. murmur does not bound how many a user is in. Where someone has 10,000 contacts, each with an audience, a feed written to each reader when a post is made is the better design, and murmur is not it.
+- **Following many.** The same, which is why `subscriptions.max_per_user` is there.
+- **What a reader may not see** at the head of a range is read and skipped: someone hidden from an author who writes most of an app's posts, or a prolific author who posts to audiences that the reader is not in.
+- **Tags.** A post has a row for each of its scopes and tags: one with 10 tags for 5 audiences has 66, and most have two or four. Ten tags in a query are ten times the ranges.
+- **One busy post.** Its reactions of one kind take turns at the row of their count, and its comments at the post's, one transaction at a time.
+- **Large audiences.** Replacing 100,000 members takes under a second in one transaction, during which other changes of that audience, and posts to it, wait. Prefer single changes, and replace now and then.
+- **One database.** Lists are not sharded. Apps are independent of each other, so give a large one a murmur of its own.
+
+## Limitations
+
+- Posts and comments cannot be edited, pinned, ordered by anything but time, or searched. There are no drafts, reposts or polls; refs and attributes let an app build some of them.
+- Mentions are the app's: murmur does not look for `@name`.
+- Backends cannot list posts of all users, only read them by ID or list in a user's place.
+- Counts include what a reader may not see: comments and reactions of someone hidden from them.
+- Someone who comments at the very moment they are hidden from the author may still get it in. It is hidden with the pair.
+- With `events.enabled = false` and no webhook, nothing tells of files to delete.
+- There is no console.
+
+## Development
+
+murmur needs Go 1.27 and builds against the other Luminyra modules through the workspace's `go.work`, which the Makefile finds by itself.
+
+```sh
+make check        # Formatting, module, vet, go fix and caskvet checks; race tests with coverage
+make integration  # Integration and end-to-end tests against a disposable PostgreSQL
+make lint         # golangci-lint with .golangci.yml
+make generate     # Regenerate the API bindings with buf
+make run          # Run murmur with deploy/murmur.local.toml, or CONFIG=<file>
+make image        # The murmur:dev image, built from the workspace root
+```
+
+`make integration` starts PostgreSQL with Compose, unless `MURMUR_TEST_DATABASE_URL` names one. `MURMUR_TEST_PLANS=1` logs the plans of the lists.
+
+The domain, in [internal/domain/feed](internal/domain/feed), has the rules of posts and the registers of revisions. The use cases in [internal/application/feeds](internal/application/feeds) are [writ](https://github.com/luminyra/writ) commands and queries, one command per file. Each command runs in one transaction, in which its events are staged in the `murmur_events` outbox and in hail's queue. [internal/adapter/persistence](internal/adapter/persistence) says in one place, `visible`, who sees what.
+
+Tests hold the registers against a model of the rules above: random histories, sent in random orders, repeated, in parts and at once. The end-to-end tests run murmur in process, one replica or two, against PostgreSQL and an embedded NATS server, with tokens signed as ward signs them.
+
+## License
+
+[MIT](LICENSE)

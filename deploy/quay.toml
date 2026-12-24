@@ -1,0 +1,39 @@
+# murmur's routes, to merge into quay's configuration. They need a provider
+# "ward" of the apps that murmur serves, a discoverer "consul" that has
+# murmur's [discovery], and auth.identity, whose secret is one of murmur's
+# auth.gateway_secrets; see "Behind quay" in the README.
+#
+# Only FeedService is routed. BackendService, under /v1/backend and
+# /murmur.v1.BackendService, is for the apps' backends, which call murmur
+# directly: do not add a route that covers it, such as one for /v1 or
+# /murmur.v1.
+
+[[clusters]]
+name = "murmur-http"
+endpoints = [{ address = "murmur:8080" }]
+health_check = { type = "http", path = "/readyz", interval = "5s" }
+
+[[clusters]]
+name = "murmur-grpc"
+protocol = "h2c"
+discovery = { discoverer = "consul", service = "murmur" }
+health_check = { type = "grpc", interval = "5s" }
+
+# HTTP/JSON, from murmur's own gateway. Reads may be sent again; so may
+# writes, which carry a request_id or are idempotent, by the client.
+[[routes]]
+name = "murmur"
+match = { hosts = ["api.example.com"], prefix = "/v1/feed" }
+cluster = "murmur-http"
+timeout = "15s"
+plugins.auth.providers = ["ward"]
+plugins.rate_limit.per_subject = { rate = 20, burst = 60 }
+
+# Native gRPC.
+[[routes]]
+name = "murmur-grpc"
+match = { hosts = ["api.example.com"], prefix = "/murmur.v1.FeedService" }
+cluster = "murmur-grpc"
+timeout = "15s"
+plugins.auth.providers = ["ward"]
+plugins.rate_limit.per_subject = { rate = 20, burst = 60 }

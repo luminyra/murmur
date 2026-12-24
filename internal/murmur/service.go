@@ -1,0 +1,371 @@
+package murmur
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math"
+	"net"
+	"net/http"
+	"sync/atomic"
+	"time"
+
+	"github.com/luminyra/cask"
+	"github.com/luminyra/conf"
+	"github.com/luminyra/dove"
+	dovenats "github.com/luminyra/dove/nats"
+	"github.com/luminyra/dove/outbox"
+	"github.com/luminyra/hail"
+	"github.com/luminyra/ioc"
+	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
+	"github.com/luminyra/murmur/internal/adapter/persistence/migrations"
+	"github.com/luminyra/murmur/internal/application/feeds"
+	"github.com/luminyra/murmur/internal/port/rpc"
+	"github.com/luminyra/obs/oteldove"
+	"github.com/luminyra/obs/otelhail"
+	"github.com/luminyra/obs/otelresil"
+	"github.com/luminyra/obs/oteltick"
+	"github.com/luminyra/obs/oteltrans"
+	"github.com/luminyra/obs/telemetry"
+	"github.com/luminyra/resil"
+	"github.com/luminyra/srv"
+	"github.com/luminyra/tick"
+	"github.com/luminyra/trans/rest"
+	"github.com/luminyra/trans/rpc/mw"
+	"github.com/luminyra/wake"
+	wardevent "github.com/luminyra/ward/event"
+	wardsdk "github.com/luminyra/ward/sdk"
+	"github.com/nats-io/nats.go/jetstream"
+)
+
+// Service is the assembled murmur process. srv runs it: the internal
+// listener first, so that murmur answers /livez while it migrates; then the
+// migrations, the relay and the webhook dispatcher, the cleanup, ward's
+// events and the API server. The container closes the resources after Run
+// returns.
+type Service struct {
+	lifecycle *srv.App
+	webhook   *webhook
+	logger    *slog.Logger
+}
+
+// Watch reloads live while the service runs and applies the webhook secrets
+// of a new configuration. A change of any other setting is logged as one
+// that waits for a restart; an invalid configuration is logged and not
+// applied. Call Watch before Run.
+func (s *Service) Watch(live *conf.Live[Config]) {
+	live.OnChange(func(_, next *Config) {
+		if err := s.webhook.apply(next.Ward.Webhook); err != nil {
+			s.logger.Error("configuration not applied", slog.Any("error", err))
+			return
+		}
+		s.logger.Info("configuration reloaded")
+	})
+	live.OnError(func(err error) {
+		if errors.Is(err, conf.ErrRestart) {
+			s.logger.Warn("configuration change takes effect after a restart", slog.Any("error", err))
+			return
+		}
+		s.logger.Error("configuration not reloaded; the previous one stays", slog.Any("error", err))
+	})
+	s.lifecycle.Add(srv.Worker("config", live.Run))
+}
+
+// Run serves until ctx ends, then shuts down gracefully.
+func (s *Service) Run(ctx context.Context) error { return s.lifecycle.Run(ctx) }
+
+func registerService(c *ioc.Container) {
+	c.Provide(func(c *ioc.Container) (*Service, error) {
+		cfg, logger, db := c.Need[Config](), c.Need[*slog.Logger](), c.Need[*cask.DB]()
+		life := cfg.Lifecycle
+		life.Logger = logger
+		announcer := c.Need[membership]().announcer
+		if announcer != nil && life.WithdrawTimeout == 0 {
+			// The announcer withdraws the registration before the service
+			// drains, within its own timeout.
+			life.WithdrawTimeout = cmp.Or(cfg.Discovery.Announce.Timeout, 5*time.Second)
+		}
+		lifecycle, err := srv.New(life)
+		if err != nil {
+			return nil, srv.UsageError(err)
+		}
+		lifecycle.Check("postgres", db.Ping)
+		service := c.Need[*feeds.Service]()
+		s := &Service{lifecycle: lifecycle, webhook: &webhook{events: wardEvents(service), logger: logger}, logger: logger}
+		if err := s.webhook.apply(cfg.Ward.Webhook); err != nil {
+			return nil, srv.UsageError(err)
+		}
+		if !cfg.Ward.Events.Enabled && !cfg.Ward.Webhook.Configured() {
+			logger.Warn("murmur does not hear of users whom ward deletes: set ward.events or ward.webhook")
+		}
+
+		addrs := map[string]func() net.Addr{}
+		if !cfg.Internal.Disabled {
+			internal := lifecycle.InternalServer(cfg.Internal.Addr, map[string]http.Handler{
+				"GET /metrics":                  c.Need[*telemetry.Instruments]().PrometheusHandler(),
+				"POST " + cfg.Ward.Webhook.Path: s.webhook,
+			})
+			addrs["internal"] = internal.Addr
+			lifecycle.Add(srv.Serve("internal", internal))
+		}
+		server, err := newServer(c, lifecycle)
+		if err != nil {
+			return nil, err
+		}
+		addrs["http"], addrs["grpc"] = server.HTTPAddr, server.GRPCAddr
+		dispatcher, err := newDispatcher(c)
+		if err != nil {
+			return nil, err
+		}
+		lifecycle.Add(
+			srv.Hook("migrations", func(ctx context.Context) error { return db.Migrate(ctx, migrations.FS) }, nil),
+			srv.Serve("webhooks", dispatcher),
+			srv.Worker("jobs", newJobs(c).run),
+		)
+		if cfg.usesNATS() {
+			nc := c.Need[natsConn]()
+			lifecycle.Check("nats", func(context.Context) error {
+				if !nc.IsConnected() {
+					return errors.New("not connected to NATS")
+				}
+				return nil
+			})
+		}
+		if cfg.Events.Enabled {
+			lifecycle.Add(srv.Serve("events", newRelay(c)))
+		}
+		if cfg.Ward.Events.Enabled {
+			consumer, err := newWardConsumer(c)
+			if err != nil {
+				return nil, fmt.Errorf("ward.events: %w", err)
+			}
+			lifecycle.Add(srv.Serve("ward-events", consumer))
+		}
+		for app, words := range c.Need[wordLists]() {
+			lifecycle.Add(srv.Worker("filter "+app, words.Run))
+		}
+		lifecycle.Add(srv.Serve("server", server))
+		if announcer != nil {
+			// Last, so that the registration is withdrawn first.
+			lifecycle.Add(srv.Serve("announce", announcer))
+		}
+		started := c.Need[Options]().Started
+		lifecycle.Add(srv.Hook("started", func(context.Context) error {
+			bound := map[string]net.Addr{}
+			for name, addr := range addrs {
+				if a := addr(); a != nil {
+					bound[name] = a
+					logger.Info("listening", slog.String("listener", name), slog.String("address", a.String()))
+				}
+			}
+			logger.Info("serving", slog.Any("apps", cfg.names()))
+			if started != nil {
+				started(bound)
+			}
+			return nil
+		}, nil))
+		return s, nil
+	})
+}
+
+// newServer serves murmur's API over gRPC and HTTP/JSON.
+func newServer(c *ioc.Container, lifecycle *srv.App) (*rest.Server, error) {
+	cfg, logger := c.Need[Config](), c.Need[*slog.Logger]()
+	auth := rpc.NewAuth(cfg.callers(), c.Need[*wardsdk.Verifier]())
+	id := c.Need[membership]().identity
+	middleware := rpc.Middleware(auth, logger)
+	var httpMiddleware []func(http.Handler) http.Handler
+	if id != nil {
+		// The calling service, such as the gateway, by its certificate or
+		// service token, apart from the app or user in authorization.
+		middleware = append([]mw.Server{mw.Workload(id.Authenticate)}, middleware...)
+		httpMiddleware = append(httpMiddleware, id.HTTP)
+		lifecycle.Add(srv.Worker("identity", id.Run))
+	}
+	server := rest.NewServer(rest.ServerOptions{
+		GRPCAddr: cfg.GRPC.Addr, HTTPAddr: cfg.HTTP.Addr, Logger: logger,
+		GRPCTLS: id.ServerTLS(), TLSConfig: id.ServerTLS(), HTTPMiddleware: httpMiddleware,
+		Middleware:      middleware,
+		Gateway:         rest.Options{ForwardHeaders: rpc.ForwardHeaders},
+		Ready:           lifecycle.ReadyHandler(),
+		Instrumentation: oteltrans.Instrumentation(c.Need[*telemetry.Instruments]()),
+		TrustedProxies:  cfg.HTTP.TrustedProxies,
+	})
+	service := c.Need[*feeds.Service]()
+	if err := murmurv1.RegisterFeedServiceTrans(server.Gateway(), &rpc.Feed{Service: service, Auth: auth}); err != nil {
+		return nil, err
+	}
+	err := murmurv1.RegisterBackendServiceTrans(server.Gateway(), &rpc.Backend{Service: service, Auth: auth})
+	return server, err
+}
+
+// newRelay publishes the committed events of the outbox to NATS JetStream,
+// each with the ID the outbox stamped as its message ID, which JetStream
+// deduplicates on.
+func newRelay(c *ioc.Container) *outbox.Relay {
+	cfg, box := c.Need[Config](), c.Need[*outbox.Outbox]()
+	pub := dovenats.NewStreamPublisher(c.Need[jetstream.JetStream](), eventStream(cfg.Events))
+	return box.Relay(pub, outbox.RelayConfig{
+		Interval: cfg.Events.Interval, Concurrency: cfg.Events.Concurrency, Retention: cfg.Events.Retention,
+		Retry:   c.Need[*otelresil.Metrics]().Retry("events", resil.Retry{Delay: 100 * time.Millisecond, MaxDelay: 30 * time.Second}),
+		Claimer: box.Claimer(), Logger: c.Need[baseLogger]().Logger,
+	})
+}
+
+// eventStream is the stream of the events, over every subject under the
+// prefix, kept for MaxAge. It describes the one that murmur creates: an
+// existing stream is left as its owner configured it.
+func eventStream(cfg Events) jetstream.StreamConfig {
+	return jetstream.StreamConfig{
+		Name: cfg.Stream, Description: "murmur's events: posts, comments and reactions",
+		Subjects: []string{cfg.SubjectPrefix + ".>"}, MaxAge: cfg.MaxAge, Storage: jetstream.FileStorage, Duplicates: 2 * time.Minute,
+	}
+}
+
+// newDispatcher posts the queued events to the apps' webhook endpoints.
+func newDispatcher(c *ioc.Container) (*hail.Dispatcher, error) {
+	cfg, ins := c.Need[Config](), c.Need[*telemetry.Instruments]()
+	endpoints := cfg.endpoints()
+	sender := &hail.Sender{UserAgent: "murmur"}
+	if cfg.Webhooks.AllowPrivateNetworks {
+		// The operator names the URLs; hail's default client refuses
+		// internal addresses.
+		base := http.DefaultTransport.(*http.Transport).Clone()
+		base.MaxIdleConnsPerHost = hail.DefaultInFlight
+		sender.Client = &http.Client{
+			Transport:     base,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		}
+	}
+	return hail.NewDispatcher(c.Need[*hail.Queue](), hail.ResolverFunc(func(_ context.Context, app string) (hail.Endpoint, error) {
+		if ep, ok := endpoints[app]; ok {
+			return ep, nil
+		}
+		return hail.Endpoint{}, hail.ErrNoEndpoint
+	}), hail.DispatcherConfig{
+		Lifetime: cfg.Webhooks.Lifetime, Timeout: cfg.Webhooks.Timeout, Logger: c.Need[*slog.Logger](), Send: sender.Send,
+		Middleware: []hail.Middleware{otelhail.Middleware(ins)}, Extract: otelhail.Extract(ins), OnOutcome: otelhail.OnOutcome(ins, nil),
+	})
+}
+
+// wardEvents act on the users and machines whom ward deleted.
+func wardEvents(service *feeds.Service) wardsdk.Events {
+	return wardsdk.Events{
+		User: func(ctx context.Context, m wardevent.Message[wardevent.UserData]) error {
+			if m.Type != wardevent.UserDeleted {
+				return nil
+			}
+			return service.UserDeleted(ctx, feeds.User{App: m.Data.AppID, ID: m.Data.User.UserID})
+		},
+		Machine: func(ctx context.Context, m wardevent.Message[wardevent.MachineData]) error {
+			if m.Type != wardevent.MachineDeleted {
+				return nil
+			}
+			return service.UserDeleted(ctx, feeds.User{App: m.Data.AppID, ID: m.Data.Machine.MachineID})
+		},
+	}
+}
+
+// newWardConsumer consumes ward's events of deletions through one durable
+// that all replicas share. While ward's stream is missing, murmur serves on
+// without them.
+func newWardConsumer(c *ioc.Container) (*dove.Consumer, error) {
+	cfg := c.Need[Config]().Ward.Events
+	// user.deleted and machine.deleted.
+	sub := dovenats.Subscription{Topic: cfg.SubjectPrefix + ".*.deleted", Group: cfg.Group}
+	logger := c.Need[*slog.Logger]().With(slog.String("source", "ward events"), slog.String("subject", sub.Topic))
+	src, err := dovenats.NewSubscriber(dovenats.Config{
+		JS: c.Need[jetstream.JetStream](), Stream: cfg.Stream, Consumer: func(c *jetstream.ConsumerConfig) { c.DeliverPolicy = jetstream.DeliverAllPolicy },
+	}, sub, dovenats.SubscriberOptions{Logger: logger})
+	if err != nil {
+		return nil, err
+	}
+	return wardsdk.NewConsumer(src, wardEvents(c.Need[*feeds.Service]()), dove.ConsumerConfig{
+		Concurrency: 4, Logger: logger, Middleware: []dove.Middleware{oteldove.Middleware(c.Need[*telemetry.Instruments]())},
+		// An event is never given up while its handling fails, such as
+		// through an outage of the database: what a deleted user left would
+		// stay. One that is not JSON is dropped.
+		MaxAttempts: math.MaxInt32, Backoff: resil.Retry{Delay: time.Second, MaxDelay: 5 * time.Minute, Jitter: 0.2},
+	}), nil
+}
+
+// webhook serves ward's webhooks with the secrets of the latest
+// configuration, and answers 404 without any.
+type webhook struct {
+	events  wardsdk.Events
+	logger  *slog.Logger
+	handler atomic.Pointer[http.Handler]
+}
+
+// apply switches to the secrets of cfg.
+func (h *webhook) apply(cfg Webhook) error {
+	if !cfg.Configured() {
+		h.handler.Store(nil)
+		return nil
+	}
+	next, err := wardsdk.Webhook{Events: h.events, Secrets: cfg.Secrets, AppSecrets: cfg.AppSecrets, Logger: h.logger}.Handler()
+	if err != nil {
+		return err
+	}
+	h.handler.Store(&next)
+	return nil
+}
+
+func (h *webhook) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	next := h.handler.Load()
+	if next == nil {
+		http.NotFound(w, r)
+		return
+	}
+	(*next).ServeHTTP(w, r)
+}
+
+// jobs are what murmur does every so often, on each replica.
+type jobs struct{ *tick.Scheduler }
+
+// jobTimeout bounds a run of a job, which the next goes on from.
+const jobTimeout = 5 * time.Minute
+
+func newJobs(c *ioc.Container) jobs {
+	cfg, service, ins := c.Need[Config](), c.Need[*feeds.Service](), c.Need[*telemetry.Instruments]()
+	audit, counters := c.Need[*wake.Recorder](), c.Need[*resil.SQLCounterStore]()
+	s := &tick.Scheduler{Observe: oteltick.Observe(ins, nil), Logger: c.Need[*slog.Logger]()}
+	for _, job := range []tick.Job{
+		{Name: "murmur.forget", Schedule: interval(cfg.Cleanup.Interval), Run: func(ctx context.Context) error {
+			return service.Forget(ctx, cfg.Cleanup.Batch)
+		}},
+		{Name: "murmur.sweep", Schedule: interval(cfg.Cleanup.Interval), Run: func(ctx context.Context) error {
+			return service.Sweep(ctx, cfg.Cleanup.Batch, cfg.Retention.Deleted, cfg.Retention.Parts)
+		}},
+		{Name: "murmur.records", Schedule: interval(time.Hour), Run: func(ctx context.Context) error {
+			if _, err := audit.Retain(ctx, func(string) time.Duration { return cfg.Retention.Audit }); err != nil {
+				return err
+			}
+			_, err := counters.DeleteExpired(ctx)
+			return err
+		}},
+	} {
+		job.Timeout = jobTimeout
+		s.Add(oteltick.Job(ins, job))
+	}
+	return jobs{s}
+}
+
+// run runs the jobs until ctx ends, which cancels those at work: they go on
+// at the next start.
+func (j jobs) run(ctx context.Context) error {
+	if err := j.Start(ctx); err != nil {
+		return err
+	}
+	<-ctx.Done()
+	return j.Close()
+}
+
+// interval runs a job every so often from the start on. Unlike tick.Every, it
+// does not run at the same instant on every replica.
+type interval time.Duration
+
+// Next implements tick.Schedule.
+func (d interval) Next(after time.Time) time.Time { return after.Add(time.Duration(d)) }

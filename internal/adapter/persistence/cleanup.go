@@ -1,0 +1,193 @@
+package persistence
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"time"
+
+	"github.com/luminyra/murmur/internal/application/feeds"
+	"github.com/luminyra/murmur/internal/domain/feed"
+)
+
+// MarkDeleted implements feeds.Cleaner.
+func (s *Store) MarkDeleted(ctx context.Context, u feeds.User, now time.Time) error {
+	_, err := s.exec(ctx, `INSERT INTO people AS p (app_id, user_id, deleted_at) VALUES ($1, $2, $3)
+		ON CONFLICT (app_id, user_id) DO UPDATE SET deleted_at = EXCLUDED.deleted_at WHERE p.deleted_at IS NULL`, u.App, u.ID, now)
+	return err
+}
+
+// Leaving implements feeds.Cleaner.
+func (s *Store) Leaving(ctx context.Context, limit int) ([]feeds.User, error) {
+	return rows(ctx, s, func(r *sql.Rows) (feeds.User, error) {
+		var u feeds.User
+		err := r.Scan(&u.App, &u.ID)
+		return u, err
+	}, "SELECT app_id, user_id FROM people WHERE deleted_at IS NOT NULL AND forgotten_at IS NULL ORDER BY deleted_at LIMIT $1", limit)
+}
+
+// Forgotten implements feeds.Cleaner.
+func (s *Store) Forgotten(ctx context.Context, u feeds.User, before, now time.Time) error {
+	_, err := s.exec(ctx, "UPDATE people SET forgotten_at = $4 WHERE app_id = $1 AND user_id = $2 AND deleted_at < $3", u.App, u.ID, before, now)
+	return err
+}
+
+// PostsOf implements feeds.Cleaner.
+func (s *Store) PostsOf(ctx context.Context, u feeds.User, limit int) ([]string, error) {
+	return rows(ctx, s, text, "SELECT post_id FROM listings WHERE app_id = $1 AND scope = $2 AND tag = '' LIMIT $3", u.App, authorScope(u.ID), limit)
+}
+
+// CommentsOf implements feeds.Cleaner.
+func (s *Store) CommentsOf(ctx context.Context, u feeds.User, limit int) ([]string, error) {
+	return rows(ctx, s, text, "SELECT id FROM comments WHERE app_id = $1 AND author = $2 AND deleted_at IS NULL LIMIT $3", u.App, u.ID, limit)
+}
+
+// ForgetReactions implements feeds.Cleaner.
+func (s *Store) ForgetReactions(ctx context.Context, u feeds.User, limit int) (int, error) {
+	type reaction struct {
+		post, name string
+		active     bool
+	}
+	gone, err := rows(ctx, s, func(r *sql.Rows) (reaction, error) {
+		var x reaction
+		err := r.Scan(&x.post, &x.name, &x.active)
+		return x, err
+	}, `DELETE FROM reactions r USING (SELECT post_id, reaction FROM reactions WHERE app_id = $1 AND user_id = $2 LIMIT $3) x
+		WHERE r.app_id = $1 AND r.user_id = $2 AND r.post_id = x.post_id AND r.reaction = x.reaction RETURNING r.post_id, r.reaction, r.active`, u.App, u.ID, limit)
+	if err != nil {
+		return 0, err
+	}
+	var posts, names []string
+	for _, x := range gone {
+		if x.active {
+			posts, names = append(posts, x.post), append(names, x.name)
+		}
+	}
+	if len(posts) == 0 {
+		return len(gone), nil
+	}
+	// The counters are locked in one order, so that two of these at once do
+	// not wait for each other.
+	const these = `k.app_id = $1 AND (k.post_id, k.reaction) IN (SELECT p COLLATE "C", n COLLATE "C" FROM unnest($2::text[], $3::text[]) x (p, n))`
+	if _, err := s.exec(ctx, "SELECT 1 FROM reaction_counts k WHERE "+these+" ORDER BY k.post_id, k.reaction FOR UPDATE OF k", u.App, posts, names); err != nil {
+		return 0, err
+	}
+	_, err = s.exec(ctx, "UPDATE reaction_counts k SET count = k.count - 1 WHERE "+these, u.App, posts, names)
+	return len(gone), err
+}
+
+// ForgetSubscriptions implements feeds.Cleaner.
+func (s *Store) ForgetSubscriptions(ctx context.Context, u feeds.User, limit int) (int, error) {
+	// The people first, as everywhere: a subscription moves with both of
+	// its ends locked.
+	edges, err := rows(ctx, s, scanEdge, `(SELECT subscriber, author FROM subscriptions WHERE app_id = $1 AND subscriber = $2 LIMIT $3)
+		UNION ALL (SELECT subscriber, author FROM subscriptions WHERE app_id = $1 AND author = $2 LIMIT $3) LIMIT $3`, u.App, u.ID, limit)
+	if err != nil || len(edges) == 0 {
+		return 0, err
+	}
+	subscribers, authors := split(edges)
+	if _, err := s.LockPeople(ctx, u.App, append(append([]string{}, subscribers...), authors...)); err != nil {
+		return 0, err
+	}
+	active, err := rows(ctx, s, scanEdge, `WITH gone AS (DELETE FROM subscriptions f
+		WHERE f.app_id = $1 AND (f.subscriber, f.author) IN (SELECT a COLLATE "C", b COLLATE "C" FROM unnest($2::text[], $3::text[]) x (a, b))
+		RETURNING f.subscriber, f.author, f.active) SELECT subscriber, author FROM gone WHERE active`, u.App, subscribers, authors)
+	if err != nil {
+		return 0, err
+	}
+	moved := counts{}
+	for _, e := range active {
+		moved.add(e, -1)
+	}
+	return len(edges), s.move(ctx, u.App, moved)
+}
+
+func scanEdge(r *sql.Rows) (feeds.Edge, error) {
+	var e feeds.Edge
+	err := r.Scan(&e.Subscriber, &e.Author)
+	return e, err
+}
+
+// ForgetMemberships implements feeds.Cleaner.
+func (s *Store) ForgetMemberships(ctx context.Context, u feeds.User, limit int) (int, error) {
+	// The audiences first, as everywhere.
+	names, err := rows(ctx, s, text, `SELECT a.name FROM audiences a WHERE a.app_id = $1
+		AND a.key IN (SELECT audience_key FROM memberships WHERE app_id = $1 AND user_id = $2 LIMIT $3) ORDER BY a.name FOR UPDATE OF a`, u.App, u.ID, limit)
+	if err != nil || len(names) == 0 {
+		return 0, err
+	}
+	n, err := s.exec(ctx, `WITH gone AS (DELETE FROM memberships m USING audiences a
+		WHERE a.app_id = $1 AND a.name = ANY ($3) AND m.app_id = $1 AND m.audience_key = a.key AND m.user_id = $2 RETURNING m.audience_key, m.member)
+		UPDATE audiences a SET member_count = a.member_count - CASE WHEN g.member THEN 1 ELSE 0 END FROM gone g WHERE a.app_id = $1 AND a.key = g.audience_key`,
+		u.App, u.ID, names)
+	return int(n), err
+}
+
+// ForgetPairs implements feeds.Cleaner.
+func (s *Store) ForgetPairs(ctx context.Context, u feeds.User, limit int) (int, error) {
+	peers, err := rows(ctx, s, text, "SELECT peer_id FROM hidden_pairs WHERE app_id = $1 AND user_id = $2 LIMIT $3", u.App, u.ID, limit)
+	if err != nil || len(peers) == 0 {
+		return 0, err
+	}
+	// The rows that stand for the pairs first, in the order of LockPairs.
+	const these = `h.app_id = $1 AND (h.user_id = $2 AND h.peer_id = ANY ($3) OR h.peer_id = $2 AND h.user_id = ANY ($3))`
+	if _, err := s.exec(ctx, "SELECT 1 FROM hidden_pairs h WHERE "+these+" AND h.user_id < h.peer_id ORDER BY h.user_id, h.peer_id FOR UPDATE", u.App, u.ID, peers); err != nil {
+		return 0, err
+	}
+	_, err = s.exec(ctx, "DELETE FROM hidden_pairs h WHERE "+these, u.App, u.ID, peers)
+	return len(peers), err
+}
+
+// SweepPost implements feeds.Cleaner.
+func (s *Store) SweepPost(ctx context.Context, limit int) (bool, error) {
+	more := false
+	err := s.db.Tx(ctx, func(ctx context.Context) error {
+		var app, id string
+		err := missing(s.db.Conn(ctx).QueryRowContext(ctx, `SELECT app_id, id FROM posts WHERE deleted_at IS NOT NULL AND NOT swept
+			ORDER BY deleted_at LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&app, &id))
+		if errors.Is(err, feed.ErrNotFound) {
+			more = false
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		more = true
+		rest := false
+		for _, table := range []string{"comments", "reactions", "reaction_counts"} {
+			//nolint:gosec // table is one of three constants
+			n, err := s.exec(ctx, "DELETE FROM "+table+" WHERE ctid = ANY (ARRAY(SELECT ctid FROM "+table+" WHERE app_id = $1 AND post_id = $2 LIMIT $3))", app, id, limit)
+			if err != nil {
+				return err
+			}
+			rest = rest || n >= int64(limit)
+		}
+		if !rest {
+			_, err = s.exec(ctx, "UPDATE posts SET swept = true WHERE app_id = $1 AND id = $2", app, id)
+		}
+		return err
+	})
+	return more, err
+}
+
+// Expire implements feeds.Cleaner.
+func (s *Store) Expire(ctx context.Context, tombstones, parts time.Time, limit int) (int, error) {
+	most := 0
+	for _, x := range []struct {
+		table, where string
+		before       time.Time
+	}{
+		{"posts", "swept AND deleted_at < $1", tombstones},
+		{"comments", "deleted_at IS NOT NULL AND deleted_at < $1", tombstones},
+		{"people", "forgotten_at IS NOT NULL AND forgotten_at < $1", tombstones},
+		{"audience_parts", "created_at < $1", parts},
+	} {
+		//nolint:gosec // the table and the condition are constants
+		n, err := s.exec(ctx, "DELETE FROM "+x.table+" WHERE ctid = ANY (ARRAY(SELECT ctid FROM "+x.table+" WHERE "+x.where+" LIMIT $2))", x.before, limit)
+		if err != nil {
+			return most, err
+		}
+		most = max(most, int(n))
+	}
+	return most, nil
+}

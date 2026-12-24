@@ -1,0 +1,297 @@
+syntax = "proto3";
+
+package murmur.v1;
+
+import "google/api/annotations.proto";
+import "murmur/v1/resources.proto";
+import "trans/v1/access.proto";
+
+option go_package = "github.com/luminyra/murmur/api/gen/go/murmur/v1;murmurv1";
+
+// FeedService is murmur's API for signed-in users, and for machines where
+// the app lets them. Call it with Authorization: Bearer <ward access token>,
+// or through a gateway that signs the caller's identity. An app's backend
+// may call it as one of its users, with one of the app's keys and the user
+// in the Murmur-User-Id header: it then sees and may do what they may.
+//
+// What a caller may not see is MURMUR_NOT_FOUND in every call, as if it were
+// not there. Two users whom the backend hides from each other see nothing of
+// each other.
+service FeedService {
+  // CreatePost publishes a post of the caller's. The same request_id again
+  // returns the first post.
+  rpc CreatePost(CreatePostRequest) returns (CreatePostResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/feed/posts"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // GetPost returns a post.
+  rpc GetPost(GetPostRequest) returns (Post) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/feed/posts/{id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListPosts lists posts that the caller may see, the newest first. Without
+  // a filter it lists all of them.
+  rpc ListPosts(ListPostsRequest) returns (ListPostsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/feed/posts"};
+    option (trans.v1.access) = {};
+  }
+
+  // DeletePost deletes a post of the caller's, with its comments and
+  // reactions. Deleting it again changes nothing.
+  rpc DeletePost(DeletePostRequest) returns (DeletePostResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {delete: "/v1/feed/posts/{id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // AddReaction sets one of the app's reactions on a post for the caller.
+  // Setting it again changes nothing.
+  rpc AddReaction(AddReactionRequest) returns (ReactionSummary) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      put: "/v1/feed/posts/{post_id}/reactions/{reaction}"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // RemoveReaction takes the caller's reaction back.
+  rpc RemoveReaction(RemoveReactionRequest) returns (ReactionSummary) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {delete: "/v1/feed/posts/{post_id}/reactions/{reaction}"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListReactions lists who has a public reaction on a post, the latest
+  // first.
+  rpc ListReactions(ListReactionsRequest) returns (ListReactionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/feed/posts/{post_id}/reactions/{reaction}"};
+    option (trans.v1.access) = {};
+  }
+
+  // AddComment comments on a post, or replies to a comment of it. The same
+  // request_id again returns the first comment.
+  rpc AddComment(AddCommentRequest) returns (AddCommentResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/feed/posts/{post_id}/comments"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // ListComments lists a post's comments, the oldest first.
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/feed/posts/{post_id}/comments"};
+    option (trans.v1.access) = {};
+  }
+
+  // DeleteComment deletes a comment of the caller's, or on a post of
+  // theirs. The replies to it stay.
+  rpc DeleteComment(DeleteCommentRequest) returns (DeleteCommentResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {delete: "/v1/feed/posts/{post_id}/comments/{id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // Subscribe adds an author to those whose posts the caller's following
+  // list holds. It needs subscriptions = "users" in the app's
+  // configuration, and fails with MURMUR_SUBSCRIPTIONS_BY_BACKEND
+  // otherwise.
+  rpc Subscribe(SubscribeRequest) returns (Subscription) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      put: "/v1/feed/subscriptions/{user_id}"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // Unsubscribe ends it.
+  rpc Unsubscribe(UnsubscribeRequest) returns (UnsubscribeResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {delete: "/v1/feed/subscriptions/{user_id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListSubscriptions lists whom the caller subscribes to, the latest first.
+  rpc ListSubscriptions(ListSubscriptionsRequest) returns (ListSubscriptionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/feed/subscriptions"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListSubscribers lists who subscribes to the caller, the latest first.
+  rpc ListSubscribers(ListSubscribersRequest) returns (ListSubscribersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/feed/subscribers"};
+    option (trans.v1.access) = {};
+  }
+
+  // GetPerson returns a user's counts. Of someone the caller is hidden from,
+  // and of someone murmur never heard of, they are all zero.
+  rpc GetPerson(GetPersonRequest) returns (Person) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/feed/people/{user_id}"};
+    option (trans.v1.access) = {};
+  }
+}
+
+message CreatePostRequest {
+  // The caller's own ID of the request, such as a UUID, which makes the post
+  // once: 1 to 128 bytes of printable ASCII without spaces. It holds for as
+  // long as the post, and retention.deleted after it is deleted: a retry
+  // then fails with MURMUR_NOT_FOUND and posts nothing.
+  string request_id = 1;
+  PostContent content = 2;
+}
+
+message CreatePostResponse {
+  Post post = 1;
+  // The request_id named an earlier post, which is returned.
+  bool duplicate = 2;
+}
+
+message GetPostRequest {
+  string id = 1;
+}
+
+// ListPostsRequest names at most one of following, author, audience and
+// reaction. tags go with any of them.
+message ListPostsRequest {
+  // At most 100; zero is 20.
+  int32 page_size = 1;
+  // The next_page_token of the page before.
+  string page_token = 2;
+  // The posts of whom the caller subscribes to, and their own.
+  bool following = 3;
+  // The posts of this user.
+  string author = 4;
+  // The posts for this audience, for its members; others find their own.
+  string audience = 5;
+  // The posts on which the caller has this private reaction.
+  string reaction = 6;
+  // The posts with one of these tags: at most 10.
+  repeated string tags = 7;
+}
+
+message ListPostsResponse {
+  repeated Post posts = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message DeletePostRequest {
+  string id = 1;
+}
+
+message DeletePostResponse {}
+
+message AddReactionRequest {
+  string post_id = 1;
+  string reaction = 2;
+}
+
+message RemoveReactionRequest {
+  string post_id = 1;
+  string reaction = 2;
+}
+
+message ListReactionsRequest {
+  string post_id = 1;
+  string reaction = 2;
+  // At most 100; zero is 20.
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListReactionsResponse {
+  repeated string user_ids = 1;
+  string next_page_token = 2;
+}
+
+message AddCommentRequest {
+  string post_id = 1;
+  // As that of CreatePostRequest; comments and posts have their own.
+  string request_id = 2;
+  // 1 to 2,000 characters.
+  string text = 3;
+  // The comment of the post that it answers, or empty.
+  string reply_to = 4;
+}
+
+message AddCommentResponse {
+  Comment comment = 1;
+  // The request_id named an earlier comment, which is returned.
+  bool duplicate = 2;
+}
+
+message ListCommentsRequest {
+  string post_id = 1;
+  // At most 100; zero is 20.
+  int32 page_size = 2;
+  string page_token = 3;
+  // Only the replies to this comment, which may be deleted.
+  string reply_to = 4;
+  // Only the comments that answer the post itself. Not with reply_to.
+  bool top_level = 5;
+}
+
+message ListCommentsResponse {
+  repeated Comment comments = 1;
+  string next_page_token = 2;
+}
+
+message DeleteCommentRequest {
+  string post_id = 1;
+  string id = 2;
+}
+
+message DeleteCommentResponse {}
+
+message SubscribeRequest {
+  // The author.
+  string user_id = 1;
+}
+
+message UnsubscribeRequest {
+  string user_id = 1;
+}
+
+message UnsubscribeResponse {}
+
+message ListSubscriptionsRequest {
+  // At most 100; zero is 20.
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListSubscriptionsResponse {
+  repeated Subscription subscriptions = 1;
+  string next_page_token = 2;
+}
+
+message ListSubscribersRequest {
+  // At most 100; zero is 20.
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListSubscribersResponse {
+  repeated Subscription subscribers = 1;
+  string next_page_token = 2;
+}
+
+message GetPersonRequest {
+  string user_id = 1;
+}

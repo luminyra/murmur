@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
+project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- murmur, a feed service for the apps of ward: posts, comments with replies, reactions and the lists of them, over gRPC and HTTP/JSON, with PostgreSQL. Each app, one `[[apps]]` table, has posts, audiences, reactions, limits, word lists, keys and events of its own.
+- `FeedService`, for users and machines with ward's access tokens or quay's signed identity, and for backends in the place of a user (`Murmur-User-Id`): create, read, list and delete posts, comment, react, subscribe, and count.
+- `BackendService`, for an app's backend with its `murmur_sk_` keys, not to be routed by a gateway: post and comment as any author, read and take down any post or comment for a reason, and write audiences, hidden pairs and subscriptions.
+- Audiences of up to 100,000 members under names the app chooses. The whole membership is replaced at a revision, in parts when it is large, and single memberships change at revisions of the same line; the highest revision of each user stands, whatever the order of the calls. Posting is for the backend, the owner or the members. Deleting an audience hides its posts from all but their authors.
+- Hidden pairs, at revisions: two users who see nothing of each other, in every call.
+- Subscriptions, written by the backend at revisions or, with `subscriptions = "users"`, by the users.
+- Posts with a text, attachments, tags, a place, refs and attributes, for everyone, up to five audiences or the author alone, made once for each request ID. `attachment_prefix` keeps users to files of their own.
+- Reactions named per app, public with a count or private and listable.
+- Lists of what a user may see, whom they follow, an author, a tag, an audience and a private reaction, the newest first, paged by key and read from indexes.
+- Word lists per app that mask or refuse texts and reload, limits per user across replicas, and an audit trail of what backends took down.
+- Events `post.created`, `post.deleted`, `comment.created`, `comment.deleted` and `reaction.added`, to NATS JetStream and signed webhooks, with the IDs of everyone concerned and no text.
+- Users and machines whom ward deletes, told of over NATS or by webhook, lose what they left, in batches.
+- `murmur check`, discovery with Consul, workload identity, telemetry, and routes for quay in [deploy/quay.toml](deploy/quay.toml).
+- api: the package `murmur.v1`.
+- event: the types, subjects and bodies of the events.
+- sdk: `Dial` and `Connect`, helpers for audiences, hidden pairs and subscriptions, `PostAs`, `CommentAs`, `DeletePost`, `DeleteComment` and `ForUser`, and `Events` with `Webhook`, `Dove` and `NewConsumer`.

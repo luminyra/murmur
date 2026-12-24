@@ -1,0 +1,172 @@
+syntax = "proto3";
+
+package murmur.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/luminyra/murmur/api/gen/go/murmur/v1;murmurv1";
+
+// Visibility says who sees a post. Its author sees it whichever it is.
+enum Visibility {
+  // Taken as EVERYONE when a post is created; never returned.
+  VISIBILITY_UNSPECIFIED = 0;
+  // Everyone signed in to the app.
+  VISIBILITY_EVERYONE = 1;
+  // The members of the post's audiences.
+  VISIBILITY_AUDIENCES = 2;
+  // Its author alone.
+  VISIBILITY_AUTHOR = 3;
+}
+
+// Attachment names a file that a post shows, such as one in crate. murmur
+// never opens it.
+message Attachment {
+  // The key by which the app finds the file: 1 to 512 bytes of printable
+  // ASCII without spaces.
+  string key = 1;
+  // Its media type, such as image/webp.
+  string content_type = 2;
+}
+
+// Ref points to something outside murmur that a post is about. murmur does
+// not look it up: a client that does not know the kind shows the title.
+message Ref {
+  // What it is, in lower snake case, such as event: at most 40 bytes.
+  string kind = 1;
+  // At most 128 bytes of printable ASCII without spaces.
+  string id = 2;
+  // At most 200 characters.
+  string title = 3;
+}
+
+// PostContent is what a post says. It never changes once posted.
+message PostContent {
+  // At most 10,000 characters. A post has a text, an attachment or a ref.
+  string text = 1;
+  // At most 20, each key once.
+  repeated Attachment attachments = 2;
+  // At most 10, of at most 50 characters. They are kept, and compared,
+  // without '#', spaces and case.
+  repeated string tags = 3;
+  // Where it is about, in the author's words: at most 100 characters.
+  string place = 4;
+  // At most 10.
+  repeated Ref refs = 5;
+  // Small strings of the app's own, as whoever posted gave them: at most 16.
+  // Keys are 1 to 64 letters, digits, '_', '-', '.' and ':'; values at most
+  // 512 bytes.
+  map<string, string> attributes = 6;
+  Visibility visibility = 7;
+  // The names of the audiences, 1 to 5, with VISIBILITY_AUDIENCES, and none
+  // otherwise. In a post that is read, those of them that the caller is a
+  // member of; its author and the backend get them all.
+  repeated string audiences = 8;
+}
+
+// Post is a post as the caller sees it.
+message Post {
+  string id = 1;
+  // The author's user ID.
+  string author = 2;
+  PostContent content = 3;
+  // The app's reactions, in the order of its configuration.
+  repeated ReactionSummary reactions = 4;
+  // How many comments it has, replies included.
+  int64 comment_count = 5;
+  google.protobuf.Timestamp create_time = 6;
+}
+
+// ReactionSummary is one kind of reaction to a post.
+message ReactionSummary {
+  // The name of the reaction in the app's configuration, such as like.
+  string reaction = 1;
+  // How many users have it on the post; always 0 of a private reaction.
+  int64 count = 2;
+  // The caller has it on the post.
+  bool mine = 3;
+}
+
+// Comment is a comment on a post, or a reply to another comment of it.
+message Comment {
+  string id = 1;
+  string post_id = 2;
+  string author = 3;
+  string text = 4;
+  // The comment it answers, empty when it answers the post, and that
+  // comment's author. The comment may be deleted since.
+  string reply_to = 5;
+  string reply_to_author = 6;
+  // How many replies answer this comment.
+  int64 reply_count = 7;
+  google.protobuf.Timestamp create_time = 8;
+}
+
+// Person is what murmur counts of a user.
+message Person {
+  string user_id = 1;
+  // How many of their posts the caller may see, counted up to 10,000.
+  int64 post_count = 2;
+  // How many users subscribe to them, and to how many they subscribe.
+  int64 subscriber_count = 3;
+  int64 subscription_count = 4;
+  // The caller subscribes to them.
+  bool subscribed = 5;
+}
+
+// Subscription is one end of a subscription, as the caller lists them.
+message Subscription {
+  // The other user: the author, or the subscriber.
+  string user_id = 1;
+  google.protobuf.Timestamp create_time = 2;
+  // The caller subscribes to them.
+  bool subscribed = 3;
+}
+
+// Outcome is what came of one change that carries a revision.
+enum Outcome {
+  // Never sent.
+  OUTCOME_UNSPECIFIED = 0;
+  // It took effect.
+  OUTCOME_APPLIED = 1;
+  // murmur had it already: a replay.
+  OUTCOME_UNCHANGED = 2;
+  // murmur has something newer: it came late.
+  OUTCOME_STALE = 3;
+  // murmur has another change of the same revision, which stands: the
+  // backend gave one revision to two states.
+  OUTCOME_CONFLICT = 4;
+  // Refused: the audience has as many members, or the user as many
+  // subscriptions, as they may.
+  OUTCOME_LIMIT = 5;
+  // A part of a replacement whose other parts are missing yet.
+  OUTCOME_PENDING = 6;
+}
+
+// Posting says which users may post to an audience. The backend always may.
+enum Posting {
+  // Taken as BACKEND; never returned.
+  POSTING_UNSPECIFIED = 0;
+  // The backend alone.
+  POSTING_BACKEND = 1;
+  // The audience's owner alone, member or not.
+  POSTING_OWNER = 2;
+  // Its members.
+  POSTING_MEMBERS = 3;
+}
+
+// Audience is a group of users under a name that the app chose.
+message Audience {
+  // 1 to 128 bytes of printable ASCII without spaces, such as team:7.
+  string name = 1;
+  // The user for whom posting is OWNER, or empty.
+  string owner = 2;
+  Posting posting = 3;
+  // How many members it has.
+  int64 member_count = 4;
+  // The highest revision of any change to it.
+  int64 revision = 5;
+  // The revisions of its settings, 0 when they were never set, and of the
+  // last replacement of its members, 0 without one.
+  int64 settings_revision = 6;
+  int64 members_revision = 7;
+}
