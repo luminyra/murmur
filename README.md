@@ -17,7 +17,7 @@ murmur is the feed service of the Luminyra platform: posts, comments, reactions 
 - **Apps kept apart.** Nothing of one app reaches another, also when they share ward's users.
 - **Clean goodbyes.** When ward deletes a user, murmur deletes what they left, in the background.
 
-<p align="center"><img src="https://images.luminyra.dev/luminyra/github/murmur/cover.webp" alt="Three ceramic speech bubbles meet between lightly drawn arcs of color." width="640"></p>
+<p align="center"><img src="https://images.luminyra.dev/luminyra/github/murmur/cover-v2.webp" alt="Colored arcs frame three ceramic speech bubbles in teal, coral and gold." width="640"></p>
 
 ## Contents
 
@@ -67,7 +67,7 @@ curl -s -X PUT localhost:8080/v1/feed/posts/pst_…/reactions/like "${user[@]}" 
 curl -s localhost:8080/v1/feed/posts/pst_…/comments "${user[@]}" -d '{"requestId": "5f1c…", "text": "Hello"}'
 ```
 
-<a href="https://images.luminyra.dev/luminyra/github/murmur/demo.webp"><img src="https://images.luminyra.dev/luminyra/github/murmur/demo.webp" alt="The backend sets audience membership and hides Ann and Hal from each other. Bo sees Ann’s public, friends-only and shared-audience posts. Cy sees the public, team-only and shared-audience posts. Flo sees only the public post. Hal sees none." width="960"></a>
+<a href="https://images.luminyra.dev/luminyra/github/murmur/demo-v2.webp"><img src="https://images.luminyra.dev/luminyra/github/murmur/demo-v2.webp" alt="The backend sets friends:ann to Bo, Dee and Hal, sets team to Ann, Cy, Dee and Hal, and hides Ann and Hal from each other. Bo sees Ann’s public, friends-only and shared-audience posts. Cy sees the public, team-only and shared-audience posts. Flo sees only the public post. Hal sees none." width="960"></a>
 
 ## Audiences
 
