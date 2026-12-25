@@ -156,7 +156,7 @@ func TestEvents(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 	// The audit trail has what the backend took down, once.
-	if n := e.count("SELECT count(*) FROM murmur_audit"); n != 1 {
+	if n := e.count("SELECT count(*) FROM murmur_audit WHERE actor_id <> 'import'"); n != 1 {
 		t.Errorf("%d records", n)
 	}
 	if n := e.count(`SELECT count(*) FROM murmur_audit WHERE stream = 'shop' AND actor_id = 'shop' AND action = 'post.delete' AND resource_id = $1
@@ -396,7 +396,7 @@ func TestReload(t *testing.T) {
 	}
 	reload(e.hooks.Encode(), next.Encode())
 	e.eventually("the new secret", func() bool { return e.ward("evt_1", deleted(blog, "x"), next) == http.StatusNoContent })
-	reload(`name = "Shop"`, `name = "Store"`)
+	reload(`batch = 3`, `batch = 4`)
 	e.eventually("a warning", func() bool { return strings.Contains(e.log.String(), "takes effect after a restart") })
 }
 

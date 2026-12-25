@@ -77,6 +77,7 @@ func Register(c *ioc.Container, live *conf.Live[Config], o Options, logger *slog
 		return logger, nil
 	})
 	registerAdapters(c)
+	registerSettings(c)
 	registerService(c)
 }
 

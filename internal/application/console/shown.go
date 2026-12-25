@@ -57,15 +57,17 @@ func cut(text string) (string, bool) {
 	return string([]rune(text)[:excerpt]), true
 }
 
-func (s *Service) shownPost(r Reader, a App, p Post, opened bool) Post {
+func (s *Service) shownPost(r Reader, a feeds.App, p Post, opened bool) Post {
 	if p.Withheld = s.withheld(r, p.Standing, p.Visibility, opened); p.Withheld != 0 {
 		p.Content = bare(p.Content)
 	} else if !opened {
 		p.Text, p.Cut = cut(p.Text)
 	}
 	p.Reactions = nil
-	for _, name := range a.Reactions {
-		p.Reactions = append(p.Reactions, feeds.ReactionView{Name: name, Count: p.Counts[name]})
+	for _, x := range a.Reactions {
+		if !x.Private {
+			p.Reactions = append(p.Reactions, feeds.ReactionView{Name: x.Name, Count: p.Counts[x.Name]})
+		}
 	}
 	return p
 }

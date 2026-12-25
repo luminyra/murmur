@@ -11,6 +11,7 @@ import (
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 	"github.com/luminyra/murmur/internal/application/console"
 	"github.com/luminyra/murmur/internal/application/feeds"
+	"github.com/luminyra/murmur/internal/application/settings"
 	"github.com/luminyra/murmur/internal/domain/feed"
 	"github.com/luminyra/wake"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -21,24 +22,18 @@ import (
 type Admin struct {
 	adminv1.UnimplementedAdminServiceServer
 	Console *console.Service
-	// Service is what operators change things with.
-	Service *feeds.Service
+	// Service is what operators take down and settle with, and Settings what
+	// they set murmur up with. Live says what of that is in use.
+	Service  *feeds.Service
+	Settings *settings.Service
+	Live     InUse
 }
 
 var _ adminv1.AdminServiceServer = (*Admin)(nil)
 
 func (s *Admin) GetOperator(ctx context.Context, _ *adminv1.GetOperatorRequest) (*adminv1.Operator, error) {
 	op := operatorOf(ctx)
-	return &adminv1.Operator{UserId: op.ID, Name: op.Name, Admin: op.Admin}, nil
-}
-
-func (s *Admin) ListApps(context.Context, *adminv1.ListAppsRequest) (*adminv1.ListAppsResponse, error) {
-	return &adminv1.ListAppsResponse{
-		Apps: each(s.Console.Apps, func(a console.App) *adminv1.App {
-			return &adminv1.App{AppId: a.ID, Name: a.Name, ReportsEnabled: a.Reports, ReportKinds: a.ReportKinds}
-		}),
-		ReportedOnly: s.Console.ReportedOnly,
-	}, nil
+	return &adminv1.Operator{UserId: op.ID, Name: op.Name, Admin: op.Admin, Settings: op.Settings}, nil
 }
 
 func (s *Admin) GetOverview(ctx context.Context, r *adminv1.GetOverviewRequest) (*adminv1.Overview, error) {

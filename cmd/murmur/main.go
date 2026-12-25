@@ -6,6 +6,10 @@
 //	                              find the users whom ward deleted without murmur
 //	                              hearing of it, and with -yes delete what murmur
 //	                              keeps of them
+//	murmur import OLD.toml [-yes] [-config murmur.toml]
+//	                              move the apps of a configuration file from
+//	                              before they were in the database into it, once
+//	murmur keygen                     print a new key for [secrets]
 //	murmur version                    print the version
 package main
 
@@ -17,6 +21,7 @@ import (
 	"os"
 
 	"github.com/luminyra/murmur/internal/murmur"
+	"github.com/luminyra/seal/safe"
 	"github.com/luminyra/srv"
 )
 
@@ -37,6 +42,11 @@ func run(ctx context.Context, args []string, stdout io.Writer, lookup func(strin
 			return srv.UsageError(errors.New("usage: murmur user delete APP [ID...] [-yes] [-config murmur.toml]"))
 		}
 		return murmur.DeleteUsers(ctx, args[2:], murmur.Options{Version: srv.Version(), Lookup: lookup}, stdout)
+	case "import":
+		return murmur.Import(ctx, args[1:], murmur.Options{Version: srv.Version(), Lookup: lookup}, stdout)
+	case "keygen":
+		_, err := fmt.Fprintln(stdout, safe.GenerateKey())
+		return err
 	case "version":
 		_, err := fmt.Fprintln(stdout, srv.Version())
 		return err
@@ -45,13 +55,9 @@ func run(ctx context.Context, args []string, stdout io.Writer, lookup func(strin
 }
 
 func check(args []string, stdout io.Writer, lookup func(string) (string, bool)) error {
-	cfg, err := murmur.Load(args, lookup, stdout)
-	if err != nil {
+	if _, err := murmur.Load(args, lookup, stdout); err != nil {
 		return err
 	}
-	if err := murmur.CheckFiles(cfg); err != nil {
-		return err
-	}
-	_, err = fmt.Fprintf(stdout, "configuration ok: %d apps\n", len(cfg.Apps))
+	_, err := fmt.Fprintln(stdout, "configuration ok")
 	return err
 }

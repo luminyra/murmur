@@ -1,56 +1,26 @@
 # murmur's configuration for deploy/compose.yaml. dev.sh copies it to
-# murmur.local.toml with a fresh database password; fill in the apps, then
-# run make dev. Every setting outside apps can also be set with a MURMUR_
-# variable, such as MURMUR_DATABASE_PASSWORD; murmur -h lists them all.
+# murmur.local.toml with a fresh database password and secrets key; name the
+# ward app of the console in it, then run make dev. The apps that murmur serves,
+# their keys, rules, webhooks and word lists are not here: they are in the
+# database, and set up through the operators' API. Every setting can also be set
+# with a MURMUR_ variable, such as MURMUR_DATABASE_PASSWORD; murmur -h lists them
+# all.
 
-# The ward apps murmur serves, one [[apps]] table each. Nothing of one
-# reaches another, also when they share ward's users.
-[[apps]]
-id = ""
-# What the log calls it; its ID without a name.
-name = ""
-# The murmur_sk_ keys the app's backends call murmur with: murmur_sk_ and at
-# least 32 random characters, such as "murmur_sk_$(openssl rand -hex 24)".
-keys = []
-# Whether ward's machines of the app, such as its agents, may use the feed as
-# its users do.
-machines = false
-# Who says who subscribes to whom: "backend", or "users", each for themselves.
-subscriptions = "backend"
-# What the key of an attachment of a user's post must start with, so that
-# they post files of their own alone; {author} is their ID. "{author}/" fits
-# crate's keys. Empty allows any key.
-attachment_prefix = ""
-# The kinds of reaction, in the order posts show them. murmur gives none a
-# meaning. A private one is seen by the user who set it alone, who can list
-# the posts it is on.
-reactions = [{ name = "like" }, { name = "save", private = true }]
-# Whether users may report posts and comments to murmur's operators, and the
-# kinds they choose from, in lower snake case.
-reports = { enabled = false, kinds = ["spam", "abuse", "other"] }
-# How often one user may do what, across replicas; max = 0 is no limit. These
-# are the defaults. An attempt that fails counts; the retry of one that
-# succeeded does not. Backends have no limits.
-[apps.limits]
-posts = { max = 30, window = "1h" }
-comments = { max = 60, window = "10m" }
-reactions = { max = 300, window = "10m" }
-subscriptions = { max = 200, window = "1h" }
-reports = { max = 20, window = "1h" }
-# Word lists (https://github.com/luminyra/comb) that texts are checked
-# against: "off", "mask" the words with asterisks, or "reject" the text. The
-# files are read again every reload.
-[apps.filter]
-mode = "off"
-# words = ["/etc/murmur/words/*.txt"]
-# reload = "1m"
-# The app's endpoint and the events it takes, all of them without events;
-# sent to and checked only when enabled:
-#   [apps.webhook]
-#   enabled = true
-#   url = "https://shop.example.com/hooks/murmur"
-#   secrets = ["whsec_..."]
-#   events = ["comment.created", "reaction.added", "post.*"]
+# The key that seals the secrets of webhooks, and the apps' ward keys, in the
+# database: 32 bytes in base64, which murmur keygen prints. Keep a copy apart
+# from the database's backups; without it those secrets must be entered again.
+[secrets]
+key = ""
+# key_file = "/run/secrets/murmur-key"   # instead of key
+# To move to a new key, set it as key with another key_id, list the one before
+# here, and restart: murmur seals everything with the new one at its start.
+key_id = "1"
+# previous = { "1" = "..." }
+
+# Webhooks call only public addresses, unless they are in one of these networks,
+# such as that of an app beside murmur.
+[webhooks]
+allow_networks = []
 
 [auth]
 issuer = "http://localhost:8081"
@@ -78,11 +48,12 @@ secrets = []
 
 # The API of a web console for the people who operate murmur, under
 # /v1/admin/. Off until app names the ward app that they sign in to, which
-# must not be one of [[apps]]. Give operators one of these roles in it.
+# cannot be one that murmur serves. Give operators one of these roles in it.
 [console]
 app = ""
-admin_roles = ["murmur.admin"]    # may read, take down and settle reports
-viewer_roles = ["murmur.viewer"]  # may read what is for everyone
+admin_roles = ["murmur.admin"]        # may read, take down and settle reports
+settings_roles = ["murmur.settings"]  # may read, change apps and make their keys
+viewer_roles = ["murmur.viewer"]      # may read what is for everyone
 # The origins that the console is served from, such as
 # "https://console.example.com".
 cors_origins = []

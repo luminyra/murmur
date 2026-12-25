@@ -1,23 +1,13 @@
 package murmur
 
 import (
-	"cmp"
 	"context"
-	"errors"
 	"fmt"
-	"github.com/luminyra/obs/oteldove"
-	"go.opentelemetry.io/otel/metric"
-	"io/fs"
 	"log/slog"
-	"os"
-	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/luminyra/cask"
 	"github.com/luminyra/cask/postgres"
-	"github.com/luminyra/comb"
-	"github.com/luminyra/conf"
 	"github.com/luminyra/disc"
 	discovery "github.com/luminyra/disc/consul"
 	dovenats "github.com/luminyra/dove/nats"
@@ -25,13 +15,15 @@ import (
 	"github.com/luminyra/hail"
 	"github.com/luminyra/ioc"
 	"github.com/luminyra/murmur/event"
-	"github.com/luminyra/murmur/internal/adapter/filter"
+	"github.com/luminyra/murmur/internal/adapter/live"
 	"github.com/luminyra/murmur/internal/adapter/meter"
 	"github.com/luminyra/murmur/internal/adapter/outbound"
 	"github.com/luminyra/murmur/internal/adapter/persistence"
 	"github.com/luminyra/murmur/internal/application/console"
 	"github.com/luminyra/murmur/internal/application/feeds"
+	"github.com/luminyra/murmur/internal/application/settings"
 	"github.com/luminyra/obs/otelcask"
+	"github.com/luminyra/obs/oteldove"
 	"github.com/luminyra/obs/otelhail"
 	"github.com/luminyra/obs/otelresil"
 	"github.com/luminyra/obs/telemetry"
@@ -40,10 +32,12 @@ import (
 	"github.com/luminyra/srv"
 	"github.com/luminyra/wake"
 	wardsdk "github.com/luminyra/ward/sdk"
+	"github.com/luminyra/ward/sdk/apps"
 	"github.com/luminyra/writ"
 	"github.com/luminyra/writ/otelwrit"
 	natsgo "github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
+	"go.opentelemetry.io/otel/metric"
 )
 
 // natsConn is the NATS connection, which the container closes, with the
@@ -58,9 +52,6 @@ func (c natsConn) Close() error {
 	c.Conn.Close()
 	return err
 }
-
-// wordLists are the word lists of the apps whose filter is on, by app ID.
-type wordLists map[string]*comb.Live
 
 func registerAdapters(c *ioc.Container) {
 	c.Provide(func(c *ioc.Container) (*telemetry.Instruments, error) {
@@ -87,6 +78,7 @@ func registerAdapters(c *ioc.Container) {
 		}
 		return db, nil
 	})
+	c.Provide(func(c *ioc.Container) (*persistence.Store, error) { return persistence.New(c.Need[*cask.DB]()), nil })
 	c.Provide(func(c *ioc.Container) (*outbox.Outbox, error) {
 		return outbox.New(c.Need[*cask.DB]().Pool(), outbox.Config{Table: "murmur_events", Dialect: outbox.Postgres})
 	})
@@ -139,24 +131,31 @@ func registerAdapters(c *ioc.Container) {
 		}
 		return membership{announcer: a, identity: id}, nil
 	})
-	c.Provide(func(c *ioc.Container) (*wardsdk.Verifier, error) {
-		cfg := c.Need[Config]()
-		return newVerifier(c, cfg.AppIDs(), cfg.Auth.GatewaySecrets)
+	c.Provide(func(c *ioc.Container) (*apps.Verifier, error) {
+		cfg := verifierConfig(c)
+		cfg.GatewaySecrets = c.Need[Config]().Auth.GatewaySecrets
+		// What is wrong with it shows at the start, not at the first app.
+		cfg.Apps = []string{"-"}
+		if _, err := wardsdk.NewVerifier(cfg); err != nil {
+			return nil, srv.UsageError(fmt.Errorf("auth: %w", err))
+		}
+		return &apps.Verifier{Apps: c.Need[*live.Settings]().On, Config: cfg}, nil
 	})
 	c.Provide(func(c *ioc.Container) (consoleVerifier, error) {
-		v, err := newVerifier(c, []string{c.Need[Config]().Console.App}, nil)
-		return consoleVerifier{v}, err
+		// Without gateway secrets: a gateway's signed headers make no operator.
+		cfg := verifierConfig(c)
+		cfg.Apps = []string{c.Need[Config]().Console.App}
+		v, err := wardsdk.NewVerifier(cfg)
+		if err != nil {
+			return consoleVerifier{}, srv.UsageError(fmt.Errorf("auth: %w", err))
+		}
+		return consoleVerifier{v}, nil
 	})
-	c.Provide(func(c *ioc.Container) (wordLists, error) { return loadWords(c.Need[Config](), c.Need[*slog.Logger]()) })
 	c.Provide(func(c *ioc.Container) (*outbound.Events, error) {
-		cfg := c.Need[Config]()
-		endpoints := cfg.endpoints()
+		use := c.Need[*live.Settings]()
 		return &outbound.Events{
-			Prefix: cfg.Events.SubjectPrefix, Queue: c.Need[*hail.Queue](), Counter: c.Need[*meter.Metrics](),
-			Accepts: func(app string, t event.Type) bool {
-				ep, ok := endpoints[app]
-				return ok && ep.Accepts(string(t))
-			},
+			Prefix: c.Need[Config]().Events.SubjectPrefix, Queue: c.Need[*hail.Queue](), Counter: c.Need[*meter.Metrics](),
+			Accepts: func(app string, t event.Type) bool { return use.Accepts(app, string(t)) },
 		}, nil
 	})
 	c.Provide(func(c *ioc.Container) (*feeds.Service, error) {
@@ -165,12 +164,8 @@ func registerAdapters(c *ioc.Container) {
 		if cfg.Events.Enabled {
 			events = c.Need[*outbox.Outbox]()
 		}
-		apps, err := rules(c)
-		if err != nil {
-			return nil, err
-		}
 		return &feeds.Service{
-			Store: persistence.New(db), Apps: apps,
+			Store: c.Need[*persistence.Store](), Apps: c.Need[*live.Settings](),
 			MaxMembers: cfg.Audiences.MaxMembers, MaxSubscriptions: cfg.Subscriptions.MaxPerUser,
 			Layers: layers(c),
 			Commit: c.Need[*outbound.Events]().Commit(db, events),
@@ -181,7 +176,7 @@ func registerAdapters(c *ioc.Container) {
 	c.Provide(func(c *ioc.Container) (*console.Service, error) {
 		cfg, db := c.Need[Config](), c.Need[*cask.DB]()
 		return &console.Service{
-			Store: persistence.New(db).Console(), Apps: cfg.consoleApps(), ReportedOnly: cfg.Console.ReadPosts == readReported,
+			Store: c.Need[*persistence.Store]().Console(), Apps: c.Need[*live.Settings](), ReportedOnly: cfg.Console.ReadPosts == readReported,
 			Audit: c.Need[*wake.Recorder](), Layers: layers(c), Commit: writ.Transaction(db),
 		}, nil
 	})
@@ -198,66 +193,15 @@ func layers(c *ioc.Container) []writ.Layer {
 // consoleVerifier checks the access tokens of the console's app.
 type consoleVerifier struct{ *wardsdk.Verifier }
 
-// newVerifier checks ward's access tokens of apps and, with secrets, the
-// identity headers that a gateway signed.
-func newVerifier(c *ioc.Container, apps, secrets []string) (*wardsdk.Verifier, error) {
+// verifierConfig is what the verifiers of ward's access tokens have alike.
+func verifierConfig(c *ioc.Container) wardsdk.VerifierConfig {
 	cfg := c.Need[Config]().Auth
 	jwks := cfg.JWKS
 	if id := c.Need[membership]().identity; id != nil {
 		// ward's keys come from ward itself, over mutual TLS.
 		jwks.Client = id.HTTPClient("ward")
 	}
-	v, err := wardsdk.NewVerifier(wardsdk.VerifierConfig{
-		Issuer: cfg.Issuer, Apps: apps, JWKSURL: cfg.JWKSURL, JWKS: jwks, Leeway: cfg.Leeway, GatewaySecrets: secrets,
-	})
-	if err != nil {
-		return nil, srv.UsageError(fmt.Errorf("auth: %w", err))
-	}
-	return v, nil
-}
-
-// consoleApps returns what the console shows of each app.
-func (c *Config) consoleApps() []console.App {
-	out := make([]console.App, len(c.Apps))
-	for i, a := range c.Apps {
-		out[i] = console.App{ID: a.ID, Name: cmp.Or(a.Name, a.ID), Reports: a.Reports.Enabled, ReportKinds: a.Reports.Kinds}
-		for _, r := range a.Reactions {
-			if !r.Private {
-				out[i].Reactions = append(out[i].Reactions, r.Name)
-			}
-		}
-	}
-	return out
-}
-
-// rules returns what the use cases know of each app.
-func rules(c *ioc.Container) (map[string]feeds.App, error) {
-	cfg, words := c.Need[Config](), c.Need[wordLists]()
-	out := map[string]feeds.App{}
-	for _, a := range cfg.Apps {
-		app := feeds.App{UserSubscriptions: a.Subscriptions == "users", AttachmentPrefix: a.AttachmentPrefix, Limits: map[feeds.Action]feeds.Limiter{}}
-		for _, r := range a.Reactions {
-			app.Reactions = append(app.Reactions, feeds.Reaction{Name: r.Name, Private: r.Private})
-		}
-		if a.Reports.Enabled {
-			app.ReportKinds = a.Reports.Kinds
-		}
-		if live := words[a.ID]; live != nil {
-			app.Filter = filter.Filter{Live: live, Mode: a.Filter.Mode}
-		}
-		for action, r := range a.Limits.rates() {
-			if r.Max == 0 {
-				continue
-			}
-			l, err := newLimit(c, a.ID, action, r)
-			if err != nil {
-				return nil, err
-			}
-			app.Limits[action] = l
-		}
-		out[a.ID] = app
-	}
-	return out, nil
+	return wardsdk.VerifierConfig{Issuer: cfg.Issuer, JWKSURL: cfg.JWKSURL, JWKS: jwks, Leeway: cfg.Leeway}
 }
 
 // limit counts what a user does across replicas, and its decisions in
@@ -268,18 +212,26 @@ type limit struct {
 	metrics *otelresil.Metrics
 }
 
-func newLimit(c *ioc.Container, app string, action feeds.Action, r Rate) (limit, error) {
-	logger, metrics := c.Need[*slog.Logger](), c.Need[*otelresil.Metrics]()
+// limits makes the limits of apps, whose counters all replicas share.
+type limits struct {
+	store   *resil.SQLCounterStore
+	metrics *otelresil.Metrics
+	timeout time.Duration
+	logger  *slog.Logger
+}
+
+// limiter holds the users of an app to a rate.
+func (l limits) limiter(app string, action feeds.Action, r settings.Rate) (feeds.Limiter, error) {
 	policy := "murmur." + string(action)
-	shared, err := resil.NewSharedLimiter(c.Need[*resil.SQLCounterStore](), policy+"."+app, metrics.SharedLimiterConfig(policy, resil.SharedLimiterConfig{
-		Limit: r.Max, Window: r.Window, StoreTimeout: c.Need[Options]().LimitTimeout, OnStoreError: func(err error) {
-			logger.Warn("rate limit counters unavailable; limiting each replica on its own", slog.Any("error", err))
+	shared, err := resil.NewSharedLimiter(l.store, policy+"."+app, l.metrics.SharedLimiterConfig(policy, resil.SharedLimiterConfig{
+		Limit: r.Max, Window: r.Window, StoreTimeout: l.timeout, OnStoreError: func(err error) {
+			l.logger.Warn("rate limit counters unavailable; limiting each replica on its own", slog.Any("error", err))
 		},
 	}))
 	if err != nil {
-		return limit{}, fmt.Errorf("limits: %w", err)
+		return nil, fmt.Errorf("limits: %w", err)
 	}
-	return limit{shared, policy, metrics}, nil
+	return limit{shared, policy, l.metrics}, nil
 }
 
 // Allow implements feeds.Limiter.
@@ -291,53 +243,6 @@ func (l limit) Allow(ctx context.Context, key string) bool {
 	}
 	_ = l.metrics.Count(ctx, l.policy, err)
 	return ok
-}
-
-// loadWords loads the word lists of the apps whose filter is on.
-func loadWords(cfg Config, logger *slog.Logger) (wordLists, error) {
-	out := wordLists{}
-	var failed []error
-	for _, a := range cfg.Apps {
-		if !a.Filter.enabled() {
-			continue
-		}
-		live, err := watchWords(a.Filter)
-		if err != nil {
-			failed = append(failed, fmt.Errorf("app %s: filter: %w", a.ID, err))
-			continue
-		}
-		live.OnError(func(err error) {
-			logger.Error("word lists not reloaded; the previous ones stay", slog.String("app", a.ID), slog.Any("error", err))
-		})
-		out[a.ID] = live
-	}
-	if len(failed) > 0 {
-		return nil, srv.UsageError(errors.Join(failed...))
-	}
-	return out, nil
-}
-
-func watchWords(f Filter) (*comb.Live, error) {
-	load := func() (comb.List, error) {
-		var patterns []string
-		for _, w := range f.Words {
-			abs, err := filepath.Abs(w)
-			if err != nil {
-				return comb.List{}, err
-			}
-			patterns = append(patterns, strings.TrimPrefix(filepath.ToSlash(abs), "/"))
-		}
-		return comb.Load(rootFS(), patterns...)
-	}
-	return comb.Watch(load, comb.Options{WholeWords: true}, comb.Trigger(conf.Every(cmp.Or(f.Reload, time.Minute))))
-}
-
-func rootFS() fs.FS { return os.DirFS("/") }
-
-// CheckFiles loads the word lists of cfg, for murmur check.
-func CheckFiles(cfg Config) error {
-	_, err := loadWords(cfg, slog.New(slog.DiscardHandler))
-	return err
 }
 
 // membership is murmur's place among the services: the announcer of its

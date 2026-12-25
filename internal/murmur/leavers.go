@@ -9,15 +9,15 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
-	"github.com/luminyra/cask"
 	"github.com/luminyra/ioc"
+	"github.com/luminyra/murmur/internal/adapter/live"
 	"github.com/luminyra/murmur/internal/adapter/persistence"
 	"github.com/luminyra/murmur/internal/application/feeds"
 	"github.com/luminyra/obs/telemetry"
+	"github.com/luminyra/seal/safe"
 	"github.com/luminyra/sl"
 	"github.com/luminyra/srv"
 	"github.com/luminyra/ward/sdk/leavers"
@@ -36,34 +36,52 @@ func DeleteUsers(ctx context.Context, args []string, o Options, stdout io.Writer
 	if out == nil {
 		out = os.Stderr
 	}
-	live, err := WatchConfig(flags, o.Lookup, out)
+	watched, err := WatchConfig(flags, o.Lookup, out)
 	if err != nil {
 		return err
 	}
-	cfg := *live.Get()
-	if !slices.Contains(cfg.AppIDs(), app) {
-		return srv.UsageError(fmt.Errorf("murmur serves no app %q: name one of apps", app))
-	}
-	key := cfg.Ward.SecretKeys[app]
-	if key == "" {
-		return srv.UsageError(fmt.Errorf("asking ward who is still there takes ward.secret_keys.%s", app))
-	}
+	cfg := *watched.Get()
 	// The report is for the operator; the log keeps to what goes wrong.
 	cfg.Log.Level = slog.LevelWarn
 	logger := sl.New(out, cfg.Log, telemetry.LogMiddleware())
 	slog.SetDefault(logger)
 	c := ioc.New()
-	Register(c, live, o, logger)
+	Register(c, watched, o, logger)
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
 		err = errors.Join(err, c.Close(ctx))
 	}()
-	db, err := c.Resolve[*cask.DB]()
+	store, err := c.Resolve[*persistence.Store]()
 	if err != nil {
 		return err
 	}
-	store := persistence.New(db)
+	use, err := c.Resolve[*live.Settings]()
+	if err != nil {
+		return err
+	}
+	if err := use.Refresh(ctx); err != nil {
+		return err
+	}
+	if !use.Has(app) {
+		return srv.UsageError(fmt.Errorf("murmur serves no app %q: name one of those in its database", app))
+	}
+	stored, err := store.Settings().App(ctx, app)
+	if err != nil {
+		return err
+	}
+	ring, err := c.Resolve[*safe.Keyring]()
+	if err != nil {
+		return err
+	}
+	key, err := stored.OpenWardKey(ring)
+	if err != nil {
+		return fmt.Errorf("the ward key of the app %q: %w", app, err)
+	}
+	if key == "" {
+		return srv.UsageError(fmt.Errorf("the app %q has no ward key, without which murmur cannot ask ward who is still there: "+
+			"set one of the app's secret keys with SetWardKey of the operators' API, and run this again", app))
+	}
 	service, err := c.Resolve[*feeds.Service]()
 	if err != nil {
 		return err

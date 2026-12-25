@@ -91,7 +91,7 @@ type GetPost struct {
 func (q GetPost) Validate() error { return feed.CheckID("id", q.PostID) }
 
 func (s *Service) getPost(ctx context.Context, q GetPost) (PostView, error) {
-	app := s.Apps[q.App]
+	app := s.Apps.App(q.App)
 	p, err := s.Store.PostView(ctx, q.User, q.PostID, app.reactionNames())
 	if err != nil {
 		return PostView{}, err
@@ -144,7 +144,7 @@ func (q ListPosts) Validate() error {
 }
 
 func (s *Service) listPosts(ctx context.Context, q ListPosts) (Listed[PostView], error) {
-	app, f := s.Apps[q.App], q.Filter
+	app, f := s.Apps.App(q.App), q.Filter
 	var err error
 	if f.Tags, err = feed.CleanTags(f.Tags); err != nil {
 		return Listed[PostView]{}, err
@@ -228,7 +228,7 @@ func (q ListReactions) Validate() error { return feed.CheckID("post_id", q.PostI
 
 func (s *Service) listReactions(ctx context.Context, q ListReactions) (Listed[Reactor], error) {
 	var none Listed[Reactor]
-	r, ok := s.Apps[q.App].reaction(q.Reaction)
+	r, ok := s.Apps.App(q.App).reaction(q.Reaction)
 	if !ok {
 		return none, feed.ErrUnknownReaction
 	}

@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"testing"
 
+	adminv1 "github.com/luminyra/murmur/api/gen/go/murmur/admin/v1"
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 	murmursdk "github.com/luminyra/murmur/sdk"
 	"github.com/luminyra/seal/pass"
@@ -195,17 +196,23 @@ func TestCallers(t *testing.T) {
 // Word lists mask or refuse, and reload; limits hold over two replicas.
 func TestSafety(t *testing.T) {
 	words := filepath.Join(t.TempDir(), "words.txt")
-	write := func(list string) {
-		t.Helper()
-		if err := os.WriteFile(words, []byte(list), 0o600); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.WriteFile(words, []byte("badword\n"), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	write("badword\n")
-	e := startWith(t, settings{app: fmt.Sprintf(`
+	e := openDesk(t, settings{app: fmt.Sprintf(`
 filter = { mode = "mask", words = [%q], reload = "100ms" }
 limits = { posts = { max = 5, window = "1h" }, comments = { max = 2, window = "1h" }, reactions = { max = 3, window = "1h" }, subscriptions = { max = 1, window = "1h" } }
 `, words)})
+	write := func(list string) {
+		t.Helper()
+		now, err := e.GetWordList(e.viewer, &adminv1.GetWordListRequest{AppId: shop})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.SaveWordList(e.setter, &adminv1.SaveWordListRequest{AppId: shop, Revision: now.GetRevision(), Mode: now.GetMode(), Words: list}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	other := e.connect(e.run())
 	resp, err := e.CreatePost(e.as("ann"), &murmurv1.CreatePostRequest{RequestId: "1", Content: &murmurv1.PostContent{
 		Text: "a badword", Place: "badword", Refs: []*murmurv1.Ref{{Kind: "x", Id: "1", Title: "badword"}},
@@ -223,14 +230,12 @@ limits = { posts = { max = 5, window = "1h" }, comments = { max = 2, window = "1
 		t.Errorf("in an app without word lists: %v, %v", p, err)
 	}
 	write("otherword\n")
-	i := 0
-	e.eventually("the new list", func() bool {
-		i++
-		p, _, err := e.shop.PostAs(t.Context(), "official", fmt.Sprint(i), murmursdk.Everyone("badword otherword"))
-		return err == nil && p.GetContent().GetText() == "badword *********"
-	})
+	// The replica that saved it has it at once.
+	if p, _, err := e.shop.PostAs(t.Context(), "official", "1", murmursdk.Everyone("badword otherword")); err != nil || p.GetContent().GetText() != "badword *********" {
+		t.Errorf("the new list: %v, %v", p, err)
+	}
 
-	replicas := []murmurv1.FeedServiceClient{e, other}
+	replicas := []murmurv1.FeedServiceClient{e.env, other}
 	limited := func(what string, max int, fn func(c murmurv1.FeedServiceClient, i int) error) {
 		t.Helper()
 		var got []string
@@ -273,6 +278,9 @@ limits = { posts = { max = 5, window = "1h" }, comments = { max = 2, window = "1
 		t.Errorf("the limits are not in the metrics: %v", err)
 	}
 
+	if err := os.WriteFile(words, []byte("otherword\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	reject := startWith(t, settings{app: fmt.Sprintf(`filter = { mode = "reject", words = [%q] }`+"\n"+noLimits, words)})
 	_, err = reject.CreatePost(reject.as("ann"), &murmurv1.CreatePostRequest{RequestId: "1", Content: murmursdk.Everyone("o-t-h-e-r-w-o-r-d")})
 	reject.expect("a listed word", err, "MURMUR_CONTENT_REJECTED")

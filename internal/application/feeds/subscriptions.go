@@ -38,7 +38,7 @@ type setSubscriptions struct{ s *Service }
 
 func (h setSubscriptions) Handle(ctx context.Context, c SetSubscriptions) ([]feed.Outcome, error) {
 	s := h.s
-	if s.Apps[c.App].UserSubscriptions {
+	if s.Apps.App(c.App).UserSubscriptions {
 		return nil, feed.ErrByUsers
 	}
 	people, edges := map[string]bool{}, map[Edge]bool{}
@@ -109,7 +109,7 @@ type subscribe struct{ s *Service }
 
 func (h subscribe) Handle(ctx context.Context, c Subscribe) (time.Time, error) {
 	s := h.s
-	if !s.Apps[c.App].UserSubscriptions {
+	if !s.Apps.App(c.App).UserSubscriptions {
 		return time.Time{}, feed.ErrByBackend
 	}
 	standings, err := s.Store.LockPeople(ctx, c.App, slices.Sorted(slices.Values([]string{c.ID, c.Author})))

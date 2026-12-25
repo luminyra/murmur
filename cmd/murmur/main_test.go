@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/luminyra/seal/safe"
 )
 
 func lookup(string) (string, bool) { return "", false }
@@ -20,11 +22,20 @@ func TestVersion(t *testing.T) {
 	}
 }
 
+func TestKeygen(t *testing.T) {
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"keygen"}, &out, lookup); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (safe.Config{Key: out.String()}).Keyring(); err != nil {
+		t.Errorf("not a key of [secrets]: %v", err)
+	}
+}
+
 func TestCheck(t *testing.T) {
-	dir := t.TempDir()
-	path, words := filepath.Join(dir, "murmur.toml"), filepath.Join(dir, "words.txt")
+	path := filepath.Join(t.TempDir(), "murmur.toml")
 	config := `
-apps = [{ id = "shop", keys = ["murmur_sk_0123456789abcdef0123456789abcdef"], filter = { mode = "reject", words = ["` + words + `"] } }]
+secrets = { key = "` + safe.GenerateKey() + `" }
 auth = { issuer = "https://ward.test" }
 database = { url = "postgres://murmur@localhost/murmur" }
 `
@@ -32,38 +43,34 @@ database = { url = "postgres://murmur@localhost/murmur" }
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := run(context.Background(), []string{"check", "-config", path}, &out, lookup); err == nil || !strings.Contains(err.Error(), "app shop: filter") {
-		t.Fatalf("check without the word list: %v", err)
-	}
-	if err := os.WriteFile(words, []byte("badword\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := run(context.Background(), []string{"check", "-config", path}, &out, lookup); err != nil || !strings.Contains(out.String(), "configuration ok: 1 apps") {
+	if err := run(context.Background(), []string{"check", "-config", path}, &out, lookup); err != nil || !strings.Contains(out.String(), "configuration ok") {
 		t.Fatalf("check: %q, %v", out.String(), err)
 	}
 	if err := run(context.Background(), []string{"check", "-h"}, &out, lookup); !errors.Is(err, flag.ErrHelp) {
 		t.Fatalf("help: %v", err)
 	}
-	for _, args := range [][]string{{"check", "-config", filepath.Join(dir, "none.toml")}, {"-config", filepath.Join(dir, "none.toml")}} {
+	none := filepath.Join(t.TempDir(), "none.toml")
+	for _, args := range [][]string{
+		{"check", "-config", none}, {"-config", none}, {"import"}, {"import", none}, {"import", path}, {"user"}, {"user", "delete"},
+	} {
 		if err := run(context.Background(), args, &out, lookup); err == nil {
-			t.Fatalf("%v: a missing file accepted", args)
+			t.Fatalf("%v: accepted", args)
 		}
 	}
 }
 
 func TestSample(t *testing.T) {
-	// The sample needs its app filled in, and nothing else.
+	// The sample needs a key, which dev.sh makes, and nothing else.
 	raw, err := os.ReadFile("../../deploy/murmur.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
 	err = run(context.Background(), []string{"check", "-config", "../../deploy/murmur.toml"}, &out, lookup)
-	if err == nil || !strings.Contains(err.Error(), "apps[0].id") {
+	if err == nil || !strings.Contains(err.Error(), "secrets.key") {
 		t.Fatalf("sample: %v", err)
 	}
-	filled := strings.Replace(string(raw), `id = ""`, `id = "shop"`, 1)
-	filled = strings.Replace(filled, "keys = []", `keys = ["murmur_sk_0123456789abcdef0123456789abcdef"]`, 1)
+	filled := strings.Replace(string(raw), `key = ""`, `key = "`+safe.GenerateKey()+`"`, 1)
 	path := filepath.Join(t.TempDir(), "murmur.toml")
 	if err := os.WriteFile(path, []byte(filled), 0o600); err != nil {
 		t.Fatal(err)

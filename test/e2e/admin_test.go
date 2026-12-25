@@ -71,6 +71,8 @@ type desk struct {
 	*env
 	adminv1.AdminServiceClient
 	admin, viewer context.Context
+	// setter may change the settings, and nothing else.
+	setter context.Context
 }
 
 func openDesk(t *testing.T, with settings) *desk {
@@ -80,7 +82,7 @@ func openDesk(t *testing.T, with settings) *desk {
 	as := func(token string) context.Context {
 		return metadata.AppendToOutgoingContext(t.Context(), "authorization", "Bearer "+token)
 	}
-	return &desk{e, adminv1.NewAdminServiceClient(e.dial()), as(e.operator("root", "murmur.admin")), as(e.operator("eve", "murmur.viewer"))}
+	return &desk{e, adminv1.NewAdminServiceClient(e.dial()), as(e.operator("root", "murmur.admin")), as(e.operator("eve", "murmur.viewer")), as(e.operator("sam", "murmur.settings"))}
 }
 
 func must[T any](t testing.TB) func(T, error) T {
@@ -131,7 +133,9 @@ func TestAdminAccess(t *testing.T) {
 		return status.Code(conn.Invoke(metadata.NewOutgoingContext(t.Context(), metadata.New(headers)), method, &emptypb.Empty{}, &emptypb.Empty{}))
 	}
 	admin, viewer := bearer(e.operator("root", "murmur.admin")), bearer(e.operator("eve", "murmur.viewer"))
+	setter := bearer(e.operator("sam", "murmur.settings"))
 	changes := []string{"TakeDownPost", "TakeDownComment", "SettleCase"}
+	sets := []string{"CreateApp", "UpdateApp", "SetWardKey", "DeleteApp", "CreateAppKey", "RevokeAppKey", "SaveWebhook", "DeleteWebhook", "SaveWordList"}
 	seen := 0
 	for _, m := range adminv1.AdminService_ServiceDesc.Methods {
 		method := "/" + adminv1.AdminService_ServiceDesc.ServiceName + "/" + m.MethodName
@@ -152,18 +156,28 @@ func TestAdminAccess(t *testing.T) {
 			}
 		}
 		denied := code(viewer, method) == codes.PermissionDenied
-		if denied != slices.Contains(changes, m.MethodName) {
+		if denied != slices.Contains(append(changes, sets...), m.MethodName) {
 			t.Errorf("%s as a viewer: denied %v", m.MethodName, denied)
 		}
 		if denied {
 			seen++
 		}
-		if got := code(admin, method); !slices.Contains([]codes.Code{codes.OK, codes.NotFound, codes.InvalidArgument}, got) {
-			t.Errorf("%s as an admin: %s", m.MethodName, got)
+		for who, x := range map[string]struct {
+			headers map[string]string
+			not     []string
+		}{"an admin": {admin, sets}, "one who changes settings": {setter, changes}} {
+			got := code(x.headers, method)
+			if slices.Contains(x.not, m.MethodName) {
+				if got != codes.PermissionDenied {
+					t.Errorf("%s as %s: %s", m.MethodName, who, got)
+				}
+			} else if !slices.Contains([]codes.Code{codes.OK, codes.NotFound, codes.InvalidArgument}, got) {
+				t.Errorf("%s as %s: %s", m.MethodName, who, got)
+			}
 		}
 	}
-	if seen != len(changes) {
-		t.Errorf("%d methods change something, not %d", seen, len(changes))
+	if seen != len(changes)+len(sets) {
+		t.Errorf("%d methods change something, not %d", seen, len(changes)+len(sets))
 	}
 	for _, method := range []string{"/murmur.v1.FeedService/ListPosts", "/murmur.v1.BackendService/GetPost"} {
 		if got := code(admin, method); got != codes.Unauthenticated {
@@ -174,7 +188,7 @@ func TestAdminAccess(t *testing.T) {
 	if c, me := e.call(http.MethodGet, "/v1/admin/operator", viewer, nil); c != 200 || me["userId"] != "eve" || me["name"] != "name-of-eve" || me["admin"] == true {
 		t.Errorf("operator: %d %v", c, me)
 	}
-	if c, out := e.call(http.MethodGet, "/v1/admin/apps", viewer, nil); c != 200 || len(out["apps"].([]any)) != 2 || out["apps"].([]any)[0].(map[string]any)["name"] != "Shop" {
+	if c, out := e.call(http.MethodGet, "/v1/admin/apps", viewer, nil); c != 200 || len(out["apps"].([]any)) != 2 || out["apps"].([]any)[0].(map[string]any)["name"] != "blog" || out["apps"].([]any)[1].(map[string]any)["name"] != "Shop" {
 		t.Errorf("apps: %d %v", c, out)
 	}
 
@@ -472,7 +486,7 @@ func TestAdminPosts(t *testing.T) {
 // With read_posts = "reported", operators read what was reported alone.
 func TestReadReported(t *testing.T) {
 	d := openDesk(t, settings{app: withReports, more: `read_posts = "reported"`})
-	if l := must[*adminv1.ListAppsResponse](t)(d.ListApps(d.viewer, &adminv1.ListAppsRequest{})); !l.GetReportedOnly() || len(l.GetApps()[0].GetReportKinds()) != 3 || l.GetApps()[1].GetReportsEnabled() {
+	if l := must[*adminv1.ListAppsResponse](t)(d.ListApps(d.viewer, &adminv1.ListAppsRequest{})); !l.GetReportedOnly() || len(l.GetApps()[1].GetReportKinds()) != 3 || l.GetApps()[0].GetReportsEnabled() {
 		t.Errorf("apps: %v", l)
 	}
 	post := d.post("ann", murmursdk.Everyone(secretText))
@@ -980,11 +994,11 @@ func TestAdminOverview(t *testing.T) {
 		r    *adminv1.ListAuditEventsRequest
 		want []string
 	}{
-		"all":        {&adminv1.ListAuditEventsRequest{AppId: shop}, []string{"service shop case.settle", "service shop comment.delete", "user root case.settle", "user root post.delete"}},
+		"all":        {&adminv1.ListAuditEventsRequest{AppId: shop}, []string{"service shop case.settle", "service shop comment.delete", "user root case.settle", "user root post.delete", "system import webhook.save", "system import key.create", "system import app.create"}},
 		"root's":     {&adminv1.ListAuditEventsRequest{ActorId: "root"}, []string{"user root case.settle", "user root post.delete"}},
 		"an action":  {&adminv1.ListAuditEventsRequest{Action: "comment.delete"}, []string{"service shop comment.delete"}},
 		"of a post":  {&adminv1.ListAuditEventsRequest{ResourceId: posts[2]}, []string{"user root post.delete"}},
-		"of blog":    {&adminv1.ListAuditEventsRequest{AppId: blog}, nil},
+		"of blog":    {&adminv1.ListAuditEventsRequest{AppId: blog}, []string{"system import key.create", "system import app.create"}},
 		"of the old": {&adminv1.ListAuditEventsRequest{Until: timestamppb.New(time.Now().Add(-time.Hour))}, nil},
 	} {
 		if got := audit(x.r); !slices.Equal(got, x.want) {

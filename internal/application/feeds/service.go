@@ -17,8 +17,7 @@ import (
 // Service is murmur's use cases.
 type Service struct {
 	Store Store
-	// Apps are the apps murmur serves, by ID.
-	Apps map[string]App
+	Apps  Apps
 	// MaxMembers bounds the members of an audience, and MaxSubscriptions the
 	// authors that a user subscribes to.
 	MaxMembers, MaxSubscriptions int
@@ -134,7 +133,7 @@ type Made struct {
 // command's transaction, so that an attempt that fails counts too, and the
 // counter's row is not held meanwhile.
 func (s *Service) allow(ctx context.Context, u User, a Action, known func(context.Context) error) error {
-	limit := s.Apps[u.App].Limits[a]
+	limit := s.Apps.App(u.App).Limits[a]
 	if limit == nil {
 		return nil
 	}
@@ -168,7 +167,7 @@ func (s *Service) present(ctx context.Context, u User) error {
 
 // filter returns text as the app's word lists let it pass.
 func (s *Service) filter(app, text string) (string, error) {
-	f := s.Apps[app].Filter
+	f := s.Apps.App(app).Filter
 	if f == nil || text == "" {
 		return text, nil
 	}

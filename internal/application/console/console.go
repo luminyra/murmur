@@ -32,16 +32,6 @@ const (
 	latest    = 5
 )
 
-// App is what the console knows of an app.
-type App struct {
-	ID, Name string
-	// Reactions are the public ones, in the order they are shown.
-	Reactions []string
-	// Reports says that users may report, for one of ReportKinds.
-	Reports     bool
-	ReportKinds []string
-}
-
 // State is whether a post or a comment is there.
 type State int32
 
@@ -247,8 +237,8 @@ type Auditor interface {
 // Service is the use cases.
 type Service struct {
 	Store Store
-	// Apps are the apps of the configuration, in its order.
-	Apps []App
+	// Apps are the apps that murmur serves.
+	Apps feeds.Apps
 	// ReportedOnly shows operators the text of what was reported alone.
 	ReportedOnly bool
 	Audit        Auditor
@@ -315,11 +305,10 @@ func (s *Service) now() time.Time {
 }
 
 // App returns the app id, or feed.ErrNotFound for one that murmur does not
-// serve.
-func (s *Service) App(id string) (App, error) {
-	i := slices.IndexFunc(s.Apps, func(a App) bool { return a.ID == id })
-	if i < 0 {
-		return App{}, feed.ErrNotFound
+// have. One that is turned off is there to read.
+func (s *Service) App(id string) (feeds.App, error) {
+	if !s.Apps.Has(id) {
+		return feeds.App{}, feed.ErrNotFound
 	}
-	return s.Apps[i], nil
+	return s.Apps.App(id), nil
 }

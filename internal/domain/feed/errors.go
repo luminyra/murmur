@@ -26,7 +26,27 @@ var (
 	// of the two who do not write them in the app.
 	ErrByBackend = sentinel("MURMUR_SUBSCRIPTIONS_BY_BACKEND", "The app's backend decides who subscribes to whom.")
 	ErrByUsers   = sentinel("MURMUR_SUBSCRIPTIONS_BY_USERS", "The app's users decide whom they subscribe to.")
+
+	// ErrAppExists refuses to add an app that murmur serves already, and
+	// ErrAppInUse to delete one of which something is kept.
+	ErrAppExists = sentinel("MURMUR_APP_EXISTS", "murmur serves the app already.")
+	ErrAppInUse  = sentinel("MURMUR_APP_IN_USE", "The app has posts, audiences or users here. Turn it off instead.")
+	// ErrAppUnusable refuses what is of an app whose settings cannot be read,
+	// for the caller to try again.
+	ErrAppUnusable = sentinel("MURMUR_APP_UNUSABLE", "The settings of the app cannot be read, so murmur cannot serve it now. Try again later.")
+	// ErrSettingsChanged refuses a change of settings that somebody else
+	// changed since they were read.
+	ErrSettingsChanged = sentinel("MURMUR_SETTINGS_CHANGED", "The settings were changed meanwhile. Read them again.")
+	// ErrWardUnavailable marks a check that needs ward's answer.
+	ErrWardUnavailable = sentinel("MURMUR_WARD_UNAVAILABLE", "ward did not answer, so this could not be checked. Try again.")
 )
+
+// InternalAddress refuses a setting whose address murmur does not call. It
+// matches ErrInvalid, with a code of its own.
+func InternalAddress(field string) error {
+	message := field + ": is an address in an internal network, which murmur does not call unless webhooks.allow_networks in its configuration lists it"
+	return errs.Wrap(ErrInvalid, message, errs.Code.Attr("MURMUR_INTERNAL_ADDRESS"), errs.Public.Attr(message), Field.Attr(field))
+}
 
 // Field names the request field an error is about.
 const Field errs.Key[string] = "field"

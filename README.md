@@ -24,7 +24,7 @@ murmur is the feed service of the Luminyra platform: posts, comments, reactions 
 ## Contents
 
 - [Status](#status) · [Quick start](#quick-start) · [Audiences](#audiences) · [Revisions](#revisions) · [Hidden pairs](#hidden-pairs) · [Subscriptions](#subscriptions) · [Starting late and catching up](#starting-late-and-catching-up)
-- [Posts](#posts) · [Comments](#comments) · [Reactions](#reactions) · [Lists](#lists) · [Safety](#safety) · [Reports](#reports) · [Operators](#operators) · [Events](#events) · [Deleted users](#deleted-users)
+- [Posts](#posts) · [Comments](#comments) · [Reactions](#reactions) · [Lists](#lists) · [Safety](#safety) · [Reports](#reports) · [Operators](#operators) · [Apps](#apps) · [Secrets](#secrets) · [Events](#events) · [Deleted users](#deleted-users)
 - [API](#api) · [Behind quay, with ward](#behind-quay-with-ward) · [Go SDK](#go-sdk) · [Configuration](#configuration) · [Operating murmur](#operating-murmur) · [Where it stops scaling](#where-it-stops-scaling) · [Limitations](#limitations) · [Development](#development)
 
 ## Status
@@ -40,13 +40,24 @@ Released as v0.x. The configuration, the API and the error codes may change befo
 
 ## Quick start
 
-murmur needs PostgreSQL, a ward, and NATS with JetStream for its events and ward's. `make dev` runs murmur, PostgreSQL and NATS with Compose. The first time, it writes `deploy/murmur.local.toml` from [deploy/murmur.toml](deploy/murmur.toml). Fill in the app first:
+murmur needs PostgreSQL, a ward, and NATS with JetStream for its events and ward's. `make dev` runs murmur, PostgreSQL and NATS with Compose. The first time, it writes `deploy/murmur.local.toml` from [deploy/murmur.toml](deploy/murmur.toml). Name the ward app that operators sign in to first:
 
 ```sh
 make dev                          # Writes deploy/murmur.local.toml and stops
-$EDITOR deploy/murmur.local.toml  # The app's ID, and a key: murmur_sk_$(openssl rand -hex 24)
+$EDITOR deploy/murmur.local.toml  # console.app
 make dev                          # murmur on :8080 (HTTP), :9090 (gRPC) and :9100 (metrics, probes, ward's webhooks)
 ```
+
+Add your app of ward, with the access token of an operator who has the role `murmur.settings`, and make a key for its backend:
+
+```sh
+admin=(-H "Authorization: Bearer $OPERATOR_TOKEN" -H "Content-Type: application/json")
+curl -s localhost:8080/v1/admin/apps "${admin[@]}" -d "{\"appId\": \"$APP_ID\"}"
+curl -s "localhost:8080/v1/admin/apps/$APP_ID/keys" "${admin[@]}" -d '{"name": "backend"}'
+# {"key":{"keyId":"01a2…","name":"backend","hint":"••••Q7KD",…},"secret":"murmur_sk_…"}   the key, shown this once
+```
+
+The app has no reactions yet: [set its rules](#apps), such as a `like`, for the last example below.
 
 Your backend makes a team and posts to it, with the app's key:
 
@@ -205,21 +216,15 @@ Pages hold up to 100. A page continues after the last post of the one before, by
 
 ## Safety
 
-- **Word lists.** `[apps.filter]` checks texts, places and titles of refs against [comb](https://github.com/luminyra/comb) word lists, also those that backends post. `mask` puts asterisks in place of the words, and `reject` refuses with `MURMUR_CONTENT_REJECTED`; both refuse a tag with a listed word. The files are read again every `reload`, a minute by default; one that cannot be read leaves the list as it was.
-- **Limits.** `[apps.limits]` bounds what a user posts, comments, reacts and subscribes per window, counted in PostgreSQL across replicas. A retry of a request that succeeded does not count. While the counters cannot be reached, each replica limits on its own. Calls of `BackendService` are not limited.
+- **Word lists.** An app's [word list](#apps) checks texts, places and titles of refs against [comb](https://github.com/luminyra/comb) word lists, also those that backends post. `mask` puts asterisks in place of the words, and `reject` refuses with `MURMUR_CONTENT_REJECTED`; both refuse a tag with a listed word. A new list holds for what is posted from then on.
+- **Limits.** An app's `limits` bound what a user posts, comments, reacts and subscribes per window, counted in PostgreSQL across replicas. A retry of a request that succeeded does not count. While the counters cannot be reached, each replica limits on its own. Calls of `BackendService` are not limited.
 - **Taking down.** `DeletePost` and `DeleteComment` of `BackendService` need a reason, and so do [operators](#operators). The event carries it, and an audit record is written in the same transaction, in `murmur_audit`, whose rows cannot be updated ([wake](https://github.com/luminyra/wake)), kept for `retention.audit`.
 
 ## Reports
 
-An app's users report posts and comments to murmur's operators once the app turns it on:
+An app's users report posts and comments to murmur's operators once its [rules](#apps) have `reportsEnabled` and the `reportKinds` that they choose from, such as `spam`, `abuse` and `other`, which your client words.
 
-```toml
-[apps.reports]
-enabled = true
-kinds = ["spam", "abuse", "other"]   # what they choose from; your client words them
-```
-
-- **Who.** `ReportPost` and `ReportComment` take a kind and a note of up to 500 characters, of something that the caller may see; anything else is `MURMUR_NOT_FOUND`. A backend reports in a user's place with `ForUser`. Without `enabled` they fail with `MURMUR_REPORTS_OFF`.
+- **Who.** `ReportPost` and `ReportComment` take a kind and a note of up to 500 characters, of something that the caller may see; anything else is `MURMUR_NOT_FOUND`. A backend reports in a user's place with `ForUser`. Without `reportsEnabled` they fail with `MURMUR_REPORTS_OFF`.
 - **Once.** While a user's report of a thing is open, reporting it again returns that one, with `duplicate`. `limits.reports` bounds the others, 20 an hour by default.
 - **Cases.** All open reports of one thing are a case, with a copy of the post or the comment as it was at the first report: its author may delete the original, and the case stays open.
 - **Settling** closes every report of the case. An operator [dismisses](#operators) them, or takes the thing down. Whatever takes it down settles them, `DeletePost` and `DeleteComment` of the backend too. A report after that opens another case.
@@ -242,22 +247,58 @@ To review posts before many see them, consume `post.created`, read each post, an
 
 ```toml
 [console]
-app = "01J9ZQ4M3V6B7N8P9R0S1T2U3W"         # the console's ward app, not one of [[apps]]
+app = "01J9ZQ4M3V6B7N8P9R0S1T2U3W"         # the console's ward app, which murmur cannot serve
 admin_roles = ["murmur.admin"]             # the default
+settings_roles = ["murmur.settings"]       # the default
 viewer_roles = ["murmur.viewer"]           # the default
 cors_origins = ["https://console.example.com"]
 read_posts = "all"                         # or "reported"
 ```
 
-- **Who may do what.** The browser calls with ward's access token of `console.app`, and murmur checks it and its roles in that app at each call. A viewer reads what is for everyone; reading the rest, taking down and settling need an admin role. An app's keys, its users' tokens, machines and a gateway's signed identity do not work here, nor does an operator's token anywhere else in murmur. An operator sees all of murmur's apps.
+- **Who may do what.** The browser calls with ward's access token of `console.app`, and murmur checks it and its roles in that app at each call. A viewer reads what is for everyone; reading the rest, taking down and settling need an admin role, and changing [apps](#apps) a settings role. Neither of the two includes the other: give both to who does both. An app's keys, its users' tokens, machines and a gateway's signed identity do not work here, nor does an operator's token anywhere else in murmur. An operator sees all of murmur's apps.
 - **What they read.** Lists show the start of the text of what is for everyone. Of a post for audiences or for its author alone, and of the comments on it, they show who, when, for whom and how much; the content is for admins alone, once they open it, by itself. A viewer gets no more of it in the detail, the comments of the post or a case than in the list. The notes of reports may quote what they are about, and are withheld from viewers likewise. With `read_posts = "reported"`, operators get the content of what was reported alone, also after its case is settled. Nothing is left to read of what was deleted, but for the copy in a case. `withheld`, and `noteWithheld` of a report, say which of these it is: `WITHHELD_NEEDS_ADMIN` for a viewer.
 - **The audit log** records which admin opened a post, its comments, a comment or a case that is not for everyone (`post.read`, `post.read_comments`, `comment.read`, `case.read`), or read notes about such things, once for each call (`case.read_reports`, `user.read_reports`), who took down what (`post.delete`, `comment.delete`) and who settled what (`case.settle`), in the transaction that does it, for `retention.audit`. It never holds what anyone wrote.
 - **Taking down** does what the backend's deletion does, events included. Its `deletedBy` is `backend`, as receivers know it, with `operator: true` beside it.
 - **Lists** are read from indexes, in pages. One that filters what no index has together, such as an author's posts for an audience, looks at 5,000 rows a page at most: a page may then be short, or empty, and still have a next one.
 
+## Apps
+
+Which apps of ward murmur serves, and how, is in the database. Operators change it with `AdminService` while murmur runs, and a change holds for every replica within about a second.
+
+| Of an app | Calls | What it is |
+|---|---|---|
+| Itself | `CreateApp`, `UpdateApp`, `DeleteApp` | Its ID at ward, and whether it is on. murmur asks ward for its name and icon |
+| Rules | `UpdateApp` | `machines`: whether ward's machines may use the feed. `userSubscriptions`: whether users subscribe themselves, rather than the backend. `attachmentPrefix`, such as `{author}/`. Up to 10 `reactions`. `reportsEnabled` with up to 30 `reportKinds`. `limits` of posts, comments, reactions, subscriptions and reports |
+| Keys | `CreateAppKey`, `RevokeAppKey` | Up to 20 `murmur_sk_` keys of its backends. murmur keeps the SHA-256 of each; the key is in the answer that makes it, and nowhere after |
+| Webhook | `SaveWebhook`, `DeleteWebhook` | Where its [events](#events) go. The setting `events`, such as `post.created, comment.*`, or all without it; the secrets `url`, `secret` (`whsec_…`) and `previous_secret`, which signs too while the receiver moves from it |
+| Word list | `SaveWordList` | Its words, a line each in [comb](https://github.com/luminyra/comb)'s format, up to 1 MiB, and what happens to a text with one: `OFF`, `MASK` or `REJECT` |
+| Ward key | `SetWardKey` | One of its secret keys at ward, for [`murmur user delete`](#deleted-users). An `rk_` key, which only reads, is enough |
+
+- **Who may change it.** An operator with one of `console.settings_roles`. Every operator may read it, without secrets. Give the role with care: who has it can make a key for an app's backend, and do with it all that `BackendService` allows.
+- **Two at a time.** What was read has a `revision`, which a save gives back. When somebody saved meanwhile, it fails with `MURMUR_SETTINGS_CHANGED`: read it again. A revision never comes back, not even when something was deleted and set up anew.
+- **Turned off,** an app's backends and users are refused with `MURMUR_UNKNOWN_APP`, and its webhook gets nothing, not even later. What there is of it stays, and goes with its users. Only an app that was never used can be deleted.
+- **What cannot be used,** as after a change of the database by hand, holds back nothing else. An app, a webhook or a word list goes on as it was, and the answers say so in `problem`. A murmur that starts with it has nothing from before: it refuses an app without usable rules, and the texts of one without a usable word list, with `MURMUR_APP_UNUSABLE` (503), and keeps the events of a webhook until it can send them. Saving again repairs it.
+- **Reactions.** Counts are kept of private reactions too, so making one public shows the right number, and also who set it while it was private. One removed from the list is no longer shown, and is back when it is listed again.
+- **Internal networks are out of reach.** murmur posts webhooks only to public addresses, and checks the address that a name resolves to when it connects. For an app on a network of your own, list that network in the configuration file, which operators cannot change: `webhooks.allow_networks = ["10.1.2.0/24"]`.
+- **The audit log** has each change with the names of what was changed, and no value: `app.create`, `app.update`, `app.ward_key`, `app.delete`, `key.create`, `key.revoke`, `webhook.save`, `webhook.delete` and `filter.save`.
+
+## Secrets
+
+The URLs and secrets of webhooks and the apps' ward keys are sealed in the database with a key that is in the configuration:
+
+```toml
+[secrets]
+key_file = "/run/secrets/murmur-key"   # or key = "…": 32 bytes in base64, from murmur keygen
+```
+
+They can be used and replaced, but not read back: an answer has the end of one, if it is long enough, and the host of a URL. Each is bound to its app, its revision and the settings beside it, so that nobody who can only write to the database has it used elsewhere.
+
+- **Keep a copy** apart from the database's backups. Without the key, murmur starts and says which secrets must be entered again.
+- **To replace it**, make a new one with `murmur keygen`, set it as `key` with another `key_id`, move the old one to `previous = { "1" = "…" }`, and restart every replica. At its start murmur seals everything with the new key. A replica that still ran with the old key may have saved something meanwhile, so once all have the new one, restart one more time: when its log says `every stored secret is sealed with the current key`, the old one can go.
+
 ## Events
 
-With `events.enabled`, murmur publishes to NATS JetStream on `murmur.events.<app>.<type>`, in the stream `MURMUR_EVENTS`, which it creates. An app's webhook takes the types in `apps[].webhook.events`.
+With `events.enabled`, murmur publishes to NATS JetStream on `murmur.events.<app>.<type>`, in the stream `MURMUR_EVENTS`, which it creates. An app's [webhook](#apps) takes those that its `events` name.
 
 | Type | When | Data |
 |---|---|---|
@@ -271,7 +312,7 @@ With `events.enabled`, murmur publishes to NATS JetStream on `murmur.events.<app
 
 `deletedBy` is `author`, `post_author`, `backend` or `user_deleted`; what an operator took down says `backend`, with `operator: true`. `resolution` is `dismissed`, `taken_down` or, when ward deleted the author, `user_deleted`. No event has a text, a tag, a place, a title, an attribute or the note of a report: read the post when you need them.
 
-An event is staged in the transaction of its change and sent after it commits, at least once: drop one whose ID you have handled. The events about one post arrive in order. Messages carry `Murmur-Event-Type`, `Murmur-App-Id` and `Murmur-Post-Id`, besides dove's `Dove-Id`, the event's ID, and `Dove-Key`. Webhooks are signed as [Standard Webhooks](https://www.standardwebhooks.com) describes and tried for `webhooks.lifetime`; endpoints on private addresses need `webhooks.allow_private_networks`.
+An event is staged in the transaction of its change and sent after it commits, at least once: drop one whose ID you have handled. The events about one post arrive in order. Messages carry `Murmur-Event-Type`, `Murmur-App-Id` and `Murmur-Post-Id`, besides dove's `Dove-Id`, the event's ID, and `Dove-Key`. Webhooks are signed as [Standard Webhooks](https://www.standardwebhooks.com) describes and tried for `webhooks.lifetime`; endpoints in internal networks need `webhooks.allow_networks`.
 
 An event tells what happened, not who may still see it. Before you notify someone, you may ask whether they still see the post: `GetPost` in their place.
 
@@ -287,7 +328,7 @@ murmur user delete APP -yes -config murmur.toml           # looks again, and del
 murmur user delete APP ID... [-yes] -config murmur.toml   # only these; the flags come after the IDs
 ```
 
-It asks ward about every user and machine that murmur has something of, with the app's key in `ward.secret_keys`, and does what the event would have done. It asks ward's HTTP side beside `auth.jwks_url`, when that ends with `/.well-known/jwks.json`, else at `auth.issuer`. The murmur that serves then deletes what they left, in the background. bell, till, coffer and mast share [the rules](https://github.com/luminyra/ward/tree/main/sdk#users-deleted-unheard): whoever ward gives no clear answer about is left alone, an ID that ward does not make is skipped, and **do not use `-yes` after ward was restored from a backup** before you compared the lines. It ends with 0 when all was listed or deleted, 1 when somebody was left unsettled, and 2 for a mistake in the arguments or the configuration.
+It asks ward about every user and machine that murmur has something of, with the app's [ward key](#apps), and does what the event would have done. It asks ward's HTTP side beside `auth.jwks_url`, when that ends with `/.well-known/jwks.json`, else at `auth.issuer`. The murmur that serves then deletes what they left, in the background. bell, till, coffer and mast share [the rules](https://github.com/luminyra/ward/tree/main/sdk#users-deleted-unheard): whoever ward gives no clear answer about is left alone, an ID that ward does not make is skipped, and **do not use `-yes` after ward was restored from a backup** before you compared the lines. It ends with 0 when all was listed or deleted, 1 when somebody was left unsettled, and 2 for a mistake in the arguments or the configuration.
 
 Stop telling murmur of a deleted user: a later replacement that still lists them makes them a member again, which harms nothing, but stays.
 
@@ -328,8 +369,12 @@ gRPC on `grpc.addr` and HTTP/JSON on `http.addr`, from [api/proto/murmur/v1](api
 | `ListComments`; `GetComment`; `TakeDownComment` | `GET /v1/admin/apps/{app_id}/comments`; `GET …/comments/{id}`; `POST …/comments/{id}:takeDown` |
 | `ListCases`; `GetCase`; `ListCaseReports`; `SettleCase` | `GET /v1/admin/apps/{app_id}/cases`; `GET …/cases/{id}`; `GET …/cases/{case_id}/reports`; `POST …/cases/{id}:settle` |
 | `GetUserActivity`, `ListUserReports` | `GET /v1/admin/apps/{app_id}/users/{user_id}/activity`, `…/reports` |
+| `CreateApp`; `GetApp`, `UpdateApp`, `DeleteApp`; `SetWardKey` | `POST /v1/admin/apps`; `GET`, `PUT`, `DELETE /v1/admin/apps/{app_id}`; `POST /v1/admin/apps/{app_id}:setWardKey` |
+| `ListAppKeys`, `CreateAppKey`; `RevokeAppKey` | `GET`, `POST /v1/admin/apps/{app_id}/keys`; `DELETE …/keys/{key_id}` |
+| `GetWebhook`, `SaveWebhook`, `DeleteWebhook` | `GET`, `PUT`, `DELETE /v1/admin/apps/{app_id}/webhook` |
+| `GetWordList`, `SaveWordList` | `GET`, `PUT /v1/admin/apps/{app_id}/wordList` |
 
-Every method may be sent again, and says so in its `idempotency_level`, by which [trans](https://github.com/luminyra/trans) retries it. Errors carry a `google.rpc.ErrorInfo` of the domain `murmur.luminyra.dev`; over HTTP it is in `details` of the problem document:
+Every method but those that change settings may be sent again, and says so in its `idempotency_level`, by which [trans](https://github.com/luminyra/trans) retries it. Errors carry a `google.rpc.ErrorInfo` of the domain `murmur.luminyra.dev`; over HTTP it is in `details` of the problem document:
 
 | Reason | HTTP | Meaning |
 |---|---|---|
@@ -343,6 +388,10 @@ Every method may be sent again, and says so in its `idempotency_level`, by which
 | `MURMUR_TOO_MANY_SUBSCRIPTIONS`, `MURMUR_SUBSCRIPTIONS_BY_BACKEND`, `MURMUR_SUBSCRIPTIONS_BY_USERS` | 400 | See [Subscriptions](#subscriptions) |
 | `MURMUR_REPORTS_OFF`, `MURMUR_CASE_SETTLED` | 400 | The app takes no reports; the case was settled another way |
 | `MURMUR_RATE_LIMITED` | 429 | See [Safety](#safety) |
+| `MURMUR_APP_UNUSABLE` | 503 | The [settings](#apps) of the app cannot be read |
+| `MURMUR_SETTINGS_CHANGED`, `MURMUR_APP_EXISTS` | 409 | Somebody saved the settings meanwhile; murmur serves the app already |
+| `MURMUR_APP_IN_USE`, `MURMUR_INTERNAL_ADDRESS` | 400 | See [Apps](#apps) |
+| `MURMUR_WARD_UNAVAILABLE` | 503 | ward did not answer whether it has the app, or whether the key is the app's |
 
 ## Behind quay, with ward
 
@@ -370,7 +419,7 @@ Every method may be sent again, and says so in its `idempotency_level`, by which
 
 In ward, murmur needs no key of its own:
 
-1. The app: its ID is `apps[].id`, the audience of its access tokens. Any session's token works; murmur asks for no scope or role.
+1. The app: its ID, the one that you [added](#apps), is the audience of its access tokens. Any session's token works; murmur asks for no scope or role.
 2. Deleted users: with `nats.url` set, ward publishes them to `WARD_EVENTS`, which murmur reads with `ward.events.enabled`. Otherwise, add a webhook that reaches murmur's internal listener, and put its secret in `ward.webhook.app_secrets.<app>`:
 
    ```sh
@@ -401,27 +450,36 @@ See [sdk](sdk).
 
 ## Configuration
 
-Every setting is in [deploy/murmur.toml](deploy/murmur.toml). Those outside `apps` can be set with a `MURMUR_` variable; `murmur -h` lists them. With `MURMUR_CONSUL_KEY`, the configuration comes from Consul.
+Every setting is in [deploy/murmur.toml](deploy/murmur.toml). The apps are [in the database](#apps). Settings can also be set with a `MURMUR_` variable; `murmur -h` lists them. With `MURMUR_CONSUL_KEY`, the configuration comes from Consul.
 
 | Section | What it sets |
 |---|---|
-| `apps` | Each app: `id`, `name`, backend `keys`, `machines`, `subscriptions`, `attachment_prefix`, `reactions`, `reports`, `limits`, `filter`, `webhook` |
+| `secrets` | The key that seals [secrets](#secrets) in the database: `key` or `key_file`, `key_id`, `previous` |
 | `auth` | ward's `issuer`, `jwks_url`, and quay's `gateway_secrets` |
-| `ward` | Where ward's deletions come from: `events` over NATS, `webhook` on the internal listener; and `secret_keys`, the apps' `sk_` keys at ward by app ID, for `murmur user delete` |
-| `console` | The [operators' API](#operators), off until `app` names its ward app: `admin_roles`, `viewer_roles`, `cors_origins`, `read_posts` |
+| `ward` | Where ward's deletions come from: `events` over NATS, `webhook` on the internal listener |
+| `console` | The [operators' API](#operators), off until `app` names its ward app: `admin_roles`, `settings_roles`, `viewer_roles`, `cors_origins`, `read_posts` |
 | `audiences`, `subscriptions` | `max_members` of an audience, `max_per_user` of a user's subscriptions |
-| `database`, `nats`, `events`, `webhooks` | Storage and events |
+| `database`, `nats`, `events` | Storage and events |
+| `webhooks` | `allow_networks`: the internal networks that webhooks may be in; how long they are tried |
 | `cleanup`, `retention` | Deletions in the background, and how long tombstones, parts, settled cases and audit records are kept |
 | `http`, `grpc`, `internal`, `log`, `telemetry`, `lifecycle` | Listeners, observability through [obs](https://github.com/luminyra/obs), and shutdown |
 | `discovery` | Registers murmur's gRPC `address` in Consul while it is ready, through [disc](https://github.com/luminyra/disc) |
 | `identity` | murmur's identity among the platform's services ([seal/workload](https://github.com/luminyra/seal/tree/main/workload)): both listeners serve mutual TLS as `spiffe://<trust_domain>/murmur`, and murmur reads ward's keys with its certificate |
 
-`murmur check -config murmur.toml` validates the configuration and loads the word lists.
+`murmur check -config murmur.toml` validates the configuration. `murmur keygen` prints a key for `[secrets]`.
 
-murmur reads the configuration again on `SIGHUP`, and when the Consul key changes. `ward.webhook.secrets` and `app_secrets` take effect at once; a change of anything else is logged and waits for a restart, and one that does not validate is logged and ignored. The word lists reload on their own.
+murmur reads the configuration again on `SIGHUP`, and when the Consul key changes. `ward.webhook.secrets` and `app_secrets` take effect at once; a change of anything else is logged and waits for a restart, and one that does not validate is logged and ignored.
 
-- **Rotating a key.** List the new one beside the old in `apps[].keys`, restart, move the backends, then remove the old one.
-- **Changing reactions.** Counts are kept of private reactions too, so making one public shows the right number. One removed from the list is no longer shown, and is back when it is listed again.
+### Moving apps out of the file
+
+Up to v0.1.0 the apps were in the configuration file, as `[[apps]]`, which murmur no longer takes. Write the new file, without `[[apps]]`, `ward.secret_keys` and `webhooks.allow_private_networks` and with `[secrets]`, and move them once, into a new database:
+
+```sh
+murmur import old.toml -config murmur.toml        # Says what it would move, and changes nothing
+murmur import old.toml -yes -config murmur.toml   # Moves it, all or nothing
+```
+
+The keys of backends go on working. Run it where the word lists are: their files become one list. Names stay behind, since murmur shows what ward calls an app.
 
 ## Operating murmur
 

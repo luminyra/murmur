@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"math/rand/v2"
 	"slices"
 	"sync"
@@ -23,11 +22,18 @@ import (
 
 const app = "shop"
 
+// served are the rules of apps by ID.
+type served map[string]feeds.App
+
+func (s served) App(id string) feeds.App { return s[id] }
+
+func (s served) Has(id string) bool { _, ok := s[id]; return ok }
+
 func open(t *testing.T) (*cask.DB, *feeds.Service) {
 	t.Helper()
 	db := casktest.Open(t, "MURMUR_TEST_DATABASE_URL", migrations.FS)
 	return db, &feeds.Service{
-		Store: persistence.New(db), Apps: map[string]feeds.App{app: {Reactions: []feeds.Reaction{{Name: "like"}}}, "users": {UserSubscriptions: true}},
+		Store: persistence.New(db), Apps: served{app: {Reactions: []feeds.Reaction{{Name: "like"}}}, "users": {UserSubscriptions: true}},
 		MaxMembers: 100_000, MaxSubscriptions: 2_000,
 	}
 }
@@ -440,8 +446,7 @@ func TestLargeAudience(t *testing.T) {
 // Every part of an audience belongs to its app.
 func TestAudiencesByApp(t *testing.T) {
 	_, s := open(t)
-	s.Apps = maps.Clone(s.Apps)
-	s.Apps["blog"] = feeds.App{}
+	s.Apps = served{app: s.Apps.App(app), "blog": {}}
 	for _, a := range []string{app, "blog"} {
 		if _, err := s.ReplaceMembers(t.Context(), feeds.ReplaceMembers{App: a, Name: "team", Revision: 1, Users: []string{"in-" + a}}); err != nil {
 			t.Fatal(err)
