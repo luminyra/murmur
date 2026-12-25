@@ -104,6 +104,29 @@ service FeedService {
     option (trans.v1.access) = {};
   }
 
+  // ReportPost tells the operators that something is wrong with a post that
+  // the caller may see. It needs reports in the app's configuration, and
+  // fails with MURMUR_REPORTS_OFF otherwise. Reporting it again while the
+  // first report is open returns that one.
+  rpc ReportPost(ReportPostRequest) returns (ReportPostResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/feed/posts/{post_id}/reports"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // ReportComment reports a comment, as ReportPost does a post.
+  rpc ReportComment(ReportCommentRequest) returns (ReportCommentResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/feed/posts/{post_id}/comments/{id}/reports"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
   // Subscribe adds an author to those whose posts the caller's following
   // list holds. It needs subscriptions = "users" in the app's
   // configuration, and fails with MURMUR_SUBSCRIPTIONS_BY_BACKEND
@@ -258,6 +281,34 @@ message DeleteCommentRequest {
 }
 
 message DeleteCommentResponse {}
+
+message ReportPostRequest {
+  string post_id = 1;
+  // One of the kinds in the app's configuration, such as spam.
+  string kind = 2;
+  // What the caller adds: at most 500 characters, or nothing.
+  string note = 3;
+}
+
+message ReportPostResponse {
+  Report report = 1;
+  // The caller had reported it, and that report, which is returned, is
+  // still open.
+  bool duplicate = 2;
+}
+
+message ReportCommentRequest {
+  string post_id = 1;
+  string id = 2;
+  // As those of ReportPostRequest.
+  string kind = 3;
+  string note = 4;
+}
+
+message ReportCommentResponse {
+  Report report = 1;
+  bool duplicate = 2;
+}
 
 message SubscribeRequest {
   // The author.

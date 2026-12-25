@@ -29,6 +29,8 @@ const (
 	FeedService_AddComment_FullMethodName        = "/murmur.v1.FeedService/AddComment"
 	FeedService_ListComments_FullMethodName      = "/murmur.v1.FeedService/ListComments"
 	FeedService_DeleteComment_FullMethodName     = "/murmur.v1.FeedService/DeleteComment"
+	FeedService_ReportPost_FullMethodName        = "/murmur.v1.FeedService/ReportPost"
+	FeedService_ReportComment_FullMethodName     = "/murmur.v1.FeedService/ReportComment"
 	FeedService_Subscribe_FullMethodName         = "/murmur.v1.FeedService/Subscribe"
 	FeedService_Unsubscribe_FullMethodName       = "/murmur.v1.FeedService/Unsubscribe"
 	FeedService_ListSubscriptions_FullMethodName = "/murmur.v1.FeedService/ListSubscriptions"
@@ -77,6 +79,13 @@ type FeedServiceClient interface {
 	// DeleteComment deletes a comment of the caller's, or on a post of
 	// theirs. The replies to it stay.
 	DeleteComment(ctx context.Context, in *DeleteCommentRequest, opts ...grpc.CallOption) (*DeleteCommentResponse, error)
+	// ReportPost tells the operators that something is wrong with a post that
+	// the caller may see. It needs reports in the app's configuration, and
+	// fails with MURMUR_REPORTS_OFF otherwise. Reporting it again while the
+	// first report is open returns that one.
+	ReportPost(ctx context.Context, in *ReportPostRequest, opts ...grpc.CallOption) (*ReportPostResponse, error)
+	// ReportComment reports a comment, as ReportPost does a post.
+	ReportComment(ctx context.Context, in *ReportCommentRequest, opts ...grpc.CallOption) (*ReportCommentResponse, error)
 	// Subscribe adds an author to those whose posts the caller's following
 	// list holds. It needs subscriptions = "users" in the app's
 	// configuration, and fails with MURMUR_SUBSCRIPTIONS_BY_BACKEND
@@ -201,6 +210,26 @@ func (c *feedServiceClient) DeleteComment(ctx context.Context, in *DeleteComment
 	return out, nil
 }
 
+func (c *feedServiceClient) ReportPost(ctx context.Context, in *ReportPostRequest, opts ...grpc.CallOption) (*ReportPostResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportPostResponse)
+	err := c.cc.Invoke(ctx, FeedService_ReportPost_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *feedServiceClient) ReportComment(ctx context.Context, in *ReportCommentRequest, opts ...grpc.CallOption) (*ReportCommentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportCommentResponse)
+	err := c.cc.Invoke(ctx, FeedService_ReportComment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *feedServiceClient) Subscribe(ctx context.Context, in *SubscribeRequest, opts ...grpc.CallOption) (*Subscription, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Subscription)
@@ -292,6 +321,13 @@ type FeedServiceServer interface {
 	// DeleteComment deletes a comment of the caller's, or on a post of
 	// theirs. The replies to it stay.
 	DeleteComment(context.Context, *DeleteCommentRequest) (*DeleteCommentResponse, error)
+	// ReportPost tells the operators that something is wrong with a post that
+	// the caller may see. It needs reports in the app's configuration, and
+	// fails with MURMUR_REPORTS_OFF otherwise. Reporting it again while the
+	// first report is open returns that one.
+	ReportPost(context.Context, *ReportPostRequest) (*ReportPostResponse, error)
+	// ReportComment reports a comment, as ReportPost does a post.
+	ReportComment(context.Context, *ReportCommentRequest) (*ReportCommentResponse, error)
 	// Subscribe adds an author to those whose posts the caller's following
 	// list holds. It needs subscriptions = "users" in the app's
 	// configuration, and fails with MURMUR_SUBSCRIPTIONS_BY_BACKEND
@@ -345,6 +381,12 @@ func (UnimplementedFeedServiceServer) ListComments(context.Context, *ListComment
 }
 func (UnimplementedFeedServiceServer) DeleteComment(context.Context, *DeleteCommentRequest) (*DeleteCommentResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteComment not implemented")
+}
+func (UnimplementedFeedServiceServer) ReportPost(context.Context, *ReportPostRequest) (*ReportPostResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReportPost not implemented")
+}
+func (UnimplementedFeedServiceServer) ReportComment(context.Context, *ReportCommentRequest) (*ReportCommentResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReportComment not implemented")
 }
 func (UnimplementedFeedServiceServer) Subscribe(context.Context, *SubscribeRequest) (*Subscription, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Subscribe not implemented")
@@ -562,6 +604,42 @@ func _FeedService_DeleteComment_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FeedService_ReportPost_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportPostRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FeedServiceServer).ReportPost(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FeedService_ReportPost_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FeedServiceServer).ReportPost(ctx, req.(*ReportPostRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FeedService_ReportComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportCommentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FeedServiceServer).ReportComment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FeedService_ReportComment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FeedServiceServer).ReportComment(ctx, req.(*ReportCommentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _FeedService_Subscribe_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SubscribeRequest)
 	if err := dec(in); err != nil {
@@ -698,6 +776,14 @@ var FeedService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteComment",
 			Handler:    _FeedService_DeleteComment_Handler,
+		},
+		{
+			MethodName: "ReportPost",
+			Handler:    _FeedService_ReportPost_Handler,
+		},
+		{
+			MethodName: "ReportComment",
+			Handler:    _FeedService_ReportComment_Handler,
 		},
 		{
 			MethodName: "Subscribe",
