@@ -273,8 +273,8 @@ func wardEvents(service *feeds.Service) wardsdk.Events {
 // without them.
 func newWardConsumer(c *ioc.Container) (*dove.Consumer, error) {
 	cfg := c.Need[Config]().Ward.Events
-	// user.deleted and machine.deleted.
-	sub := dovenats.Subscription{Topic: cfg.SubjectPrefix + ".*.deleted", Group: cfg.Group}
+	// user.deleted and machine.deleted, of every app.
+	sub := dovenats.Subscription{Topic: wardevent.Filter(cfg.SubjectPrefix, "", "*.deleted"), Group: cfg.Group}
 	logger := c.Need[*slog.Logger]().With(slog.String("source", "ward events"), slog.String("subject", sub.Topic))
 	src, err := dovenats.NewSubscriber(dovenats.Config{
 		JS: c.Need[jetstream.JetStream](), Stream: cfg.Stream, Consumer: func(c *jetstream.ConsumerConfig) { c.DeliverPolicy = jetstream.DeliverAllPolicy },

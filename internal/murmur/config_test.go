@@ -134,7 +134,6 @@ discovery = { enabled = true, address = "murmur:9090" }
 		"events prefix":     {minimal + `events = { enabled = true, subject_prefix = "a.*" }` + "\n", "events.subject_prefix"},
 		"events stream":     {minimal + `events = { enabled = true, stream = "a.b" }` + "\n", "events.stream"},
 		"events":            {minimal + "events = { enabled = true, concurrency = 0 }\n", "events"},
-		"events app":        {strings.Replace(minimal, `id = "shop"`, `id = "shop.eu"`, 1) + "events = { enabled = true }\n", "apps[0].id"},
 		"connections":       {strings.Replace(minimal, `localhost/murmur" }`, `localhost/murmur", max_open_conns = 2 }`, 1) + "events = { enabled = true }\n", "database.max_open_conns"},
 		"webhooks":          {minimal + `webhooks = { lifetime = "-1s" }` + "\n", "webhooks"},
 		"cleanup":           {minimal + "cleanup = { batch = 0 }\n", "cleanup"},
