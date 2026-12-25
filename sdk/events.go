@@ -17,6 +17,10 @@ import (
 // ID: drop one already handled. A nil function drops its events, and so are
 // types murmur adds later.
 type Events struct {
+	// AppID is the app that the receiver serves. An event of any other fails
+	// with event.ErrMalformed, so that it is logged and dropped. Empty takes
+	// the events of every app.
+	AppID string
 	// PostCreated is told of a new post.
 	PostCreated func(ctx context.Context, m event.Message[event.PostData]) error
 	// PostDeleted is told of a post deleted, with its comments.
@@ -36,6 +40,9 @@ type Events struct {
 func (e Events) Handle(ctx context.Context, id string, body []byte) error {
 	t, err := event.TypeOf(body)
 	if err != nil {
+		return fmt.Errorf("murmur: %w", err)
+	}
+	if err := envelope.ForApp(body, e.AppID); err != nil {
 		return fmt.Errorf("murmur: %w", err)
 	}
 	switch t {
