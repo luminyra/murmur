@@ -27,7 +27,7 @@ murmur is the feed service of the Luminyra platform: posts, comments, reactions 
 
 ## Status
 
-Not released yet. The configuration, the API and the error codes may change before 1.0.
+Released as v0.x. The configuration, the API and the error codes may change before 1.0.
 
 | Module | What it is |
 |---|---|
