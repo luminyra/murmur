@@ -279,6 +279,16 @@ An event tells what happened, not who may still see it. Before you notify someon
 
 murmur hears of users whom ward deleted by ward's `user.deleted` events, over NATS (`ward.events`) or by webhook (`ward.webhook`), and of deleted machines by `machine.deleted`. From then on they can do nothing, whatever token is left, and their posts, comments, reactions, subscriptions, memberships and hidden pairs are deleted, `cleanup.batch` rows to a transaction. Each post and comment has its event, by `user_deleted`, so that you can delete the files. The cases about what they wrote go too, with their copies, those still open with a `report.settled` by `user_deleted`; the reports that they made stay and count, without their ID and note. Without either source, murmur warns at its start, and what a deleted user left stays.
 
+**Deletions that murmur missed**, as in an outage longer than ward keeps its events or because murmur is newer than the deletion, `murmur user delete` finds, also while murmur runs:
+
+```sh
+murmur user delete APP -config murmur.toml                # says who would go, and what of them
+murmur user delete APP -yes -config murmur.toml           # looks again, and deletes it for good
+murmur user delete APP ID... [-yes] -config murmur.toml   # only these; the flags come after the IDs
+```
+
+It asks ward about every user and machine that murmur has something of, with the app's key in `ward.secret_keys`, and does what the event would have done. It asks ward's HTTP side beside `auth.jwks_url`, when that ends with `/.well-known/jwks.json`, else at `auth.issuer`. The murmur that serves then deletes what they left, in the background. bell, till, coffer and mast share [the rules](https://github.com/luminyra/ward/tree/main/sdk#users-deleted-unheard): whoever ward gives no clear answer about is left alone, an ID that ward does not make is skipped, and **do not use `-yes` after ward was restored from a backup** before you compared the lines. It ends with 0 when all was listed or deleted, 1 when somebody was left unsettled, and 2 for a mistake in the arguments or the configuration.
+
 Stop telling murmur of a deleted user: a later replacement that still lists them makes them a member again, which harms nothing, but stays.
 
 ## API
@@ -397,7 +407,7 @@ Every setting is in [deploy/murmur.toml](deploy/murmur.toml). Those outside `app
 |---|---|
 | `apps` | Each app: `id`, `name`, backend `keys`, `machines`, `subscriptions`, `attachment_prefix`, `reactions`, `reports`, `limits`, `filter`, `webhook` |
 | `auth` | ward's `issuer`, `jwks_url`, and quay's `gateway_secrets` |
-| `ward` | Where ward's deletions come from: `events` over NATS, `webhook` on the internal listener |
+| `ward` | Where ward's deletions come from: `events` over NATS, `webhook` on the internal listener; and `secret_keys`, the apps' `sk_` keys at ward by app ID, for `murmur user delete` |
 | `console` | The [operators' API](#operators), off until `app` names its ward app: `admin_roles`, `viewer_roles`, `cors_origins`, `read_posts` |
 | `audiences`, `subscriptions` | `max_members` of an audience, `max_per_user` of a user's subscriptions |
 | `database`, `nats`, `events`, `webhooks` | Storage and events |

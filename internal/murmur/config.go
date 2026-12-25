@@ -202,6 +202,10 @@ type Auth struct {
 type Ward struct {
 	Events  WardEvents `toml:"events" env:"EVENTS" reload:"restart"`
 	Webhook Webhook    `toml:"webhook" env:"WEBHOOK"`
+	// SecretKeys are the apps' sk_ secret keys at ward, by app ID, with which
+	// "murmur user delete" asks who was deleted. The murmur that serves does not
+	// use them.
+	SecretKeys map[string]string `toml:"secret_keys" secret:"true"`
 }
 
 // Console says who may use murmur's web console, which calls AdminService

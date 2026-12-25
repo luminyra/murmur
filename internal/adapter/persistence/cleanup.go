@@ -17,6 +17,46 @@ func (s *Store) MarkDeleted(ctx context.Context, u feeds.User, now time.Time) er
 	return err
 }
 
+// Users returns the IDs of the users and machines of app that there is
+// something of, without those that ward is known to have deleted.
+func (s *Store) Users(ctx context.Context, app string) ([]string, error) {
+	return rows(ctx, s, text, `SELECT id FROM (
+			SELECT author AS id FROM posts WHERE app_id = $1 AND deleted_at IS NULL
+			UNION SELECT author FROM comments WHERE app_id = $1 AND deleted_at IS NULL
+			UNION SELECT user_id FROM reactions WHERE app_id = $1
+			UNION SELECT subscriber FROM subscriptions WHERE app_id = $1
+			UNION SELECT author FROM subscriptions WHERE app_id = $1
+			UNION SELECT user_id FROM memberships WHERE app_id = $1
+			UNION SELECT user_id FROM hidden_pairs WHERE app_id = $1
+			UNION SELECT peer_id FROM hidden_pairs WHERE app_id = $1
+			UNION SELECT reporter FROM reports WHERE app_id = $1
+			UNION SELECT author FROM report_cases WHERE app_id = $1
+		) u WHERE id <> '' AND NOT EXISTS (SELECT 1 FROM people p WHERE p.app_id = $1 AND p.user_id = u.id AND p.deleted_at IS NOT NULL)
+		ORDER BY id`, app)
+}
+
+// Kept returns how much there is of a user, and nothing of one that ward is
+// known to have deleted.
+func (s *Store) Kept(ctx context.Context, u feeds.User) (feeds.Kept, error) {
+	found, err := rows(ctx, s, func(r *sql.Rows) (feeds.Kept, error) {
+		var k feeds.Kept
+		err := r.Scan(&k.Posts, &k.Comments, &k.Reactions, &k.Subscriptions, &k.Memberships, &k.Pairs, &k.Reports, &k.Cases)
+		return k, err
+	}, `SELECT (SELECT count(*) FROM posts WHERE app_id = $1 AND author = $2 AND deleted_at IS NULL),
+			(SELECT count(*) FROM comments WHERE app_id = $1 AND author = $2 AND deleted_at IS NULL),
+			(SELECT count(*) FROM reactions WHERE app_id = $1 AND user_id = $2),
+			(SELECT count(*) FROM subscriptions WHERE app_id = $1 AND (subscriber = $2 OR author = $2)),
+			(SELECT count(*) FROM memberships WHERE app_id = $1 AND user_id = $2),
+			(SELECT count(*) FROM hidden_pairs WHERE app_id = $1 AND (user_id = $2 OR peer_id = $2)),
+			(SELECT count(*) FROM reports WHERE app_id = $1 AND reporter = $2),
+			(SELECT count(*) FROM report_cases WHERE app_id = $1 AND author = $2)
+		WHERE NOT EXISTS (SELECT 1 FROM people WHERE app_id = $1 AND user_id = $2 AND deleted_at IS NOT NULL)`, u.App, u.ID)
+	if err != nil || len(found) == 0 {
+		return feeds.Kept{}, err
+	}
+	return found[0], nil
+}
+
 // Leaving implements feeds.Cleaner.
 func (s *Store) Leaving(ctx context.Context, limit int) ([]feeds.User, error) {
 	return rows(ctx, s, func(r *sql.Rows) (feeds.User, error) {
