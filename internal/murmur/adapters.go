@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers pgx
 	"github.com/luminyra/cask"
+	"github.com/luminyra/cask/postgres"
 	"github.com/luminyra/comb"
 	"github.com/luminyra/conf"
 	"github.com/luminyra/disc"
@@ -70,7 +70,7 @@ func registerAdapters(c *ioc.Container) {
 		return meter.New(c.Need[*telemetry.Instruments]().MeterProvider()), nil
 	})
 	c.Provide(func(c *ioc.Container) (*cask.DB, error) {
-		db, err := cask.Open("pgx", c.Need[Config]().Database, cask.Config{Dialect: cask.Postgres, Hook: otelcask.Hook(c.Need[*telemetry.Instruments]())})
+		db, err := cask.Open(postgres.Driver, c.Need[Config]().Database, cask.Config{Dialect: cask.Postgres, Hook: otelcask.Hook(c.Need[*telemetry.Instruments]())})
 		if err != nil {
 			return nil, fmt.Errorf("database: %w", err)
 		}
@@ -207,7 +207,7 @@ func newLimit(c *ioc.Container, app string, action feeds.Action, r Rate) (limit,
 	logger, metrics := c.Need[*slog.Logger](), c.Need[*otelresil.Metrics]()
 	policy := "murmur." + string(action)
 	shared, err := resil.NewSharedLimiter(c.Need[*resil.SQLCounterStore](), policy+"."+app, metrics.SharedLimiterConfig(policy, resil.SharedLimiterConfig{
-		Limit: r.Max, Window: r.Window, OnStoreError: func(err error) {
+		Limit: r.Max, Window: r.Window, StoreTimeout: c.Need[Options]().LimitTimeout, OnStoreError: func(err error) {
 			logger.Warn("rate limit counters unavailable; limiting each replica on its own", slog.Any("error", err))
 		},
 	}))

@@ -285,7 +285,7 @@ func (e *env) run() map[string]net.Addr {
 	go func() {
 		done <- murmur.Run(ctx, []string{"-config", e.config}, murmur.Options{
 			Version: "test", Log: e.log, Lookup: func(string) (string, bool) { return "", false },
-			Started: func(a map[string]net.Addr) { started <- a },
+			Started: func(a map[string]net.Addr) { started <- a }, LimitTimeout: 10 * time.Second,
 		})
 	}()
 	select {
