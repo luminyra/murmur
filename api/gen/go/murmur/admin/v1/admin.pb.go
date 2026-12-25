@@ -1164,7 +1164,8 @@ type UpdateAppRequest struct {
 	// An app that is turned off refuses its backends and users, and its webhook
 	// gets nothing. What murmur keeps of it stays, and goes with its users.
 	Enabled bool `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	// All rules. What is left out is off or, of the limits, as by default.
+	// All rules, required. What is left out of them is off or, of the limits, as
+	// by default.
 	Rules         *AppRules `protobuf:"bytes,4,opt,name=rules,proto3" json:"rules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

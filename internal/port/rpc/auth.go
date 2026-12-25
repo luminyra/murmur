@@ -9,6 +9,7 @@ package rpc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -61,6 +62,7 @@ var ToPublic = ErrorDomain.MapCodes(map[string]trans.Code{
 	"MURMUR_SUBSCRIPTIONS_BY_USERS":   trans.FailedPrecondition,
 	"MURMUR_REPORTS_OFF":              trans.FailedPrecondition,
 	"MURMUR_CASE_SETTLED":             trans.FailedPrecondition,
+	"MURMUR_UNKNOWN_APP":              trans.PermissionDenied,
 	"MURMUR_APP_EXISTS":               trans.AlreadyExists,
 	"MURMUR_APP_IN_USE":               trans.FailedPrecondition,
 	"MURMUR_APP_UNUSABLE":             trans.Unavailable,
@@ -104,8 +106,8 @@ func (a *Auth) Authenticate(ctx context.Context, authorization string) (context.
 	scheme, token, _ := strings.Cut(authorization, " ")
 	if !strings.EqualFold(scheme, "Bearer") || !strings.HasPrefix(token, settings.KeyPrefix) {
 		ctx, err := a.Verifier.Authenticate(ctx, authorization)
-		if errors.Is(err, apps.ErrNoApps) {
-			err = errNoApp
+		if errors.Is(err, apps.ErrNotServed) {
+			err = fmt.Errorf("%w: %w", errNoApp, err)
 		}
 		return ctx, err
 	}

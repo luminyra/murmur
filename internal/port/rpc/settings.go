@@ -119,6 +119,9 @@ func (s *Admin) CreateApp(ctx context.Context, r *adminv1.CreateAppRequest) (*ad
 
 func (s *Admin) UpdateApp(ctx context.Context, r *adminv1.UpdateAppRequest) (*adminv1.AppSettings, error) {
 	x := r.GetRules()
+	if x == nil {
+		return nil, feed.Invalid("rules", "must be given, all of them: those that are left out are turned off")
+	}
 	c := settings.UpdateApp{App: r.GetAppId(), Revision: r.GetRevision(), Enabled: r.GetEnabled(),
 		Machines: x.GetMachines(), UserSubscriptions: x.GetUserSubscriptions(), AttachmentPrefix: x.GetAttachmentPrefix(),
 		Reactions: each(x.GetReactions(), func(k *adminv1.ReactionKind) feeds.Reaction {

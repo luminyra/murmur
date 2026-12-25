@@ -167,6 +167,11 @@ func (s Settings) SaveApp(ctx context.Context, a settings.App) error {
 	return err
 }
 
+// Hold implements settings.Store.
+func (s Settings) Hold(ctx context.Context, id string) (settings.App, error) {
+	return one(rows(ctx, s.Store, scanApp, "SELECT "+appColumns+" FROM apps WHERE app_id = $1 FOR UPDATE", id))
+}
+
 // DeleteApp implements settings.Store. Its keys, webhook and filter go with it.
 func (s Settings) DeleteApp(ctx context.Context, id string) error {
 	if _, err := s.exec(ctx, "DELETE FROM daily_counts WHERE app_id = $1", id); err != nil {
@@ -312,4 +317,16 @@ func (s Settings) Reseal(ctx context.Context, keys stored.Resealer) (sealed, los
 		}
 	}
 	return sealed, lost, nil
+}
+
+// served keeps an app from being deleted until the transaction of ctx ends, and
+// fails with feed.ErrAppGone when it was. What begins to keep something of an app
+// calls it: a replica that has not heard yet that an app is gone would keep what
+// nobody ever deletes.
+func (s *Store) served(ctx context.Context, app string) error {
+	_, err := value[int](ctx, s, "SELECT 1 FROM apps WHERE app_id = $1 FOR KEY SHARE", app)
+	if errors.Is(err, feed.ErrNotFound) {
+		return feed.ErrAppGone
+	}
+	return err
 }

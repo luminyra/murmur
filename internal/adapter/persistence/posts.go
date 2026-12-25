@@ -96,6 +96,9 @@ func (s *Store) AddPost(ctx context.Context, p feed.Post, audiences []feeds.Post
 		keys[i] = a.Key
 		scopes = append(scopes, audienceScope(a.Key))
 	}
+	if err := s.served(ctx, p.App); err != nil {
+		return false, err
+	}
 	// The same request at the same moment waits here for the first one to
 	// commit, and then does nothing.
 	n, err := s.exec(ctx, `INSERT INTO posts (app_id, id, author, by_backend, request_id, text, attachments, tags, place, refs, attributes, visibility, audiences, audience_keys, created_at)
