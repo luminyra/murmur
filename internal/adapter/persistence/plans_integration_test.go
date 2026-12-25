@@ -51,13 +51,13 @@ var seed = []string{
 		WHERE d BETWEEN 100 AND 109 OR d BETWEEN 1891 AND 1900`,
 	`INSERT INTO subscriptions (app_id, subscriber, author, active, revision, created_at)
 		SELECT app, 'u' || a, 'u' || (a + d * 3) % 2000, true, 1, timestamptz '2026-01-01' + d * interval '1 hour' FROM apps, generate_series(0, 1999) a, generate_series(1, 200) d`,
-	`INSERT INTO reactions (app_id, post_id, reaction, user_id, active, created_at, post_created_at)
-		SELECT app_id, id, 'like', 'u' || (length(id) + d), true, created_at, created_at FROM posts, generate_series(1, 3) d`,
-	`INSERT INTO reactions (app_id, post_id, reaction, user_id, active, created_at, post_created_at)
-		SELECT app, 'pst_00000001', 'like', 'v' || i, true, timestamptz '2026-01-01' + i * interval '1 second', timestamptz '2026-01-01 00:01' FROM apps, generate_series(1, 20000) i`,
-	`INSERT INTO reactions (app_id, post_id, reaction, user_id, active, created_at, post_created_at)
-		SELECT p.app_id, p.id, 'keep', 'u' || a, true, p.created_at, p.created_at FROM generate_series(0, 49) a, posts p WHERE p.app_id = 'shop' AND substr(p.id, 5)::int % 117 = a`,
-	`INSERT INTO reaction_counts (app_id, post_id, reaction, count) SELECT app_id, post_id, reaction, count(*) FROM reactions GROUP BY 1, 2, 3`,
+	`INSERT INTO reactions (app_id, post_id, reaction, user_id, active, private, created_at, post_created_at)
+		SELECT app_id, id, 'like', 'u' || (length(id) + d), true, false, created_at, created_at FROM posts, generate_series(1, 3) d`,
+	`INSERT INTO reactions (app_id, post_id, reaction, user_id, active, private, created_at, post_created_at)
+		SELECT app, 'pst_00000001', 'like', 'v' || i, true, false, timestamptz '2026-01-01' + i * interval '1 second', timestamptz '2026-01-01 00:01' FROM apps, generate_series(1, 20000) i`,
+	`INSERT INTO reactions (app_id, post_id, reaction, user_id, active, private, created_at, post_created_at)
+		SELECT p.app_id, p.id, 'keep', 'u' || a, true, true, p.created_at, p.created_at FROM generate_series(0, 49) a, posts p WHERE p.app_id = 'shop' AND substr(p.id, 5)::int % 117 = a`,
+	`INSERT INTO reaction_counts (app_id, post_id, reaction, count) SELECT app_id, post_id, reaction, count(*) FROM reactions WHERE NOT private GROUP BY 1, 2, 3`,
 	`INSERT INTO comments (app_id, id, post_id, post_author, author, by_backend, request_id, text, reply_to, created_at)
 		SELECT app, 'cmt_' || lpad(i::text, 8, '0'), 'pst_' || lpad((i % 1000 + 1)::text, 8, '0'), 'u1', 'u' || i % 2000, false, 'r' || i, 'text',
 			CASE WHEN i / 1000 % 4 = 0 THEN 'cmt_' || lpad((i % 1000 + 1)::text, 8, '0') ELSE '' END, timestamptz '2026-01-01' + i * interval '1 second'

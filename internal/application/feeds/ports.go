@@ -258,8 +258,10 @@ type PostStore interface {
 	WasComment(ctx context.Context, app, user, postID, id string) (bool, error)
 
 	// SetReaction sets or takes back a reaction of u on p. It returns how
-	// many have it then, and whether u set it for the first time.
-	SetReaction(ctx context.Context, u User, p feed.Post, reaction string, active bool, now time.Time) (count int64, first bool, err error)
+	// many have it then for others to know, and whether u set it for the
+	// first time so that others may. One that is set while its kind is private
+	// stays known to u alone until u takes it back.
+	SetReaction(ctx context.Context, u User, p feed.Post, kind Reaction, active bool, now time.Time) (count int64, first bool, err error)
 
 	// Hidden reports whether two users are hidden from each other.
 	Hidden(ctx context.Context, app, a, b string) (bool, error)

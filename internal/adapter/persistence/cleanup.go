@@ -86,20 +86,20 @@ func (s *Store) CommentsOf(ctx context.Context, u feeds.User, limit int) ([]stri
 func (s *Store) ForgetReactions(ctx context.Context, u feeds.User, limit int) (int, error) {
 	type reaction struct {
 		post, name string
-		active     bool
+		counted    bool
 	}
 	gone, err := rows(ctx, s, func(r *sql.Rows) (reaction, error) {
 		var x reaction
-		err := r.Scan(&x.post, &x.name, &x.active)
+		err := r.Scan(&x.post, &x.name, &x.counted)
 		return x, err
 	}, `DELETE FROM reactions r USING (SELECT post_id, reaction FROM reactions WHERE app_id = $1 AND user_id = $2 LIMIT $3) x
-		WHERE r.app_id = $1 AND r.user_id = $2 AND r.post_id = x.post_id AND r.reaction = x.reaction RETURNING r.post_id, r.reaction, r.active`, u.App, u.ID, limit)
+		WHERE r.app_id = $1 AND r.user_id = $2 AND r.post_id = x.post_id AND r.reaction = x.reaction RETURNING r.post_id, r.reaction, r.active AND NOT r.private`, u.App, u.ID, limit)
 	if err != nil {
 		return 0, err
 	}
 	var posts, names []string
 	for _, x := range gone {
-		if x.active {
+		if x.counted {
 			posts, names = append(posts, x.post), append(names, x.name)
 		}
 	}

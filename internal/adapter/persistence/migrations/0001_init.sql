@@ -158,24 +158,29 @@ CREATE INDEX comments_replies ON comments (app_id, post_id, reply_to, created_at
 CREATE INDEX comments_tombstones ON comments (deleted_at) WHERE deleted_at IS NOT NULL;
 
 -- Who has which reaction on which post. One taken back stays, not active, so
--- that only the first time is told of. created_at is when it was last set,
--- and post_created_at the time of the post, which orders a user's list.
+-- that only the first time is told of. private says that the reaction was a
+-- private one of the app when it was last set: the user who has it is the only
+-- one to know, also once the app has made it public. created_at is when it was
+-- last set, and post_created_at the time of the post, which orders a user's
+-- list.
 CREATE TABLE reactions (
 	app_id          TEXT        COLLATE "C" NOT NULL,
 	post_id         TEXT        COLLATE "C" NOT NULL,
 	reaction        TEXT        COLLATE "C" NOT NULL,
 	user_id         TEXT        COLLATE "C" NOT NULL,
 	active          BOOLEAN     NOT NULL,
+	private         BOOLEAN     NOT NULL,
 	created_at      TIMESTAMPTZ NOT NULL,
 	post_created_at TIMESTAMPTZ NOT NULL,
 	PRIMARY KEY (app_id, post_id, reaction, user_id)
 );
 
-CREATE INDEX reactions_users ON reactions (app_id, post_id, reaction, created_at, user_id) WHERE active;
+CREATE INDEX reactions_users ON reactions (app_id, post_id, reaction, created_at, user_id) WHERE active AND NOT private;
 
 CREATE INDEX reactions_posts ON reactions (app_id, user_id, reaction, active, post_created_at, post_id);
 
--- How many users have a reaction on a post, moved with their rows.
+-- How many users have a reaction on a post that is not private, moved with their
+-- rows.
 CREATE TABLE reaction_counts (
 	app_id   TEXT   COLLATE "C" NOT NULL,
 	post_id  TEXT   COLLATE "C" NOT NULL,
