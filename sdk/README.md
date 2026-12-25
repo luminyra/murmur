@@ -21,7 +21,7 @@ import murmur "github.com/luminyra/murmur/sdk"
 | Subscribe users to authors | `Client.SetSubscriptions` |
 | Post and comment as anyone | `Client.PostAs` with `Everyone` or `ToAudiences`, `Client.CommentAs` |
 | Read and take down any post or comment | `Client.Post`, `Client.Comment`, `Client.DeletePost`, `Client.DeleteComment` |
-| See and do what a user may | `Client.Feed` with a context from `ForUser` |
+| See and do what a user may, such as report a post | `Client.Feed` with a context from `ForUser` |
 | Receive events | `Events` with `Webhook` (HTTP, Standard Webhooks signatures) or `Events.Dove`, `NewConsumer`, `Subjects` (NATS). An app names itself in `Events.AppID`, and over NATS reads [the consumer made for it](https://github.com/luminyra/dove#let-an-app-read-its-own-events-alone) |
 
 An empty `AppID` takes the events of every app and says nothing about it: over a webhook or a consumer that several apps share, always set it. With a wrong one every event is logged, acknowledged and dropped, and does not come again: compare it with the app's ID at ward.

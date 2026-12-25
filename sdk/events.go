@@ -33,6 +33,12 @@ type Events struct {
 	// ReactionAdded is told of the first time a user set a public reaction
 	// on a post.
 	ReactionAdded func(ctx context.Context, m event.Message[event.ReactionData]) error
+	// ReportCreated is told of a report that a user made, in an app whose
+	// reports are on.
+	ReportCreated func(ctx context.Context, m event.Message[event.ReportData]) error
+	// ReportSettled is told once of all reports of a post or a comment that
+	// were settled: those whose ReportCreated had its CaseID.
+	ReportSettled func(ctx context.Context, m event.Message[event.SettledData]) error
 }
 
 // Handle gives the event of body, whose ID is id, to the function of its
@@ -56,6 +62,10 @@ func (e Events) Handle(ctx context.Context, id string, body []byte) error {
 		return envelope.Deliver(ctx, id, body, e.CommentDeleted)
 	case event.ReactionAdded:
 		return envelope.Deliver(ctx, id, body, e.ReactionAdded)
+	case event.ReportCreated:
+		return envelope.Deliver(ctx, id, body, e.ReportCreated)
+	case event.ReportSettled:
+		return envelope.Deliver(ctx, id, body, e.ReportSettled)
 	}
 	return nil
 }

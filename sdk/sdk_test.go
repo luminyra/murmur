@@ -255,9 +255,17 @@ func TestEvents(t *testing.T) {
 		ReactionAdded: func(_ context.Context, m event.Message[event.ReactionData]) error {
 			got = append(got, m.ID+" "+string(m.Type)+" "+m.Data.Reaction)
 			return nil
+		},
+		ReportCreated: func(_ context.Context, m event.Message[event.ReportData]) error {
+			got = append(got, m.ID+" "+string(m.Type)+" "+m.Data.Kind)
+			return nil
+		},
+		ReportSettled: func(_ context.Context, m event.Message[event.SettledData]) error {
+			got = append(got, m.ID+" "+string(m.Type)+" "+string(m.Data.Resolution))
+			return nil
 		}}
 	body := func(typ event.Type) string {
-		return `{"type":"` + string(typ) + `","data":{"postId":"p","commentId":"c","reaction":"like"}}`
+		return `{"type":"` + string(typ) + `","data":{"postId":"p","commentId":"c","reaction":"like","kind":"spam","resolution":"dismissed"}}`
 	}
 	for _, typ := range event.Types {
 		if err := events.Dove()(t.Context(), dove.Message{ID: "e", Payload: []byte(body(typ))}); err != nil {
@@ -270,7 +278,7 @@ func TestEvents(t *testing.T) {
 	if err := events.Handle(t.Context(), "e", []byte("{")); !errors.Is(err, event.ErrMalformed) {
 		t.Error(err)
 	}
-	if want := []string{"e post.created p", "e post.deleted p", "e comment.created c", "e comment.deleted c", "e reaction.added like"}; !slices.Equal(got, want) {
+	if want := []string{"e post.created p", "e post.deleted p", "e comment.created c", "e comment.deleted c", "e reaction.added like", "e report.created spam", "e report.settled dismissed"}; !slices.Equal(got, want) {
 		t.Errorf("%q", got)
 	}
 	if murmur.Subjects("", "shop") != "murmur.events.shop.>" || murmur.NewConsumer(nil, events, dove.ConsumerConfig{}) == nil {
