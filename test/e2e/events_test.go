@@ -249,7 +249,7 @@ func TestDeletedUser(t *testing.T) {
 	const machine = "machine_0b6f0e7a-6c1d-4d6e-9c51-2f0a3b1c4d5e"
 	leave := map[string]func(){
 		"over": func() {
-			if _, err := e.js.PublishMsg(t.Context(), &nats.Msg{Subject: "ward.events.user.deleted", Data: deleted(shop, "over"), Header: nats.Header{"Dove-Id": {"1"}}}); err != nil {
+			if _, err := e.js.PublishMsg(t.Context(), &nats.Msg{Subject: wardevent.Subject("", shop, wardevent.UserDeleted), Data: deleted(shop, "over"), Header: nats.Header{"Dove-Id": {"1"}}}); err != nil {
 				t.Fatal(err)
 			}
 		},
@@ -345,7 +345,7 @@ func TestDeletedUserAfterRestore(t *testing.T) {
 	}
 	left := func() int { return e.count("SELECT count(*) FROM posts WHERE author = 'over' AND deleted_at IS NULL") }
 	e.post("over", murmursdk.Everyone("text"))
-	if _, err := e.js.Publish(t.Context(), "ward.events.user.deleted", deleted(shop, "over")); err != nil {
+	if _, err := e.js.Publish(t.Context(), wardevent.Subject("", shop, wardevent.UserDeleted), deleted(shop, "over")); err != nil {
 		t.Fatal(err)
 	}
 	e.eventually("the post to go", func() bool { return left() == 0 })

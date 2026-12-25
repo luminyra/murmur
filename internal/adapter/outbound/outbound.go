@@ -134,7 +134,7 @@ func outward(ev writ.Event) (outwardEvent, bool) {
 		p := ev.Post
 		out.id, out.app, out.post = ev.ID, p.App, p.ID
 		data := event.PostData{
-			AppID: p.App, PostID: p.ID, AuthorID: p.Author, Visibility: visibility(p.Visibility), Audiences: p.Audiences,
+			AppID: p.App, PostID: p.ID, AuthorID: p.Author, UserID: p.Author, Visibility: visibility(p.Visibility), Audiences: p.Audiences,
 			CreateTime: p.CreatedAt.UTC(), DeletedBy: event.Actor(ev.By), Reason: ev.Reason,
 		}
 		for _, r := range p.Refs {
@@ -148,7 +148,7 @@ func outward(ev writ.Event) (outwardEvent, bool) {
 		c := ev.Comment
 		out.id, out.app, out.post = ev.ID, c.App, c.PostID
 		out.data = event.CommentData{
-			AppID: c.App, CommentID: c.ID, PostID: c.PostID, PostAuthorID: c.PostAuthor, AuthorID: c.Author,
+			AppID: c.App, CommentID: c.ID, PostID: c.PostID, PostAuthorID: c.PostAuthor, AuthorID: c.Author, UserID: c.Author,
 			ReplyTo: c.ReplyTo, ReplyToAuthorID: c.ReplyToAuthor, CreateTime: c.CreatedAt.UTC(), DeletedBy: event.Actor(ev.By), Reason: ev.Reason,
 		}
 	case *feed.ReactionSet:

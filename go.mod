@@ -19,8 +19,8 @@ require (
 	github.com/luminyra/hail v0.10.0
 	github.com/luminyra/ioc v0.4.1
 	github.com/luminyra/murmur/api v0.1.0
-	github.com/luminyra/murmur/event v0.1.0
-	github.com/luminyra/murmur/sdk v0.1.0
+	github.com/luminyra/murmur/event v0.1.1-0.20261225133350-8100ef17372f
+	github.com/luminyra/murmur/sdk v0.1.1-0.20261225133422-cfa4d460ff14
 	github.com/luminyra/obs/otelcask v0.1.5
 	github.com/luminyra/obs/oteldove v0.3.1
 	github.com/luminyra/obs/otelhail v0.1.3
@@ -38,8 +38,8 @@ require (
 	github.com/luminyra/trans/rpc v0.8.1
 	github.com/luminyra/veto v0.4.0
 	github.com/luminyra/wake v0.3.0
-	github.com/luminyra/ward/event v0.4.0
-	github.com/luminyra/ward/sdk v0.10.0
+	github.com/luminyra/ward/event v0.4.1-0.20261225132453-ebb39f879226
+	github.com/luminyra/ward/sdk v0.10.1-0.20261225132528-eeaa78b8854e
 	github.com/luminyra/writ v0.5.0
 	github.com/luminyra/writ/otelwrit v0.3.0
 	github.com/luminyra/writ/writsql v0.7.0
@@ -69,14 +69,14 @@ require (
 	github.com/luminyra/cask/caskvet v0.2.1 // indirect
 	github.com/luminyra/coll v0.1.2 // indirect
 	github.com/luminyra/conc v0.6.0 // indirect
-	github.com/luminyra/dove/envelope v0.1.0 // indirect
+	github.com/luminyra/dove/envelope v0.1.1-0.20261225132251-f96718b93dd9 // indirect
 	github.com/luminyra/fp v0.3.0 // indirect
 	github.com/luminyra/memo v0.9.1 // indirect
 	github.com/luminyra/mint v0.2.0 // indirect
 	github.com/luminyra/obs v0.1.3 // indirect
 	github.com/luminyra/rx v0.3.2 // indirect
 	github.com/luminyra/trans/proto v0.3.4 // indirect
-	github.com/luminyra/ward/api v0.8.0 // indirect
+	github.com/luminyra/ward/api v0.8.1-0.20261225132453-ebb39f879226 // indirect
 	github.com/minio/highwayhash v1.0.4 // indirect
 	github.com/nats-io/jwt/v2 v2.9.1 // indirect
 	github.com/nats-io/nkeys v0.5.1 // indirect
