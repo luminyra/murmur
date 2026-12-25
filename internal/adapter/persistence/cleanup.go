@@ -138,6 +138,29 @@ func (s *Store) ForgetPairs(ctx context.Context, u feeds.User, limit int) (int, 
 	return len(peers), err
 }
 
+// ForgetReports implements feeds.Cleaner.
+func (s *Store) ForgetReports(ctx context.Context, u feeds.User, limit int) (int, error) {
+	n, err := s.exec(ctx, `UPDATE reports SET reporter = '', note = '' WHERE app_id = $1 AND id = ANY (ARRAY(
+		SELECT id FROM reports WHERE app_id = $1 AND reporter = $2 AND reporter <> '' LIMIT $3))`, u.App, u.ID, limit)
+	return int(n), err
+}
+
+// CasesOf implements feeds.Cleaner.
+func (s *Store) CasesOf(ctx context.Context, u feeds.User, limit int) ([]string, error) {
+	return rows(ctx, s, text, `(SELECT id FROM report_cases WHERE app_id = $1 AND author = $2 AND settled_at IS NULL LIMIT $3)
+		UNION ALL (SELECT id FROM report_cases WHERE app_id = $1 AND author = $2 AND settled_at IS NOT NULL LIMIT $3) LIMIT $3`, u.App, u.ID, limit)
+}
+
+// ForgetCase implements feeds.Cleaner.
+func (s *Store) ForgetCase(ctx context.Context, app, id string) (feed.Case, error) {
+	c, err := s.oneCase(ctx, "DELETE FROM report_cases c WHERE c.app_id = $1 AND c.id = $2 RETURNING "+caseColumns, app, id)
+	if err != nil {
+		return c, err
+	}
+	_, err = s.exec(ctx, "DELETE FROM reports WHERE app_id = $1 AND case_id = $2", app, id)
+	return c, err
+}
+
 // SweepPost implements feeds.Cleaner.
 func (s *Store) SweepPost(ctx context.Context, limit int) (bool, error) {
 	more := false
@@ -171,16 +194,24 @@ func (s *Store) SweepPost(ctx context.Context, limit int) (bool, error) {
 }
 
 // Expire implements feeds.Cleaner.
-func (s *Store) Expire(ctx context.Context, tombstones, parts time.Time, limit int) (int, error) {
-	most := 0
+func (s *Store) Expire(ctx context.Context, before feeds.Expiry, limit int) (int, error) {
+	// The reports of old cases first, for the cases lead to them.
+	n, err := s.exec(ctx, `DELETE FROM reports WHERE ctid = ANY (ARRAY(SELECT r.ctid FROM report_cases c JOIN reports r ON r.app_id = c.app_id AND r.case_id = c.id
+		WHERE c.settled_at IS NOT NULL AND c.settled_at < $1 LIMIT $2))`, before.Reports, limit)
+	if err != nil {
+		return 0, err
+	}
+	most := int(n)
 	for _, x := range []struct {
 		table, where string
 		before       time.Time
 	}{
-		{"posts", "swept AND deleted_at < $1", tombstones},
-		{"comments", "deleted_at IS NOT NULL AND deleted_at < $1", tombstones},
-		{"people", "forgotten_at IS NOT NULL AND forgotten_at < $1", tombstones},
-		{"audience_parts", "created_at < $1", parts},
+		{"posts", "swept AND deleted_at < $1", before.Tombstones},
+		{"comments", "deleted_at IS NOT NULL AND deleted_at < $1", before.Tombstones},
+		{"people", "forgotten_at IS NOT NULL AND forgotten_at < $1", before.Tombstones},
+		{"audience_parts", "created_at < $1", before.Parts},
+		{"report_cases c", "settled_at IS NOT NULL AND settled_at < $1 AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.app_id = c.app_id AND r.case_id = c.id)", before.Reports},
+		{"daily_counts", "day < $1", before.Days},
 	} {
 		//nolint:gosec // the table and the condition are constants
 		n, err := s.exec(ctx, "DELETE FROM "+x.table+" WHERE ctid = ANY (ARRAY(SELECT ctid FROM "+x.table+" WHERE "+x.where+" LIMIT $2))", x.before, limit)

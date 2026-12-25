@@ -35,9 +35,11 @@ import (
 type Config struct {
 	// Apps are the ward apps murmur serves. Each has posts, audiences and
 	// rules of its own.
-	Apps          []App           `toml:"apps" reload:"restart"`
-	Auth          Auth            `toml:"auth" env:"AUTH" reload:"restart"`
-	Ward          Ward            `toml:"ward" env:"WARD"`
+	Apps []App `toml:"apps" reload:"restart"`
+	Auth Auth  `toml:"auth" env:"AUTH" reload:"restart"`
+	Ward Ward  `toml:"ward" env:"WARD"`
+	// Console serves the API of murmur's web console to its operators.
+	Console       Console         `toml:"console" env:"CONSOLE" reload:"restart"`
 	Audiences     Audiences       `toml:"audiences" env:"AUDIENCES" reload:"restart"`
 	Subscriptions Subscriptions   `toml:"subscriptions" env:"SUBSCRIPTIONS" reload:"restart"`
 	Database      cask.PoolConfig `toml:"database" env:"DATABASE" reload:"restart"`
@@ -67,7 +69,7 @@ type Config struct {
 type App struct {
 	// ID is the app's ID, the aud of its access tokens.
 	ID string `toml:"id"`
-	// Name is what the log and murmur check call the app. Empty is its ID.
+	// Name is what the log and the console call the app. Empty is its ID.
 	Name string `toml:"name"`
 	// Keys are the murmur_sk_ keys its backends call murmur with. List the
 	// old and the new one while a key rotates.
@@ -84,6 +86,8 @@ type App struct {
 	AttachmentPrefix string `toml:"attachment_prefix"`
 	// Reactions are the kinds of reaction, in the order posts show them.
 	Reactions []Reaction `toml:"reactions"`
+	// Reports lets users report posts and comments to murmur's operators.
+	Reports Reports `toml:"reports"`
 	// Limits bound what one user does, across replicas.
 	Limits Limits `toml:"limits"`
 	// Filter checks texts against word lists.
@@ -103,12 +107,20 @@ type Reaction struct {
 	Private bool `toml:"private"`
 }
 
+// Reports says whether an app's users may report posts and comments.
+type Reports struct {
+	Enabled bool `toml:"enabled"`
+	// Kinds are what they choose from, in lower snake case, such as spam.
+	Kinds []string `toml:"kinds"`
+}
+
 // Limits are the rates of an app's users. One left out has its default.
 type Limits struct {
 	Posts         *Rate `toml:"posts"`
 	Comments      *Rate `toml:"comments"`
 	Reactions     *Rate `toml:"reactions"`
 	Subscriptions *Rate `toml:"subscriptions"`
+	Reports       *Rate `toml:"reports"`
 }
 
 // Rate is how many of something a user may do per window.
@@ -123,8 +135,9 @@ func (l Limits) rates() map[feeds.Action]Rate {
 	out := map[feeds.Action]Rate{
 		feeds.Posting: {30, time.Hour}, feeds.Commenting: {60, 10 * time.Minute},
 		feeds.Reacting: {300, 10 * time.Minute}, feeds.Subscribing: {200, time.Hour},
+		feeds.Reporting: {20, time.Hour},
 	}
-	for a, r := range map[feeds.Action]*Rate{feeds.Posting: l.Posts, feeds.Commenting: l.Comments, feeds.Reacting: l.Reactions, feeds.Subscribing: l.Subscriptions} {
+	for a, r := range map[feeds.Action]*Rate{feeds.Posting: l.Posts, feeds.Commenting: l.Comments, feeds.Reacting: l.Reactions, feeds.Subscribing: l.Subscriptions, feeds.Reporting: l.Reports} {
 		if r != nil {
 			out[a] = *r
 		}
@@ -190,6 +203,31 @@ type Ward struct {
 	Events  WardEvents `toml:"events" env:"EVENTS" reload:"restart"`
 	Webhook Webhook    `toml:"webhook" env:"WEBHOOK"`
 }
+
+// Console says who may use murmur's web console, which calls AdminService
+// from the browser.
+type Console struct {
+	// App is the ward app that operators sign in to, whose access tokens
+	// AdminService takes. Empty, murmur does not serve AdminService.
+	App string `toml:"app" env:"APP"`
+	// AdminRoles are the roles in that app that let someone read, take down
+	// and settle, and ViewerRoles those that let them read, but for what is
+	// not for everyone.
+	AdminRoles  []string `toml:"admin_roles" env:"ADMIN_ROLES" default:"murmur.admin"`
+	ViewerRoles []string `toml:"viewer_roles" env:"VIEWER_ROLES" default:"murmur.viewer"`
+	// CORSOrigins are the origins that the console is served from, such as
+	// https://console.example.com. Pages of others cannot call AdminService.
+	CORSOrigins []string `toml:"cors_origins" env:"CORS_ORIGINS"`
+	// ReadPosts says of which posts and comments operators get the text: all,
+	// or reported, those alone that a user reported.
+	ReadPosts string `toml:"read_posts" env:"READ_POSTS" default:"all"`
+}
+
+// The values of Console.ReadPosts.
+const (
+	readAll      = "all"
+	readReported = "reported"
+)
 
 // WardEvents reads ward's events over NATS JetStream.
 type WardEvents struct {
@@ -271,7 +309,11 @@ type Retention struct {
 	// Parts is how long the parts of a replacement of an audience's members
 	// wait for the others.
 	Parts time.Duration `toml:"parts" env:"PARTS" default:"24h"`
-	// Audit is how long the records of what backends took down are kept.
+	// Reports is how long settled cases are kept, with the copy of what was
+	// reported. Open ones stay until they are settled.
+	Reports time.Duration `toml:"reports" env:"REPORTS" default:"2160h"`
+	// Audit is how long the records are kept of what backends and operators
+	// took down, and of what operators settled and read.
 	Audit time.Duration `toml:"audit" env:"AUDIT" default:"8760h"`
 }
 

@@ -38,7 +38,22 @@ type token struct {
 // maxToken is the last time a token may hold.
 var maxToken = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC).UnixMicro()
 
-func (p Page) after() (Position, error) {
+// Token returns the token of the page after p.
+func (p Position) Token() string {
+	raw, _ := json.Marshal(token{At: p.At.UnixMicro(), ID: p.ID}) //nolint:errchkjson // a number and a string
+	return base64.RawURLEncoding.EncodeToString(raw)
+}
+
+// Rows is how many rows the page holds.
+func (p Page) Rows() int {
+	if p.Size <= 0 {
+		return defaultPage
+	}
+	return min(p.Size, maxPage)
+}
+
+// After returns where the page starts, zero for the first one.
+func (p Page) After() (Position, error) {
 	if p.Token == "" {
 		return Position{}, nil
 	}
@@ -50,25 +65,19 @@ func (p Page) after() (Position, error) {
 	return Position{At: time.UnixMicro(t.At).UTC(), ID: t.ID}, nil
 }
 
-// list reads one page with read, which it asks for one row more than the
+// List reads one page with read, which it asks for one row more than the
 // page holds, to know whether another follows.
-func list[T any](p Page, read func(after Position, limit int) ([]T, error), at func(T) Position) (Listed[T], error) {
-	after, err := p.after()
+func List[T any](p Page, read func(after Position, limit int) ([]T, error), at func(T) Position) (Listed[T], error) {
+	after, err := p.After()
 	if err != nil {
 		return Listed[T]{}, err
 	}
-	size := p.Size
-	if size <= 0 {
-		size = defaultPage
-	}
-	size = min(size, maxPage)
+	size := p.Rows()
 	rows, err := read(after, size+1)
 	if err != nil || len(rows) <= size {
 		return Listed[T]{Items: rows}, err
 	}
-	last := at(rows[size-1])
-	raw, _ := json.Marshal(token{At: last.At.UnixMicro(), ID: last.ID}) //nolint:errchkjson // a number and a string
-	return Listed[T]{Items: rows[:size], Next: base64.RawURLEncoding.EncodeToString(raw)}, nil
+	return Listed[T]{Items: rows[:size], Next: at(rows[size-1]).Token()}, nil
 }
 
 // GetPost reads a post that User may see, or with an empty user ID any of
@@ -147,7 +156,7 @@ func (s *Service) listPosts(ctx context.Context, q ListPosts) (Listed[PostView],
 			return Listed[PostView]{}, feed.Invalid("reaction", "must be a private one")
 		}
 	}
-	return list(q.Page, func(after Position, limit int) ([]PostView, error) {
+	return List(q.Page, func(after Position, limit int) ([]PostView, error) {
 		rows, err := s.Store.Posts(ctx, q.User, f, app.reactionNames(), after, limit)
 		for i := range rows {
 			rows[i] = app.shown(rows[i])
@@ -188,7 +197,7 @@ func (s *Service) listComments(ctx context.Context, q ListComments) (Listed[Comm
 	if _, err := s.Store.VisiblePost(ctx, q.User, q.PostID); err != nil {
 		return Listed[CommentView]{}, err
 	}
-	return list(q.Page, func(after Position, limit int) ([]CommentView, error) {
+	return List(q.Page, func(after Position, limit int) ([]CommentView, error) {
 		return s.Store.Comments(ctx, q.User, q.PostID, q.Filter, after, limit)
 	}, func(c CommentView) Position { return Position{c.CreatedAt, c.ID} })
 }
@@ -229,7 +238,7 @@ func (s *Service) listReactions(ctx context.Context, q ListReactions) (Listed[Re
 	if _, err := s.Store.VisiblePost(ctx, q.User, q.PostID); err != nil {
 		return none, err
 	}
-	return list(q.Page, func(after Position, limit int) ([]Reactor, error) {
+	return List(q.Page, func(after Position, limit int) ([]Reactor, error) {
 		return s.Store.Reactors(ctx, q.User, q.PostID, q.Reaction, after, limit)
 	}, func(r Reactor) Position { return Position{r.Since, r.UserID} })
 }
@@ -248,7 +257,7 @@ type ListSubscriptions struct {
 }
 
 func (s *Service) listSubscriptions(ctx context.Context, q ListSubscriptions) (Listed[SubscriptionView], error) {
-	return list(q.Page, func(after Position, limit int) ([]SubscriptionView, error) {
+	return List(q.Page, func(after Position, limit int) ([]SubscriptionView, error) {
 		return s.Store.Subscribed(ctx, q.User, q.Subscribers, after, limit)
 	}, func(v SubscriptionView) Position { return Position{v.Since, v.UserID} })
 }

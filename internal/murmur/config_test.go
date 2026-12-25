@@ -52,7 +52,7 @@ func TestLoad(t *testing.T) {
 	if !slices.Equal(cfg.AppIDs(), []string{"shop"}) || !slices.Equal(cfg.names(), []string{"shop"}) || len(cfg.callers()["shop"].Keys) != 1 || cfg.callers()["shop"].Machines {
 		t.Errorf("apps: %+v", cfg.callers())
 	}
-	if r := cfg.Apps[0].Limits.rates(); len(r) != 4 || r[feeds.Posting] != (Rate{30, time.Hour}) {
+	if r := cfg.Apps[0].Limits.rates(); len(r) != 5 || r[feeds.Reporting] != (Rate{20, time.Hour}) || r[feeds.Posting] != (Rate{30, time.Hour}) {
 		t.Errorf("limits: %+v", r)
 	}
 	cfg, err = load(t, app(`name = "Shop", limits = { posts = { max = 0 }, comments = { max = 5, window = "1m" } }`), nil)
@@ -69,6 +69,27 @@ func TestLoad(t *testing.T) {
 	}
 	if _, err := WatchConfig([]string{"-config", filepath.Join(t.TempDir(), "none.toml")}, lookup(nil), &bytes.Buffer{}); err == nil {
 		t.Error("watched a missing file")
+	}
+}
+
+// The console is off by default, with the roles that it would need, and so
+// are reports.
+func TestConsole(t *testing.T) {
+	cfg, err := load(t, minimal, nil)
+	if k := cfg.Console; err != nil || k.App != "" || !slices.Equal(k.AdminRoles, []string{"murmur.admin"}) || !slices.Equal(k.ViewerRoles, []string{"murmur.viewer"}) || k.ReadPosts != "all" {
+		t.Errorf("defaults: %+v, %v", k, err)
+	}
+	if apps := cfg.consoleApps(); len(apps) != 1 || apps[0].Name != "shop" || apps[0].Reports || cfg.Retention.Reports != 90*24*time.Hour {
+		t.Errorf("apps: %+v", apps)
+	}
+	cfg, err = load(t, app(`name = "Shop", reactions = [{ name = "like" }, { name = "save", private = true }], reports = { enabled = true, kinds = ["spam", "abuse"] }`)+
+		`console = { app = "console", viewer_roles = [], cors_origins = ["https://console.example.com", "http://localhost:5173"], read_posts = "reported" }`+"\n",
+		map[string]string{"MURMUR_CONSOLE_ADMIN_ROLES": "ops"})
+	if err != nil || !slices.Equal(cfg.Console.AdminRoles, []string{"ops"}) || len(cfg.Console.ViewerRoles) != 0 || cfg.Console.ReadPosts != "reported" {
+		t.Errorf("console: %+v, %v", cfg.Console, err)
+	}
+	if a := cfg.consoleApps()[0]; a.Name != "Shop" || !a.Reports || !slices.Equal(a.ReportKinds, []string{"spam", "abuse"}) || !slices.Equal(a.Reactions, []string{"like"}) {
+		t.Errorf("app: %+v", a)
 	}
 }
 
@@ -112,6 +133,19 @@ discovery = { enabled = true, address = "murmur:9090" }
 		"filter mode":       {app(`filter = { mode = "hide" }`), "apps[0].filter.mode"},
 		"filter words":      {app(`filter = { mode = "mask" }`), "apps[0].filter.words"},
 		"filter reload":     {app(`filter = { reload = "-1s" }`), "apps[0].filter.reload"},
+		"reports":           {app(`reports = { enabled = true }`), "apps[0].reports.kinds"},
+		"report kind":       {app(`reports = { enabled = true, kinds = ["Spam"] }`), "apps[0].reports.kinds[0]"},
+		"report kind twice": {app(`reports = { enabled = true, kinds = ["spam", "spam"] }`), "apps[0].reports.kinds[1]"},
+		"report kinds":      {app(`reports = { kinds = [` + strings.Repeat(`"a", `, 31) + `] }`), "apps[0].reports.kinds"},
+		"console app":       {minimal + `console = { app = "a/b" }` + "\n", "console.app"},
+		"console own app":   {minimal + `console = { app = "shop" }` + "\n", "console.app"},
+		"console no app":    {minimal + `console = { cors_origins = ["https://x.test"] }` + "\n", "console.app"},
+		"console no roles":  {minimal + `console = { app = "c", admin_roles = [], viewer_roles = [] }` + "\n", "console.admin_roles"},
+		"console role":      {minimal + `console = { app = "c", viewer_roles = [" "] }` + "\n", "console.viewer_roles[0]"},
+		"console origin":    {minimal + `console = { app = "c", cors_origins = ["https://x.test/"] }` + "\n", "console.cors_origins[0]"},
+		"console wildcard":  {minimal + `console = { app = "c", cors_origins = ["https://*.x.test"] }` + "\n", "console.cors_origins[0]"},
+		"read posts":        {minimal + `console = { app = "c", read_posts = "none" }` + "\n", "console.read_posts"},
+		"report retention":  {minimal + `retention = { reports = "0s" }` + "\n", "retention"},
 		"webhook url":       {hook(`url = "ftp://x", secrets = ["` + secret + `"]`), "apps[0].webhook.url"},
 		"webhook secrets":   {hook(`url = "https://x"`), "apps[0].webhook.secrets"},
 		"webhook secret":    {hook(`url = "https://x", secrets = ["nope"]`), "apps[0].webhook.secrets[0]"},

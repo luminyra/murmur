@@ -8,11 +8,11 @@ import (
 )
 
 // DeleteComment deletes a comment, as its author or the post's, as the
-// backend for a reason, or because ward deleted the author. The replies to
-// it stay.
+// backend or an operator for a reason, or because ward deleted the author.
+// The replies to it stay.
 type DeleteComment struct {
 	App, ID string
-	// PostID and User, who asks, are set for a user.
+	// PostID and User, who asks, are set for a user, and User for an operator.
 	PostID, User string
 	// By is the author for a user, also for one who turns out to be the
 	// post's.
@@ -58,13 +58,13 @@ func (h deleteComment) Handle(ctx context.Context, c DeleteComment) (struct{}, e
 		}
 	}
 	now := s.now()
-	deleted, err := s.Store.DeleteComment(ctx, m, now)
+	deleted, err := s.Store.DeleteComment(ctx, m, c.By, c.Reason, now)
 	if err != nil || !deleted {
 		return none, err
 	}
 	writ.Raise(ctx, m.DeletedBy(c.By, c.Reason, now))
-	if c.By == feed.ByBackend {
-		return none, s.audit(ctx, c.App, "comment.delete", "comment", m.ID, c.Reason, map[string]any{"author": m.Author, "post": m.PostID})
+	if c.By.TakesDown() {
+		return none, s.tookDown(ctx, c.App, "comment", m.ID, Settled{feed.TakenDown, c.By, c.User, c.Reason, now}, map[string]any{"author": m.Author, "post": m.PostID})
 	}
 	return none, nil
 }
@@ -75,12 +75,13 @@ func (s *Service) DeleteComment(ctx context.Context, u User, postID, id string) 
 	return again(err, func() (bool, error) { return s.Store.WasComment(ctx, u.App, u.ID, postID, id) })
 }
 
-// TakeDownComment deletes a comment for the backend of app.
-func (s *Service) TakeDownComment(ctx context.Context, app, id, reason string) error {
+// TakeDownComment deletes a comment for the backend of app, or, unless that
+// is empty, for an operator.
+func (s *Service) TakeDownComment(ctx context.Context, app, id, operator, reason string) error {
 	reason, err := cleanReason(reason)
 	if err != nil {
 		return err
 	}
-	_, err = s.useCases().deleteComment.Handle(ctx, DeleteComment{App: app, ID: id, By: feed.ByBackend, Reason: reason})
+	_, err = s.useCases().deleteComment.Handle(ctx, DeleteComment{App: app, ID: id, User: operator, By: taker(operator), Reason: reason})
 	return again(err, func() (bool, error) { return s.Store.WasComment(ctx, app, "", "", id) })
 }

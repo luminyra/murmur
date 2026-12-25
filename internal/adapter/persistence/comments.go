@@ -70,23 +70,26 @@ func (s *Store) AddComment(ctx context.Context, c feed.Comment) (bool, error) {
 	if _, err := s.exec(ctx, "UPDATE posts SET comment_count = comment_count + 1 WHERE app_id = $1 AND id = $2", c.App, c.PostID); err != nil {
 		return false, err
 	}
-	if c.ReplyTo == "" {
-		return true, nil
+	if c.ReplyTo != "" {
+		n, err = s.exec(ctx, "UPDATE comments SET reply_count = reply_count + 1 WHERE app_id = $1 AND id = $2 AND deleted_at IS NULL", c.App, c.ReplyTo)
+		if err == nil && n == 0 {
+			err = feed.ErrNotFound
+		}
 	}
-	n, err = s.exec(ctx, "UPDATE comments SET reply_count = reply_count + 1 WHERE app_id = $1 AND id = $2 AND deleted_at IS NULL", c.App, c.ReplyTo)
-	if err == nil && n == 0 {
-		err = feed.ErrNotFound
+	if err == nil {
+		err = s.countDay(ctx, c.App, c.CreatedAt, 0, 1)
 	}
 	return err == nil, err
 }
 
 // DeleteComment implements feeds.PostStore.
-func (s *Store) DeleteComment(ctx context.Context, c feed.Comment, now time.Time) (bool, error) {
+func (s *Store) DeleteComment(ctx context.Context, c feed.Comment, by feed.Actor, reason string, now time.Time) (bool, error) {
 	// The post may be deleted already, but not swept: its comments are here.
 	if _, err := value[int](ctx, s, "SELECT 1 FROM posts WHERE app_id = $1 AND id = $2 FOR NO KEY UPDATE", c.App, c.PostID); err != nil && !errors.Is(err, feed.ErrNotFound) {
 		return false, err
 	}
-	n, err := s.exec(ctx, "UPDATE comments SET text = '', deleted_at = $3 WHERE app_id = $1 AND id = $2 AND deleted_at IS NULL", c.App, c.ID, now)
+	n, err := s.exec(ctx, `UPDATE comments SET text = '', deleted_at = $3, deleted_by = $4, delete_reason = $5, taken_down = $6
+		WHERE app_id = $1 AND id = $2 AND deleted_at IS NULL`, c.App, c.ID, now, by, reason, by.TakesDown())
 	if err != nil || n == 0 {
 		return false, err
 	}

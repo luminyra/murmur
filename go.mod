@@ -20,9 +20,9 @@ require (
 	github.com/luminyra/errs v0.2.0
 	github.com/luminyra/hail v0.10.0
 	github.com/luminyra/ioc v0.4.1
-	github.com/luminyra/murmur/api v0.1.0
-	github.com/luminyra/murmur/event v0.1.1-0.20261225133350-8100ef17372f
-	github.com/luminyra/murmur/sdk v0.1.1-0.20261225145904-965d24f6fad6
+	github.com/luminyra/murmur/api v0.1.1-0.20261225185135-4f383bfa4992
+	github.com/luminyra/murmur/event v0.1.1-0.20261225185135-4f383bfa4992
+	github.com/luminyra/murmur/sdk v0.1.1-0.20261225185237-4a1142a9f74d
 	github.com/luminyra/obs/otelcask v0.1.5
 	github.com/luminyra/obs/oteldove v0.3.1
 	github.com/luminyra/obs/otelhail v0.1.3

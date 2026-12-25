@@ -27,6 +27,9 @@ const MinKeyLength = len(rpc.KeyPrefix) + 32
 // list is read for.
 const maxReactions = 10
 
+// maxReportKinds bounds the kinds of report, which a case counts apart.
+const maxReportKinds = 30
+
 func at(list string, i int) string { return list + "[" + strconv.Itoa(i) + "]" }
 
 func address(p *veto.Collector, field, addr string) {
@@ -56,6 +59,11 @@ func (c *Config) Validate() error {
 	c.validateApps(&p)
 	p.Check("auth", c.Auth.validate())
 	p.Check("ward", c.Ward.validate())
+	p.Check("console", c.Console.validate())
+	if c.Console.App != "" && slices.Contains(c.AppIDs(), c.Console.App) {
+		// The backend of an app that murmur serves can give its users roles.
+		p.Addf("console.app", "must be an app of its own, not one of apps")
+	}
 	if c.Ward.Webhook.Configured() && c.Internal.Disabled {
 		p.Addf("ward.webhook", "is served on the internal listener, which is disabled")
 	}
@@ -76,8 +84,8 @@ func (c *Config) Validate() error {
 	if c.Cleanup.Interval <= 0 || c.Cleanup.Batch < 1 {
 		p.Addf("cleanup", "interval and batch must be positive")
 	}
-	if r := c.Retention; r.Deleted <= 0 || r.Parts <= 0 || r.Audit <= 0 {
-		p.Addf("retention", "deleted, parts and audit must be positive")
+	if r := c.Retention; r.Deleted <= 0 || r.Parts <= 0 || r.Reports <= 0 || r.Audit <= 0 {
+		p.Addf("retention", "deleted, parts, reports and audit must be positive")
 	}
 	address(&p, "http.addr", c.HTTP.Addr)
 	address(&p, "grpc.addr", c.GRPC.Addr)
@@ -114,9 +122,11 @@ func (c *Config) validateApps(p *veto.Collector) {
 	}
 }
 
+func appID(id string) bool { return feed.CheckID("id", id) == nil && !strings.Contains(id, "/") }
+
 func (a App) validate() error {
 	var p veto.Collector
-	if feed.CheckID("id", a.ID) != nil || strings.Contains(a.ID, "/") {
+	if !appID(a.ID) {
 		p.Addf("id", "must be an app ID without slashes or spaces")
 	}
 	if len(a.Keys) == 0 {
@@ -134,6 +144,7 @@ func (a App) validate() error {
 		p.Addf("attachment_prefix", "may hold {author} and no other braces or spaces")
 	}
 	a.validateReactions(&p)
+	p.Check("reports", a.Reports.validate())
 	for action, r := range a.Limits.rates() {
 		if r.Max < 0 || r.Max > 0 && r.Window < time.Second {
 			p.Addf("limits."+string(action), "max must not be negative, and window at least a second")
@@ -160,6 +171,58 @@ func (a App) validateReactions(p *veto.Collector) {
 		}
 		seen[r.Name] = true
 	}
+}
+
+func (r Reports) validate() error {
+	var p veto.Collector
+	if r.Enabled && len(r.Kinds) == 0 {
+		p.Addf("kinds", "must list the kinds of report that users choose from")
+	}
+	if len(r.Kinds) > maxReportKinds {
+		p.Addf("kinds", "must be at most %d", maxReportKinds)
+	}
+	for i, k := range r.Kinds {
+		if feed.CheckReportKind("kinds", k) != nil {
+			p.Addf(at("kinds", i), "must be 1 to 32 characters of lower snake case")
+		}
+		if slices.Contains(r.Kinds[:i], k) {
+			p.Addf(at("kinds", i), "is listed twice")
+		}
+	}
+	return p.Err()
+}
+
+func (k Console) validate() error {
+	var p veto.Collector
+	if k.ReadPosts != readAll && k.ReadPosts != readReported {
+		p.Addf("read_posts", "must be all or reported")
+	}
+	if k.App == "" {
+		if len(k.CORSOrigins) > 0 {
+			p.Addf("app", "must name the console's ward app for cors_origins to mean anything")
+		}
+		return p.Err()
+	}
+	if !appID(k.App) {
+		p.Addf("app", "must be an app ID without slashes or spaces")
+	}
+	for field, roles := range map[string][]string{"admin_roles": k.AdminRoles, "viewer_roles": k.ViewerRoles} {
+		for i, r := range roles {
+			if strings.TrimSpace(r) == "" {
+				p.Addf(at(field, i), "must name a role")
+			}
+		}
+	}
+	if len(k.AdminRoles)+len(k.ViewerRoles) == 0 {
+		p.Addf("admin_roles", "must name a role, or no one could sign in")
+	}
+	for i, o := range k.CORSOrigins {
+		u, err := url.Parse(o)
+		if err != nil || !httpURL(o) || strings.Contains(u.Host, "*") || u.Scheme+"://"+u.Host != o || strings.ToLower(o) != o {
+			p.Addf(at("cors_origins", i), "must be an origin such as https://console.example.com, without a path or wildcard")
+		}
+	}
+	return p.Err()
 }
 
 func (f Filter) validate() error {

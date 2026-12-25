@@ -202,13 +202,19 @@ func checkAttributes(attributes map[string]string) error {
 // Actor says who deleted something.
 type Actor string
 
-// The actors, as the events name them.
+// The actors, as the database keeps them. The events name them so too, but
+// for ByOperator, which they tell as ByBackend with a mark.
 const (
 	ByAuthor      Actor = "author"
 	ByPostAuthor  Actor = "post_author"
 	ByBackend     Actor = "backend"
+	ByOperator    Actor = "operator"
 	ByUserDeleted Actor = "user_deleted"
 )
+
+// TakesDown reports whether what a deletes is taken down, for a reason,
+// rather than deleted by, or with, whoever wrote it.
+func (a Actor) TakesDown() bool { return a == ByBackend || a == ByOperator }
 
 // The names of the domain events.
 const (
@@ -217,6 +223,8 @@ const (
 	CommentCreated = "comment.created"
 	CommentDeleted = "comment.deleted"
 	ReactionAdded  = "reaction.added"
+	ReportCreated  = "report.created"
+	ReportSettled  = "report.settled"
 )
 
 // PostChanged tells that a post was created or deleted. ID identifies the

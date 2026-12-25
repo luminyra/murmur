@@ -30,6 +30,9 @@ type App struct {
 	Filter Filter
 	// Limits hold how often a user may do what; without one, always.
 	Limits map[Action]Limiter
+	// ReportKinds are the kinds of report that users choose from. Without
+	// one, they cannot report.
+	ReportKinds []string
 }
 
 // Reaction is a kind of reaction. murmur gives none a meaning.
@@ -72,6 +75,7 @@ const (
 	Commenting  Action = "comments"
 	Reacting    Action = "reactions"
 	Subscribing Action = "subscriptions"
+	Reporting   Action = "reports"
 )
 
 // Limiter takes one from the allowance of key and reports whether there was
@@ -175,6 +179,27 @@ type PostAudience struct {
 	Member bool
 }
 
+// Settled is how a case was settled, by whom, when and why.
+type Settled struct {
+	Resolution feed.Resolution
+	By         feed.Actor
+	// ByID is the operator, or the app whose backend it was.
+	ByID, Reason string
+	At           time.Time
+}
+
+// Expiry says of each kind of remains which are deleted: those from before.
+type Expiry struct {
+	// Tombstones are what is left of what was deleted or forgotten.
+	Tombstones time.Time
+	// Parts are those of replacements that never became whole.
+	Parts time.Time
+	// Reports are the settled cases, with their reports.
+	Reports time.Time
+	// Days are the counts of a day.
+	Days time.Time
+}
+
 // Store keeps everything. Its methods join the transaction of the context.
 // Those that find nothing, or nothing that the user may see, return
 // feed.ErrNotFound.
@@ -182,6 +207,7 @@ type Store interface {
 	Tx(ctx context.Context, fn func(ctx context.Context) error) error
 
 	PostStore
+	ReportStore
 	RegisterStore
 	Reader
 	Cleaner
@@ -201,9 +227,9 @@ type PostStore interface {
 	Post(ctx context.Context, app, id string) (feed.Post, error)
 	// VisiblePost returns a post that u may see.
 	VisiblePost(ctx context.Context, u User, id string) (feed.Post, error)
-	// DeletePost empties p and takes it off the lists. It reports false when
-	// it was deleted before.
-	DeletePost(ctx context.Context, p feed.Post, now time.Time) (bool, error)
+	// DeletePost empties p and takes it off the lists, and keeps who deleted
+	// it and why. It reports false when it was deleted before.
+	DeletePost(ctx context.Context, p feed.Post, by feed.Actor, reason string, now time.Time) (bool, error)
 	// WasPost reports whether id is a deleted post of author, or with an empty
 	// one of anyone in the app.
 	WasPost(ctx context.Context, app, author, id string) (bool, error)
@@ -215,7 +241,7 @@ type PostStore interface {
 	CommentByRequest(ctx context.Context, app, author string, byBackend bool, requestID string) (feed.Comment, error)
 	Comment(ctx context.Context, app, id string) (feed.Comment, error)
 	VisibleComment(ctx context.Context, u User, postID, id string) (feed.Comment, error)
-	DeleteComment(ctx context.Context, c feed.Comment, now time.Time) (bool, error)
+	DeleteComment(ctx context.Context, c feed.Comment, by feed.Actor, reason string, now time.Time) (bool, error)
 	// WasComment reports whether id is a deleted comment that user, its author
 	// or that of the post postID, might have deleted; with an empty user, of
 	// anyone.
@@ -229,6 +255,23 @@ type PostStore interface {
 	Hidden(ctx context.Context, app, a, b string) (bool, error)
 	// Deleted reports whether ward deleted a user.
 	Deleted(ctx context.Context, u User) (bool, error)
+}
+
+// ReportStore keeps reports, in cases.
+type ReportStore interface {
+	// HoldPost keeps a post, and its comments, from being deleted until the
+	// transaction ends.
+	HoldPost(ctx context.Context, app, id string) error
+	// AddReport stores r in the open case of what c is about, for which it
+	// stores c when there is none, and returns that case. If the reporter has
+	// a report in it, it stores nothing and returns that report, with false.
+	AddReport(ctx context.Context, c feed.Case, r feed.Report) (feed.Case, feed.Report, bool, error)
+	// OpenReport returns the report that u has in the open case of a post or
+	// a comment.
+	OpenReport(ctx context.Context, u User, subjectID string) (feed.Report, error)
+	Case(ctx context.Context, app, id string) (feed.Case, error)
+	// CloseCase settles the open case of a post or a comment and returns it.
+	CloseCase(ctx context.Context, app, subjectID string, to Settled) (feed.Case, error)
 }
 
 // RegisterStore keeps what the backends tell. The methods that lock hold
@@ -295,12 +338,19 @@ type Cleaner interface {
 	ForgetSubscriptions(ctx context.Context, u User, limit int) (int, error)
 	ForgetMemberships(ctx context.Context, u User, limit int) (int, error)
 	ForgetPairs(ctx context.Context, u User, limit int) (int, error)
+	// ForgetReports takes u and their notes out of reports they made, which
+	// count on.
+	ForgetReports(ctx context.Context, u User, limit int) (int, error)
+
+	// CasesOf returns cases, open and settled, about what u wrote, and
+	// ForgetCase deletes one with its reports, and returns it.
+	CasesOf(ctx context.Context, u User, limit int) ([]string, error)
+	ForgetCase(ctx context.Context, app, id string) (feed.Case, error)
 
 	// SweepPost deletes some of the comments and reactions of a deleted
 	// post, and reports whether there may be more, of any.
 	SweepPost(ctx context.Context, limit int) (bool, error)
-	// Expire deletes up to limit of each: the remains of what was deleted or
-	// forgotten before tombstones, and the parts of replacements from before
-	// parts. It returns the most it deleted of one kind.
-	Expire(ctx context.Context, tombstones, parts time.Time, limit int) (int, error)
+	// Expire deletes up to limit of each kind of remains, and returns the
+	// most it deleted of one.
+	Expire(ctx context.Context, before Expiry, limit int) (int, error)
 }
