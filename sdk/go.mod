@@ -4,10 +4,10 @@ go 1.27
 
 require (
 	github.com/luminyra/dove v0.6.0
-	github.com/luminyra/dove/envelope v0.1.0
+	github.com/luminyra/dove/envelope v0.1.1-0.20261225132251-f96718b93dd9
 	github.com/luminyra/hail v0.10.0
 	github.com/luminyra/murmur/api v0.1.0
-	github.com/luminyra/murmur/event v0.1.0
+	github.com/luminyra/murmur/event v0.1.1-0.20261225133350-8100ef17372f
 	github.com/luminyra/resil v0.8.0
 	github.com/luminyra/trans/rpc v0.8.1
 	google.golang.org/grpc v1.86.0
