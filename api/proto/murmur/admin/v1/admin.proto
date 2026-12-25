@@ -13,8 +13,10 @@ option go_package = "github.com/luminyra/murmur/api/gen/go/murmur/admin/v1;admin
 // operate murmur. It is served only when console.app names a ward app. Call
 // it with Authorization: Bearer <the operator's access token of that app>;
 // an app's keys, its users' tokens and a gateway's signed identity do not
-// work here. An operator with one of console.viewer_roles may read, and one
-// with one of console.admin_roles may also take down and settle.
+// work here. An operator with one of console.viewer_roles may read. One with one
+// of console.admin_roles may also take down and settle, and one with one of
+// console.settings_roles may also change which apps murmur serves and how, and
+// make keys for their backends. Neither of the two includes the other.
 //
 // What people wrote is shown sparingly. Lists hold the text only of what is
 // for everyone. The rest is for admins alone, who have to open it, one by
@@ -30,10 +32,131 @@ service AdminService {
     option (trans.v1.access) = {};
   }
 
-  // ListApps lists the apps of murmur's configuration, all of them.
+  // ListApps lists the apps that murmur serves, those that are turned off
+  // among them.
   rpc ListApps(ListAppsRequest) returns (ListAppsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/admin/apps"};
+    option (trans.v1.access) = {};
+  }
+
+  // GetApp returns the settings of an app. Of its key at ward it tells only how
+  // it ends.
+  rpc GetApp(GetAppRequest) returns (AppSettings) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // CreateApp adds an app of ward to those that murmur serves, once ward says
+  // that it has it. It starts without reactions, reports, a word list and a
+  // webhook, and with the default limits. Needs one of console.settings_roles.
+  rpc CreateApp(CreateAppRequest) returns (AppSettings) {
+    option (google.api.http) = {
+      post: "/v1/admin/apps"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // UpdateApp replaces the settings of an app, which hold for every replica
+  // within about a second. Needs one of console.settings_roles.
+  rpc UpdateApp(UpdateAppRequest) returns (AppSettings) {
+    option (google.api.http) = {
+      put: "/v1/admin/apps/{app_id}"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // SetWardKey sets the app's secret key at ward, with which "murmur user
+  // delete" asks who was deleted, once ward says that it is one of the app's.
+  // An empty one removes it. Needs one of console.settings_roles.
+  rpc SetWardKey(SetWardKeyRequest) returns (AppSettings) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/admin/apps/{app_id}:setWardKey"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // DeleteApp deletes an app that has never been used, with its keys, webhook
+  // and word list. One that has fails with MURMUR_APP_IN_USE, and can be
+  // turned off. Needs one of console.settings_roles.
+  rpc DeleteApp(DeleteAppRequest) returns (DeleteAppResponse) {
+    option (google.api.http) = {delete: "/v1/admin/apps/{app_id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListAppKeys lists the keys of an app's backends, without the keys
+  // themselves.
+  rpc ListAppKeys(ListAppKeysRequest) returns (ListAppKeysResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/keys"};
+    option (trans.v1.access) = {};
+  }
+
+  // CreateAppKey makes a key for the app's backends. The answer has the key,
+  // which is shown this once. Needs one of console.settings_roles.
+  rpc CreateAppKey(CreateAppKeyRequest) returns (CreateAppKeyResponse) {
+    option (google.api.http) = {
+      post: "/v1/admin/apps/{app_id}/keys"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // RevokeAppKey deletes a key, which stops working within about a second.
+  // Needs one of console.settings_roles.
+  rpc RevokeAppKey(RevokeAppKeyRequest) returns (RevokeAppKeyResponse) {
+    option (google.api.http) = {delete: "/v1/admin/apps/{app_id}/keys/{key_id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // GetWebhook returns where the events of an app go. Of its secrets it tells
+  // only which there are, and how they end. The revision is 0 when it is not
+  // set up.
+  rpc GetWebhook(GetWebhookRequest) returns (WebhookSettings) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/webhook"};
+    option (trans.v1.access) = {};
+  }
+
+  // SaveWebhook sets up the webhook of an app or replaces its settings. An
+  // address in an internal network fails with MURMUR_INTERNAL_ADDRESS, unless
+  // webhooks.allow_networks lists it. Needs one of console.settings_roles.
+  rpc SaveWebhook(SaveWebhookRequest) returns (WebhookSettings) {
+    option (google.api.http) = {
+      put: "/v1/admin/apps/{app_id}/webhook"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // DeleteWebhook deletes the webhook of an app. What waits to be sent to it
+  // is dropped. Needs one of console.settings_roles.
+  rpc DeleteWebhook(DeleteWebhookRequest) returns (DeleteWebhookResponse) {
+    option (google.api.http) = {delete: "/v1/admin/apps/{app_id}/webhook"};
+    option (trans.v1.access) = {};
+  }
+
+  // GetWordList returns the words that the app's texts are checked against.
+  // The revision is 0 when none was ever saved.
+  rpc GetWordList(GetWordListRequest) returns (WordList) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/wordList"};
+    option (trans.v1.access) = {};
+  }
+
+  // SaveWordList replaces the words that the app's texts are checked against,
+  // and what happens to a text that has one. It holds for texts posted from
+  // then on. Needs one of console.settings_roles.
+  rpc SaveWordList(SaveWordListRequest) returns (WordList) {
+    option (google.api.http) = {
+      put: "/v1/admin/apps/{app_id}/wordList"
+      body: "*"
+    };
     option (trans.v1.access) = {};
   }
 
@@ -189,6 +312,8 @@ message Operator {
   // Whether they may take down and settle, and open what is not for
   // everyone.
   bool admin = 3;
+  // Whether they may change the settings of apps, and make and revoke keys.
+  bool settings = 4;
 }
 
 message ListAppsRequest {}
@@ -203,11 +328,241 @@ message ListAppsResponse {
 // App is one of the apps that murmur serves.
 message App {
   string app_id = 1;
-  // What the configuration calls it; its ID when that says nothing.
+  // What ward calls it; its ID while ward does not say.
   string name = 2;
   // Whether its users may report, and the kinds of report they choose from.
   bool reports_enabled = 3;
   repeated string report_kinds = 4;
+  // The app's icon at ward, a PNG image 128 pixels wide, or empty.
+  string icon_url = 5;
+  // Whether its backends and users may call. What there is of an app that is
+  // turned off stays.
+  bool enabled = 6;
+  // Why its settings cannot be used as they are stored, empty when they can.
+  // Saving them again repairs them.
+  string problem = 7;
+  // With a problem, whether murmur has none from before to go on with either,
+  // and does not serve the app.
+  bool stopped = 8;
+}
+
+// AppSettings is how murmur serves an app. With a problem, they are those that
+// are in use in place of the stored ones.
+message AppSettings {
+  App app = 1;
+  // Grows with each change, and also when the app is deleted and added again.
+  // Give it to UpdateApp.
+  int64 revision = 2;
+  AppRules rules = 3;
+  // The end of the app's secret key at ward, empty without one.
+  string ward_key_hint = 4;
+  // Why that key cannot be used, empty when it can.
+  string ward_key_problem = 5;
+  google.protobuf.Timestamp create_time = 6;
+  google.protobuf.Timestamp update_time = 7;
+}
+
+// AppRules are what operators decide for an app.
+message AppRules {
+  // Whether ward's machines of the app, such as its agents, may use the feed as
+  // its users do.
+  bool machines = 1;
+  // Whether users write their subscriptions, each their own, rather than the
+  // app's backend.
+  bool user_subscriptions = 2;
+  // What starts the key of every attachment of a user's post, with {author} in
+  // place of their ID, as in "{author}/". Empty allows any key.
+  string attachment_prefix = 3;
+  // The kinds of reaction, in the order posts show them; at most 10.
+  repeated ReactionKind reactions = 4;
+  bool reports_enabled = 5;
+  // What users choose from when they report, in lower snake case, such as spam;
+  // at most 30.
+  repeated string report_kinds = 6;
+  Limits limits = 7;
+}
+
+// ReactionKind is a reaction that users set on a post once each.
+message ReactionKind {
+  // What clients call it, in lower snake case, such as like.
+  string name = 1;
+  // Whether only the user who set it sees it. It has no count and no event.
+  // Making a private one public shows everyone who has set it before.
+  bool private = 2;
+}
+
+// Limits are how often one user may do what, across replicas. One that a request
+// leaves out has its default.
+message Limits {
+  Rate posts = 1;
+  Rate comments = 2;
+  Rate reactions = 3;
+  Rate subscriptions = 4;
+  Rate reports = 5;
+}
+
+// Rate is how many of something a user may do per window.
+message Rate {
+  // Zero is no limit.
+  int32 max = 1;
+  // At most 31 days.
+  int64 window_seconds = 2;
+}
+
+message GetAppRequest {
+  string app_id = 1;
+}
+
+message CreateAppRequest {
+  // The app's ID at ward, the aud of its access tokens.
+  string app_id = 1;
+}
+
+message UpdateAppRequest {
+  string app_id = 1;
+  // The revision that was read. MURMUR_SETTINGS_CHANGED when somebody changed
+  // the app since.
+  int64 revision = 2;
+  // An app that is turned off refuses its backends and users, and its webhook
+  // gets nothing. What murmur keeps of it stays, and goes with its users.
+  bool enabled = 3;
+  // All rules. What is left out is off or, of the limits, as by default.
+  AppRules rules = 4;
+}
+
+message SetWardKeyRequest {
+  string app_id = 1;
+  // One of the app's secret keys at ward. An rk_ key, which only reads, is
+  // enough. Empty removes the one there is.
+  string key = 2;
+}
+
+message DeleteAppRequest {
+  string app_id = 1;
+}
+
+message DeleteAppResponse {}
+
+message ListAppKeysRequest {
+  string app_id = 1;
+}
+
+message ListAppKeysResponse {
+  // The oldest first.
+  repeated AppKey keys = 1;
+}
+
+// AppKey is what murmur knows of a key of an app's backends.
+message AppKey {
+  string key_id = 1;
+  string name = 2;
+  // The end of the key.
+  string hint = 3;
+  google.protobuf.Timestamp create_time = 4;
+  // The ward user ID of who made it, or import.
+  string created_by = 5;
+}
+
+message CreateAppKeyRequest {
+  string app_id = 1;
+  // Such as what uses it.
+  string name = 2;
+}
+
+message CreateAppKeyResponse {
+  AppKey key = 1;
+  // The key itself.
+  string secret = 2;
+}
+
+message RevokeAppKeyRequest {
+  string app_id = 1;
+  string key_id = 2;
+}
+
+message RevokeAppKeyResponse {}
+
+message GetWebhookRequest {
+  string app_id = 1;
+}
+
+// WebhookSettings is where the events of an app go. Its settings are events, the
+// types that it takes with commas between them, such as "post.created,
+// comment.*", or all without it; and its secrets url, secret, a whsec_ secret
+// that signs the requests, and previous_secret, which signs them too while the
+// receiver moves from it.
+message WebhookSettings {
+  bool enabled = 1;
+  // Grows with each change, and also when the webhook is deleted and set up
+  // again. Give it to SaveWebhook.
+  int64 revision = 2;
+  map<string, string> settings = 3;
+  // The secrets that are set, by name, each with what may be shown of it: how
+  // it ends, and of a URL the host.
+  map<string, string> secret_hints = 4;
+  // Why the stored settings are not in use, empty when they are. Those from
+  // before are in use, or, without any, the events wait.
+  string problem = 5;
+  google.protobuf.Timestamp update_time = 6;
+}
+
+message SaveWebhookRequest {
+  string app_id = 1;
+  // The revision that was read. MURMUR_SETTINGS_CHANGED when somebody changed
+  // the webhook since.
+  int64 revision = 2;
+  // One that is turned off gets nothing. Its settings stay.
+  bool enabled = 3;
+  // All settings that are no secret. Those left out are not set.
+  map<string, string> settings = 4;
+  // The secrets that are new.
+  map<string, string> secrets = 5;
+  // The names of the secrets that stay as they are; any other is dropped.
+  repeated string keep_secrets = 6;
+}
+
+message DeleteWebhookRequest {
+  string app_id = 1;
+}
+
+message DeleteWebhookResponse {}
+
+message GetWordListRequest {
+  string app_id = 1;
+}
+
+// WordListMode is what happens to a text that has one of the words.
+enum WordListMode {
+  WORD_LIST_MODE_UNSPECIFIED = 0;
+  // Nothing.
+  WORD_LIST_MODE_OFF = 1;
+  // The words are replaced with asterisks.
+  WORD_LIST_MODE_MASK = 2;
+  // The text is refused with MURMUR_CONTENT_REJECTED.
+  WORD_LIST_MODE_REJECT = 3;
+}
+
+// WordList is the words that an app's texts are checked against.
+message WordList {
+  WordListMode mode = 1;
+  // One word to a line, in the text format of
+  // https://github.com/luminyra/comb; at most 1 MiB.
+  string words = 2;
+  // Grows with each change. Give it to SaveWordList.
+  int64 revision = 3;
+  // Why the stored list is not in use, empty when it is. The one from before is
+  // in use, or, without one, the app's texts are refused.
+  string problem = 4;
+  google.protobuf.Timestamp update_time = 5;
+}
+
+message SaveWordListRequest {
+  string app_id = 1;
+  // The revision that was read. MURMUR_SETTINGS_CHANGED when somebody changed
+  // the list since.
+  int64 revision = 2;
+  WordListMode mode = 3;
+  string words = 4;
 }
 
 // Subject is what a report or a record is about.
@@ -627,19 +982,23 @@ message AuditEvent {
   string id = 1;
   string app_id = 2;
   google.protobuf.Timestamp time = 3;
-  // user for an operator, service for the app's backend.
+  // user for an operator, service for the app's backend, system for "murmur
+  // import".
   string actor_kind = 4;
   // The operator's ward user ID, or the app.
   string actor_id = 5;
   // post.delete, comment.delete, case.settle, post.read, post.read_comments,
-  // comment.read, case.read, case.read_reports or user.read_reports.
+  // comment.read, case.read, case.read_reports, user.read_reports, app.create,
+  // app.update, app.ward_key, app.delete, key.create, key.revoke, webhook.save,
+  // webhook.delete or filter.save.
   string action = 6;
-  // post, comment, case or user.
+  // post, comment, case, user, app, key, webhook or filter.
   string resource_type = 7;
   string resource_id = 8;
   string outcome = 9;
   string reason = 10;
-  // Details, such as the author; never what anyone wrote.
+  // Details, such as the author, or the names of the settings that were
+  // changed; never what anyone wrote, nor a value of a setting.
   map<string, string> attributes = 11;
   string client_ip = 12;
 }

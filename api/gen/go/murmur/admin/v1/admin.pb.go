@@ -25,6 +25,62 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// WordListMode is what happens to a text that has one of the words.
+type WordListMode int32
+
+const (
+	WordListMode_WORD_LIST_MODE_UNSPECIFIED WordListMode = 0
+	// Nothing.
+	WordListMode_WORD_LIST_MODE_OFF WordListMode = 1
+	// The words are replaced with asterisks.
+	WordListMode_WORD_LIST_MODE_MASK WordListMode = 2
+	// The text is refused with MURMUR_CONTENT_REJECTED.
+	WordListMode_WORD_LIST_MODE_REJECT WordListMode = 3
+)
+
+// Enum value maps for WordListMode.
+var (
+	WordListMode_name = map[int32]string{
+		0: "WORD_LIST_MODE_UNSPECIFIED",
+		1: "WORD_LIST_MODE_OFF",
+		2: "WORD_LIST_MODE_MASK",
+		3: "WORD_LIST_MODE_REJECT",
+	}
+	WordListMode_value = map[string]int32{
+		"WORD_LIST_MODE_UNSPECIFIED": 0,
+		"WORD_LIST_MODE_OFF":         1,
+		"WORD_LIST_MODE_MASK":        2,
+		"WORD_LIST_MODE_REJECT":      3,
+	}
+)
+
+func (x WordListMode) Enum() *WordListMode {
+	p := new(WordListMode)
+	*p = x
+	return p
+}
+
+func (x WordListMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WordListMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_murmur_admin_v1_admin_proto_enumTypes[0].Descriptor()
+}
+
+func (WordListMode) Type() protoreflect.EnumType {
+	return &file_murmur_admin_v1_admin_proto_enumTypes[0]
+}
+
+func (x WordListMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WordListMode.Descriptor instead.
+func (WordListMode) EnumDescriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{0}
+}
+
 // Subject is what a report or a record is about.
 type Subject int32
 
@@ -59,11 +115,11 @@ func (x Subject) String() string {
 }
 
 func (Subject) Descriptor() protoreflect.EnumDescriptor {
-	return file_murmur_admin_v1_admin_proto_enumTypes[0].Descriptor()
+	return file_murmur_admin_v1_admin_proto_enumTypes[1].Descriptor()
 }
 
 func (Subject) Type() protoreflect.EnumType {
-	return &file_murmur_admin_v1_admin_proto_enumTypes[0]
+	return &file_murmur_admin_v1_admin_proto_enumTypes[1]
 }
 
 func (x Subject) Number() protoreflect.EnumNumber {
@@ -72,7 +128,7 @@ func (x Subject) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Subject.Descriptor instead.
 func (Subject) EnumDescriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{0}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{1}
 }
 
 // State is whether a post or a comment is there.
@@ -116,11 +172,11 @@ func (x State) String() string {
 }
 
 func (State) Descriptor() protoreflect.EnumDescriptor {
-	return file_murmur_admin_v1_admin_proto_enumTypes[1].Descriptor()
+	return file_murmur_admin_v1_admin_proto_enumTypes[2].Descriptor()
 }
 
 func (State) Type() protoreflect.EnumType {
-	return &file_murmur_admin_v1_admin_proto_enumTypes[1]
+	return &file_murmur_admin_v1_admin_proto_enumTypes[2]
 }
 
 func (x State) Number() protoreflect.EnumNumber {
@@ -129,7 +185,7 @@ func (x State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use State.Descriptor instead.
 func (State) EnumDescriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{1}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{2}
 }
 
 // Withheld says why content is left out: the text, the tags, the place, the
@@ -180,11 +236,11 @@ func (x Withheld) String() string {
 }
 
 func (Withheld) Descriptor() protoreflect.EnumDescriptor {
-	return file_murmur_admin_v1_admin_proto_enumTypes[2].Descriptor()
+	return file_murmur_admin_v1_admin_proto_enumTypes[3].Descriptor()
 }
 
 func (Withheld) Type() protoreflect.EnumType {
-	return &file_murmur_admin_v1_admin_proto_enumTypes[2]
+	return &file_murmur_admin_v1_admin_proto_enumTypes[3]
 }
 
 func (x Withheld) Number() protoreflect.EnumNumber {
@@ -193,7 +249,7 @@ func (x Withheld) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Withheld.Descriptor instead.
 func (Withheld) EnumDescriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{2}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{3}
 }
 
 // Actor is who deleted something.
@@ -242,11 +298,11 @@ func (x Actor) String() string {
 }
 
 func (Actor) Descriptor() protoreflect.EnumDescriptor {
-	return file_murmur_admin_v1_admin_proto_enumTypes[3].Descriptor()
+	return file_murmur_admin_v1_admin_proto_enumTypes[4].Descriptor()
 }
 
 func (Actor) Type() protoreflect.EnumType {
-	return &file_murmur_admin_v1_admin_proto_enumTypes[3]
+	return &file_murmur_admin_v1_admin_proto_enumTypes[4]
 }
 
 func (x Actor) Number() protoreflect.EnumNumber {
@@ -255,7 +311,7 @@ func (x Actor) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Actor.Descriptor instead.
 func (Actor) EnumDescriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{3}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{4}
 }
 
 // Resolution is how a case was settled.
@@ -294,11 +350,11 @@ func (x Resolution) String() string {
 }
 
 func (Resolution) Descriptor() protoreflect.EnumDescriptor {
-	return file_murmur_admin_v1_admin_proto_enumTypes[4].Descriptor()
+	return file_murmur_admin_v1_admin_proto_enumTypes[5].Descriptor()
 }
 
 func (Resolution) Type() protoreflect.EnumType {
-	return &file_murmur_admin_v1_admin_proto_enumTypes[4]
+	return &file_murmur_admin_v1_admin_proto_enumTypes[5]
 }
 
 func (x Resolution) Number() protoreflect.EnumNumber {
@@ -307,7 +363,7 @@ func (x Resolution) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Resolution.Descriptor instead.
 func (Resolution) EnumDescriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{4}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
 type GetOperatorRequest struct {
@@ -355,7 +411,9 @@ type Operator struct {
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Whether they may take down and settle, and open what is not for
 	// everyone.
-	Admin         bool `protobuf:"varint,3,opt,name=admin,proto3" json:"admin,omitempty"`
+	Admin bool `protobuf:"varint,3,opt,name=admin,proto3" json:"admin,omitempty"`
+	// Whether they may change the settings of apps, and make and revoke keys.
+	Settings      bool `protobuf:"varint,4,opt,name=settings,proto3" json:"settings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -407,6 +465,13 @@ func (x *Operator) GetName() string {
 func (x *Operator) GetAdmin() bool {
 	if x != nil {
 		return x.Admin
+	}
+	return false
+}
+
+func (x *Operator) GetSettings() bool {
+	if x != nil {
+		return x.Settings
 	}
 	return false
 }
@@ -505,13 +570,24 @@ func (x *ListAppsResponse) GetReportedOnly() bool {
 type App struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	AppId string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
-	// What the configuration calls it; its ID when that says nothing.
+	// What ward calls it; its ID while ward does not say.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Whether its users may report, and the kinds of report they choose from.
 	ReportsEnabled bool     `protobuf:"varint,3,opt,name=reports_enabled,json=reportsEnabled,proto3" json:"reports_enabled,omitempty"`
 	ReportKinds    []string `protobuf:"bytes,4,rep,name=report_kinds,json=reportKinds,proto3" json:"report_kinds,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The app's icon at ward, a PNG image 128 pixels wide, or empty.
+	IconUrl string `protobuf:"bytes,5,opt,name=icon_url,json=iconUrl,proto3" json:"icon_url,omitempty"`
+	// Whether its backends and users may call. What there is of an app that is
+	// turned off stays.
+	Enabled bool `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// Why its settings cannot be used as they are stored, empty when they can.
+	// Saving them again repairs them.
+	Problem string `protobuf:"bytes,7,opt,name=problem,proto3" json:"problem,omitempty"`
+	// With a problem, whether murmur has none from before to go on with either,
+	// and does not serve the app.
+	Stopped       bool `protobuf:"varint,8,opt,name=stopped,proto3" json:"stopped,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *App) Reset() {
@@ -572,6 +648,1586 @@ func (x *App) GetReportKinds() []string {
 	return nil
 }
 
+func (x *App) GetIconUrl() string {
+	if x != nil {
+		return x.IconUrl
+	}
+	return ""
+}
+
+func (x *App) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *App) GetProblem() string {
+	if x != nil {
+		return x.Problem
+	}
+	return ""
+}
+
+func (x *App) GetStopped() bool {
+	if x != nil {
+		return x.Stopped
+	}
+	return false
+}
+
+// AppSettings is how murmur serves an app. With a problem, they are those that
+// are in use in place of the stored ones.
+type AppSettings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	App   *App                   `protobuf:"bytes,1,opt,name=app,proto3" json:"app,omitempty"`
+	// Grows with each change, and also when the app is deleted and added again.
+	// Give it to UpdateApp.
+	Revision int64     `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	Rules    *AppRules `protobuf:"bytes,3,opt,name=rules,proto3" json:"rules,omitempty"`
+	// The end of the app's secret key at ward, empty without one.
+	WardKeyHint string `protobuf:"bytes,4,opt,name=ward_key_hint,json=wardKeyHint,proto3" json:"ward_key_hint,omitempty"`
+	// Why that key cannot be used, empty when it can.
+	WardKeyProblem string                 `protobuf:"bytes,5,opt,name=ward_key_problem,json=wardKeyProblem,proto3" json:"ward_key_problem,omitempty"`
+	CreateTime     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	UpdateTime     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AppSettings) Reset() {
+	*x = AppSettings{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppSettings) ProtoMessage() {}
+
+func (x *AppSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppSettings.ProtoReflect.Descriptor instead.
+func (*AppSettings) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *AppSettings) GetApp() *App {
+	if x != nil {
+		return x.App
+	}
+	return nil
+}
+
+func (x *AppSettings) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *AppSettings) GetRules() *AppRules {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+func (x *AppSettings) GetWardKeyHint() string {
+	if x != nil {
+		return x.WardKeyHint
+	}
+	return ""
+}
+
+func (x *AppSettings) GetWardKeyProblem() string {
+	if x != nil {
+		return x.WardKeyProblem
+	}
+	return ""
+}
+
+func (x *AppSettings) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+func (x *AppSettings) GetUpdateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdateTime
+	}
+	return nil
+}
+
+// AppRules are what operators decide for an app.
+type AppRules struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Whether ward's machines of the app, such as its agents, may use the feed as
+	// its users do.
+	Machines bool `protobuf:"varint,1,opt,name=machines,proto3" json:"machines,omitempty"`
+	// Whether users write their subscriptions, each their own, rather than the
+	// app's backend.
+	UserSubscriptions bool `protobuf:"varint,2,opt,name=user_subscriptions,json=userSubscriptions,proto3" json:"user_subscriptions,omitempty"`
+	// What starts the key of every attachment of a user's post, with {author} in
+	// place of their ID, as in "{author}/". Empty allows any key.
+	AttachmentPrefix string `protobuf:"bytes,3,opt,name=attachment_prefix,json=attachmentPrefix,proto3" json:"attachment_prefix,omitempty"`
+	// The kinds of reaction, in the order posts show them; at most 10.
+	Reactions      []*ReactionKind `protobuf:"bytes,4,rep,name=reactions,proto3" json:"reactions,omitempty"`
+	ReportsEnabled bool            `protobuf:"varint,5,opt,name=reports_enabled,json=reportsEnabled,proto3" json:"reports_enabled,omitempty"`
+	// What users choose from when they report, in lower snake case, such as spam;
+	// at most 30.
+	ReportKinds   []string `protobuf:"bytes,6,rep,name=report_kinds,json=reportKinds,proto3" json:"report_kinds,omitempty"`
+	Limits        *Limits  `protobuf:"bytes,7,opt,name=limits,proto3" json:"limits,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppRules) Reset() {
+	*x = AppRules{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppRules) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppRules) ProtoMessage() {}
+
+func (x *AppRules) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppRules.ProtoReflect.Descriptor instead.
+func (*AppRules) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *AppRules) GetMachines() bool {
+	if x != nil {
+		return x.Machines
+	}
+	return false
+}
+
+func (x *AppRules) GetUserSubscriptions() bool {
+	if x != nil {
+		return x.UserSubscriptions
+	}
+	return false
+}
+
+func (x *AppRules) GetAttachmentPrefix() string {
+	if x != nil {
+		return x.AttachmentPrefix
+	}
+	return ""
+}
+
+func (x *AppRules) GetReactions() []*ReactionKind {
+	if x != nil {
+		return x.Reactions
+	}
+	return nil
+}
+
+func (x *AppRules) GetReportsEnabled() bool {
+	if x != nil {
+		return x.ReportsEnabled
+	}
+	return false
+}
+
+func (x *AppRules) GetReportKinds() []string {
+	if x != nil {
+		return x.ReportKinds
+	}
+	return nil
+}
+
+func (x *AppRules) GetLimits() *Limits {
+	if x != nil {
+		return x.Limits
+	}
+	return nil
+}
+
+// ReactionKind is a reaction that users set on a post once each.
+type ReactionKind struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What clients call it, in lower snake case, such as like.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Whether only the user who set it sees it. It has no count and no event.
+	// Making a private one public shows everyone who has set it before.
+	Private       bool `protobuf:"varint,2,opt,name=private,proto3" json:"private,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReactionKind) Reset() {
+	*x = ReactionKind{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReactionKind) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReactionKind) ProtoMessage() {}
+
+func (x *ReactionKind) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReactionKind.ProtoReflect.Descriptor instead.
+func (*ReactionKind) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ReactionKind) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ReactionKind) GetPrivate() bool {
+	if x != nil {
+		return x.Private
+	}
+	return false
+}
+
+// Limits are how often one user may do what, across replicas. One that a request
+// leaves out has its default.
+type Limits struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Posts         *Rate                  `protobuf:"bytes,1,opt,name=posts,proto3" json:"posts,omitempty"`
+	Comments      *Rate                  `protobuf:"bytes,2,opt,name=comments,proto3" json:"comments,omitempty"`
+	Reactions     *Rate                  `protobuf:"bytes,3,opt,name=reactions,proto3" json:"reactions,omitempty"`
+	Subscriptions *Rate                  `protobuf:"bytes,4,opt,name=subscriptions,proto3" json:"subscriptions,omitempty"`
+	Reports       *Rate                  `protobuf:"bytes,5,opt,name=reports,proto3" json:"reports,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Limits) Reset() {
+	*x = Limits{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Limits) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Limits) ProtoMessage() {}
+
+func (x *Limits) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Limits.ProtoReflect.Descriptor instead.
+func (*Limits) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *Limits) GetPosts() *Rate {
+	if x != nil {
+		return x.Posts
+	}
+	return nil
+}
+
+func (x *Limits) GetComments() *Rate {
+	if x != nil {
+		return x.Comments
+	}
+	return nil
+}
+
+func (x *Limits) GetReactions() *Rate {
+	if x != nil {
+		return x.Reactions
+	}
+	return nil
+}
+
+func (x *Limits) GetSubscriptions() *Rate {
+	if x != nil {
+		return x.Subscriptions
+	}
+	return nil
+}
+
+func (x *Limits) GetReports() *Rate {
+	if x != nil {
+		return x.Reports
+	}
+	return nil
+}
+
+// Rate is how many of something a user may do per window.
+type Rate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Zero is no limit.
+	Max int32 `protobuf:"varint,1,opt,name=max,proto3" json:"max,omitempty"`
+	// At most 31 days.
+	WindowSeconds int64 `protobuf:"varint,2,opt,name=window_seconds,json=windowSeconds,proto3" json:"window_seconds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Rate) Reset() {
+	*x = Rate{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Rate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Rate) ProtoMessage() {}
+
+func (x *Rate) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Rate.ProtoReflect.Descriptor instead.
+func (*Rate) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *Rate) GetMax() int32 {
+	if x != nil {
+		return x.Max
+	}
+	return 0
+}
+
+func (x *Rate) GetWindowSeconds() int64 {
+	if x != nil {
+		return x.WindowSeconds
+	}
+	return 0
+}
+
+type GetAppRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAppRequest) Reset() {
+	*x = GetAppRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAppRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAppRequest) ProtoMessage() {}
+
+func (x *GetAppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAppRequest.ProtoReflect.Descriptor instead.
+func (*GetAppRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetAppRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+type CreateAppRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The app's ID at ward, the aud of its access tokens.
+	AppId         string `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateAppRequest) Reset() {
+	*x = CreateAppRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateAppRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateAppRequest) ProtoMessage() {}
+
+func (x *CreateAppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateAppRequest.ProtoReflect.Descriptor instead.
+func (*CreateAppRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *CreateAppRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+type UpdateAppRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	AppId string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// The revision that was read. MURMUR_SETTINGS_CHANGED when somebody changed
+	// the app since.
+	Revision int64 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	// An app that is turned off refuses its backends and users, and its webhook
+	// gets nothing. What murmur keeps of it stays, and goes with its users.
+	Enabled bool `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// All rules. What is left out is off or, of the limits, as by default.
+	Rules         *AppRules `protobuf:"bytes,4,opt,name=rules,proto3" json:"rules,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAppRequest) Reset() {
+	*x = UpdateAppRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAppRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAppRequest) ProtoMessage() {}
+
+func (x *UpdateAppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAppRequest.ProtoReflect.Descriptor instead.
+func (*UpdateAppRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *UpdateAppRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *UpdateAppRequest) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *UpdateAppRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *UpdateAppRequest) GetRules() *AppRules {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+type SetWardKeyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	AppId string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// One of the app's secret keys at ward. An rk_ key, which only reads, is
+	// enough. Empty removes the one there is.
+	Key           string `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetWardKeyRequest) Reset() {
+	*x = SetWardKeyRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetWardKeyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetWardKeyRequest) ProtoMessage() {}
+
+func (x *SetWardKeyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetWardKeyRequest.ProtoReflect.Descriptor instead.
+func (*SetWardKeyRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *SetWardKeyRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *SetWardKeyRequest) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+type DeleteAppRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAppRequest) Reset() {
+	*x = DeleteAppRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAppRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAppRequest) ProtoMessage() {}
+
+func (x *DeleteAppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAppRequest.ProtoReflect.Descriptor instead.
+func (*DeleteAppRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *DeleteAppRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+type DeleteAppResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAppResponse) Reset() {
+	*x = DeleteAppResponse{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAppResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAppResponse) ProtoMessage() {}
+
+func (x *DeleteAppResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAppResponse.ProtoReflect.Descriptor instead.
+func (*DeleteAppResponse) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{15}
+}
+
+type ListAppKeysRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAppKeysRequest) Reset() {
+	*x = ListAppKeysRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAppKeysRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAppKeysRequest) ProtoMessage() {}
+
+func (x *ListAppKeysRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAppKeysRequest.ProtoReflect.Descriptor instead.
+func (*ListAppKeysRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListAppKeysRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+type ListAppKeysResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The oldest first.
+	Keys          []*AppKey `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAppKeysResponse) Reset() {
+	*x = ListAppKeysResponse{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAppKeysResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAppKeysResponse) ProtoMessage() {}
+
+func (x *ListAppKeysResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAppKeysResponse.ProtoReflect.Descriptor instead.
+func (*ListAppKeysResponse) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListAppKeysResponse) GetKeys() []*AppKey {
+	if x != nil {
+		return x.Keys
+	}
+	return nil
+}
+
+// AppKey is what murmur knows of a key of an app's backends.
+type AppKey struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	KeyId string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The end of the key.
+	Hint       string                 `protobuf:"bytes,3,opt,name=hint,proto3" json:"hint,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// The ward user ID of who made it, or import.
+	CreatedBy     string `protobuf:"bytes,5,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppKey) Reset() {
+	*x = AppKey{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppKey) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppKey) ProtoMessage() {}
+
+func (x *AppKey) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppKey.ProtoReflect.Descriptor instead.
+func (*AppKey) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *AppKey) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
+func (x *AppKey) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AppKey) GetHint() string {
+	if x != nil {
+		return x.Hint
+	}
+	return ""
+}
+
+func (x *AppKey) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+func (x *AppKey) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+type CreateAppKeyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	AppId string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// Such as what uses it.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateAppKeyRequest) Reset() {
+	*x = CreateAppKeyRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateAppKeyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateAppKeyRequest) ProtoMessage() {}
+
+func (x *CreateAppKeyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateAppKeyRequest.ProtoReflect.Descriptor instead.
+func (*CreateAppKeyRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *CreateAppKeyRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *CreateAppKeyRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type CreateAppKeyResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Key   *AppKey                `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// The key itself.
+	Secret        string `protobuf:"bytes,2,opt,name=secret,proto3" json:"secret,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateAppKeyResponse) Reset() {
+	*x = CreateAppKeyResponse{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateAppKeyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateAppKeyResponse) ProtoMessage() {}
+
+func (x *CreateAppKeyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateAppKeyResponse.ProtoReflect.Descriptor instead.
+func (*CreateAppKeyResponse) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *CreateAppKeyResponse) GetKey() *AppKey {
+	if x != nil {
+		return x.Key
+	}
+	return nil
+}
+
+func (x *CreateAppKeyResponse) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+type RevokeAppKeyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	KeyId         string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeAppKeyRequest) Reset() {
+	*x = RevokeAppKeyRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeAppKeyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeAppKeyRequest) ProtoMessage() {}
+
+func (x *RevokeAppKeyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeAppKeyRequest.ProtoReflect.Descriptor instead.
+func (*RevokeAppKeyRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *RevokeAppKeyRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *RevokeAppKeyRequest) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
+type RevokeAppKeyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeAppKeyResponse) Reset() {
+	*x = RevokeAppKeyResponse{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeAppKeyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeAppKeyResponse) ProtoMessage() {}
+
+func (x *RevokeAppKeyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeAppKeyResponse.ProtoReflect.Descriptor instead.
+func (*RevokeAppKeyResponse) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{22}
+}
+
+type GetWebhookRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWebhookRequest) Reset() {
+	*x = GetWebhookRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWebhookRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWebhookRequest) ProtoMessage() {}
+
+func (x *GetWebhookRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWebhookRequest.ProtoReflect.Descriptor instead.
+func (*GetWebhookRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetWebhookRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+// WebhookSettings is where the events of an app go. Its settings are events, the
+// types that it takes with commas between them, such as "post.created,
+// comment.*", or all without it; and its secrets url, secret, a whsec_ secret
+// that signs the requests, and previous_secret, which signs them too while the
+// receiver moves from it.
+type WebhookSettings struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Enabled bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// Grows with each change, and also when the webhook is deleted and set up
+	// again. Give it to SaveWebhook.
+	Revision int64             `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	Settings map[string]string `protobuf:"bytes,3,rep,name=settings,proto3" json:"settings,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The secrets that are set, by name, each with what may be shown of it: how
+	// it ends, and of a URL the host.
+	SecretHints map[string]string `protobuf:"bytes,4,rep,name=secret_hints,json=secretHints,proto3" json:"secret_hints,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Why the stored settings are not in use, empty when they are. Those from
+	// before are in use, or, without any, the events wait.
+	Problem       string                 `protobuf:"bytes,5,opt,name=problem,proto3" json:"problem,omitempty"`
+	UpdateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WebhookSettings) Reset() {
+	*x = WebhookSettings{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WebhookSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WebhookSettings) ProtoMessage() {}
+
+func (x *WebhookSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WebhookSettings.ProtoReflect.Descriptor instead.
+func (*WebhookSettings) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *WebhookSettings) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *WebhookSettings) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *WebhookSettings) GetSettings() map[string]string {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *WebhookSettings) GetSecretHints() map[string]string {
+	if x != nil {
+		return x.SecretHints
+	}
+	return nil
+}
+
+func (x *WebhookSettings) GetProblem() string {
+	if x != nil {
+		return x.Problem
+	}
+	return ""
+}
+
+func (x *WebhookSettings) GetUpdateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdateTime
+	}
+	return nil
+}
+
+type SaveWebhookRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	AppId string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// The revision that was read. MURMUR_SETTINGS_CHANGED when somebody changed
+	// the webhook since.
+	Revision int64 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	// One that is turned off gets nothing. Its settings stay.
+	Enabled bool `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// All settings that are no secret. Those left out are not set.
+	Settings map[string]string `protobuf:"bytes,4,rep,name=settings,proto3" json:"settings,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The secrets that are new.
+	Secrets map[string]string `protobuf:"bytes,5,rep,name=secrets,proto3" json:"secrets,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The names of the secrets that stay as they are; any other is dropped.
+	KeepSecrets   []string `protobuf:"bytes,6,rep,name=keep_secrets,json=keepSecrets,proto3" json:"keep_secrets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveWebhookRequest) Reset() {
+	*x = SaveWebhookRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveWebhookRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveWebhookRequest) ProtoMessage() {}
+
+func (x *SaveWebhookRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveWebhookRequest.ProtoReflect.Descriptor instead.
+func (*SaveWebhookRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *SaveWebhookRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *SaveWebhookRequest) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *SaveWebhookRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *SaveWebhookRequest) GetSettings() map[string]string {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *SaveWebhookRequest) GetSecrets() map[string]string {
+	if x != nil {
+		return x.Secrets
+	}
+	return nil
+}
+
+func (x *SaveWebhookRequest) GetKeepSecrets() []string {
+	if x != nil {
+		return x.KeepSecrets
+	}
+	return nil
+}
+
+type DeleteWebhookRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteWebhookRequest) Reset() {
+	*x = DeleteWebhookRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteWebhookRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteWebhookRequest) ProtoMessage() {}
+
+func (x *DeleteWebhookRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteWebhookRequest.ProtoReflect.Descriptor instead.
+func (*DeleteWebhookRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *DeleteWebhookRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+type DeleteWebhookResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteWebhookResponse) Reset() {
+	*x = DeleteWebhookResponse{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteWebhookResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteWebhookResponse) ProtoMessage() {}
+
+func (x *DeleteWebhookResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteWebhookResponse.ProtoReflect.Descriptor instead.
+func (*DeleteWebhookResponse) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{27}
+}
+
+type GetWordListRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWordListRequest) Reset() {
+	*x = GetWordListRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWordListRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWordListRequest) ProtoMessage() {}
+
+func (x *GetWordListRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWordListRequest.ProtoReflect.Descriptor instead.
+func (*GetWordListRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *GetWordListRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+// WordList is the words that an app's texts are checked against.
+type WordList struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Mode  WordListMode           `protobuf:"varint,1,opt,name=mode,proto3,enum=murmur.admin.v1.WordListMode" json:"mode,omitempty"`
+	// One word to a line, in the text format of
+	// https://github.com/luminyra/comb; at most 1 MiB.
+	Words string `protobuf:"bytes,2,opt,name=words,proto3" json:"words,omitempty"`
+	// Grows with each change. Give it to SaveWordList.
+	Revision int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Why the stored list is not in use, empty when it is. The one from before is
+	// in use, or, without one, the app's texts are refused.
+	Problem       string                 `protobuf:"bytes,4,opt,name=problem,proto3" json:"problem,omitempty"`
+	UpdateTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WordList) Reset() {
+	*x = WordList{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WordList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WordList) ProtoMessage() {}
+
+func (x *WordList) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WordList.ProtoReflect.Descriptor instead.
+func (*WordList) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *WordList) GetMode() WordListMode {
+	if x != nil {
+		return x.Mode
+	}
+	return WordListMode_WORD_LIST_MODE_UNSPECIFIED
+}
+
+func (x *WordList) GetWords() string {
+	if x != nil {
+		return x.Words
+	}
+	return ""
+}
+
+func (x *WordList) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *WordList) GetProblem() string {
+	if x != nil {
+		return x.Problem
+	}
+	return ""
+}
+
+func (x *WordList) GetUpdateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdateTime
+	}
+	return nil
+}
+
+type SaveWordListRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	AppId string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// The revision that was read. MURMUR_SETTINGS_CHANGED when somebody changed
+	// the list since.
+	Revision      int64        `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	Mode          WordListMode `protobuf:"varint,3,opt,name=mode,proto3,enum=murmur.admin.v1.WordListMode" json:"mode,omitempty"`
+	Words         string       `protobuf:"bytes,4,opt,name=words,proto3" json:"words,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveWordListRequest) Reset() {
+	*x = SaveWordListRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveWordListRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveWordListRequest) ProtoMessage() {}
+
+func (x *SaveWordListRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveWordListRequest.ProtoReflect.Descriptor instead.
+func (*SaveWordListRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *SaveWordListRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *SaveWordListRequest) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *SaveWordListRequest) GetMode() WordListMode {
+	if x != nil {
+		return x.Mode
+	}
+	return WordListMode_WORD_LIST_MODE_UNSPECIFIED
+}
+
+func (x *SaveWordListRequest) GetWords() string {
+	if x != nil {
+		return x.Words
+	}
+	return ""
+}
+
 // Deletion is how something was deleted.
 type Deletion struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -585,7 +2241,7 @@ type Deletion struct {
 
 func (x *Deletion) Reset() {
 	*x = Deletion{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[5]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -597,7 +2253,7 @@ func (x *Deletion) String() string {
 func (*Deletion) ProtoMessage() {}
 
 func (x *Deletion) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[5]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -610,7 +2266,7 @@ func (x *Deletion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Deletion.ProtoReflect.Descriptor instead.
 func (*Deletion) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{5}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *Deletion) GetTime() *timestamppb.Timestamp {
@@ -643,7 +2299,7 @@ type GetOverviewRequest struct {
 
 func (x *GetOverviewRequest) Reset() {
 	*x = GetOverviewRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[6]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -655,7 +2311,7 @@ func (x *GetOverviewRequest) String() string {
 func (*GetOverviewRequest) ProtoMessage() {}
 
 func (x *GetOverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[6]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -668,7 +2324,7 @@ func (x *GetOverviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOverviewRequest.ProtoReflect.Descriptor instead.
 func (*GetOverviewRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{6}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GetOverviewRequest) GetAppId() string {
@@ -693,7 +2349,7 @@ type Overview struct {
 
 func (x *Overview) Reset() {
 	*x = Overview{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[7]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -705,7 +2361,7 @@ func (x *Overview) String() string {
 func (*Overview) ProtoMessage() {}
 
 func (x *Overview) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[7]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -718,7 +2374,7 @@ func (x *Overview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Overview.ProtoReflect.Descriptor instead.
 func (*Overview) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{7}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *Overview) GetDays() []*DayCount {
@@ -762,7 +2418,7 @@ type DayCount struct {
 
 func (x *DayCount) Reset() {
 	*x = DayCount{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[8]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -774,7 +2430,7 @@ func (x *DayCount) String() string {
 func (*DayCount) ProtoMessage() {}
 
 func (x *DayCount) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[8]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -787,7 +2443,7 @@ func (x *DayCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DayCount.ProtoReflect.Descriptor instead.
 func (*DayCount) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *DayCount) GetDate() string {
@@ -831,7 +2487,7 @@ type Takedown struct {
 
 func (x *Takedown) Reset() {
 	*x = Takedown{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[9]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -843,7 +2499,7 @@ func (x *Takedown) String() string {
 func (*Takedown) ProtoMessage() {}
 
 func (x *Takedown) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[9]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -856,7 +2512,7 @@ func (x *Takedown) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Takedown.ProtoReflect.Descriptor instead.
 func (*Takedown) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{9}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *Takedown) GetSubject() Subject {
@@ -935,7 +2591,7 @@ type ListPostsRequest struct {
 
 func (x *ListPostsRequest) Reset() {
 	*x = ListPostsRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[10]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -947,7 +2603,7 @@ func (x *ListPostsRequest) String() string {
 func (*ListPostsRequest) ProtoMessage() {}
 
 func (x *ListPostsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[10]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -960,7 +2616,7 @@ func (x *ListPostsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPostsRequest.ProtoReflect.Descriptor instead.
 func (*ListPostsRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{10}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListPostsRequest) GetAppId() string {
@@ -1032,7 +2688,7 @@ type ListPostsResponse struct {
 
 func (x *ListPostsResponse) Reset() {
 	*x = ListPostsResponse{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[11]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1044,7 +2700,7 @@ func (x *ListPostsResponse) String() string {
 func (*ListPostsResponse) ProtoMessage() {}
 
 func (x *ListPostsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[11]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1057,7 +2713,7 @@ func (x *ListPostsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPostsResponse.ProtoReflect.Descriptor instead.
 func (*ListPostsResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{11}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListPostsResponse) GetPosts() []*Post {
@@ -1084,7 +2740,7 @@ type GetPostRequest struct {
 
 func (x *GetPostRequest) Reset() {
 	*x = GetPostRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[12]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1096,7 +2752,7 @@ func (x *GetPostRequest) String() string {
 func (*GetPostRequest) ProtoMessage() {}
 
 func (x *GetPostRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[12]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1109,7 +2765,7 @@ func (x *GetPostRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPostRequest.ProtoReflect.Descriptor instead.
 func (*GetPostRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{12}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetPostRequest) GetAppId() string {
@@ -1156,7 +2812,7 @@ type Post struct {
 
 func (x *Post) Reset() {
 	*x = Post{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[13]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1168,7 +2824,7 @@ func (x *Post) String() string {
 func (*Post) ProtoMessage() {}
 
 func (x *Post) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[13]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1181,7 +2837,7 @@ func (x *Post) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Post.ProtoReflect.Descriptor instead.
 func (*Post) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{13}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Post) GetId() string {
@@ -1288,7 +2944,7 @@ type ListPostCommentsRequest struct {
 
 func (x *ListPostCommentsRequest) Reset() {
 	*x = ListPostCommentsRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[14]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1300,7 +2956,7 @@ func (x *ListPostCommentsRequest) String() string {
 func (*ListPostCommentsRequest) ProtoMessage() {}
 
 func (x *ListPostCommentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[14]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1313,7 +2969,7 @@ func (x *ListPostCommentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPostCommentsRequest.ProtoReflect.Descriptor instead.
 func (*ListPostCommentsRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{14}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ListPostCommentsRequest) GetAppId() string {
@@ -1355,7 +3011,7 @@ type ListPostCommentsResponse struct {
 
 func (x *ListPostCommentsResponse) Reset() {
 	*x = ListPostCommentsResponse{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[15]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1367,7 +3023,7 @@ func (x *ListPostCommentsResponse) String() string {
 func (*ListPostCommentsResponse) ProtoMessage() {}
 
 func (x *ListPostCommentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[15]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1380,7 +3036,7 @@ func (x *ListPostCommentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPostCommentsResponse.ProtoReflect.Descriptor instead.
 func (*ListPostCommentsResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{15}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListPostCommentsResponse) GetComments() []*Comment {
@@ -1409,7 +3065,7 @@ type TakeDownPostRequest struct {
 
 func (x *TakeDownPostRequest) Reset() {
 	*x = TakeDownPostRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[16]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1421,7 +3077,7 @@ func (x *TakeDownPostRequest) String() string {
 func (*TakeDownPostRequest) ProtoMessage() {}
 
 func (x *TakeDownPostRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[16]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1434,7 +3090,7 @@ func (x *TakeDownPostRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakeDownPostRequest.ProtoReflect.Descriptor instead.
 func (*TakeDownPostRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{16}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *TakeDownPostRequest) GetAppId() string {
@@ -1477,7 +3133,7 @@ type ListCommentsRequest struct {
 
 func (x *ListCommentsRequest) Reset() {
 	*x = ListCommentsRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[17]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1489,7 +3145,7 @@ func (x *ListCommentsRequest) String() string {
 func (*ListCommentsRequest) ProtoMessage() {}
 
 func (x *ListCommentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[17]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1502,7 +3158,7 @@ func (x *ListCommentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCommentsRequest.ProtoReflect.Descriptor instead.
 func (*ListCommentsRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{17}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListCommentsRequest) GetAppId() string {
@@ -1572,7 +3228,7 @@ type ListCommentsResponse struct {
 
 func (x *ListCommentsResponse) Reset() {
 	*x = ListCommentsResponse{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[18]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1584,7 +3240,7 @@ func (x *ListCommentsResponse) String() string {
 func (*ListCommentsResponse) ProtoMessage() {}
 
 func (x *ListCommentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[18]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1597,7 +3253,7 @@ func (x *ListCommentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCommentsResponse.ProtoReflect.Descriptor instead.
 func (*ListCommentsResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{18}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ListCommentsResponse) GetComments() []*Comment {
@@ -1624,7 +3280,7 @@ type GetCommentRequest struct {
 
 func (x *GetCommentRequest) Reset() {
 	*x = GetCommentRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[19]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1636,7 +3292,7 @@ func (x *GetCommentRequest) String() string {
 func (*GetCommentRequest) ProtoMessage() {}
 
 func (x *GetCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[19]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1649,7 +3305,7 @@ func (x *GetCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCommentRequest.ProtoReflect.Descriptor instead.
 func (*GetCommentRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{19}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetCommentRequest) GetAppId() string {
@@ -1697,7 +3353,7 @@ type Comment struct {
 
 func (x *Comment) Reset() {
 	*x = Comment{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[20]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1709,7 +3365,7 @@ func (x *Comment) String() string {
 func (*Comment) ProtoMessage() {}
 
 func (x *Comment) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[20]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1722,7 +3378,7 @@ func (x *Comment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Comment.ProtoReflect.Descriptor instead.
 func (*Comment) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{20}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *Comment) GetId() string {
@@ -1863,7 +3519,7 @@ type TakeDownCommentRequest struct {
 
 func (x *TakeDownCommentRequest) Reset() {
 	*x = TakeDownCommentRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[21]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1875,7 +3531,7 @@ func (x *TakeDownCommentRequest) String() string {
 func (*TakeDownCommentRequest) ProtoMessage() {}
 
 func (x *TakeDownCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[21]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1888,7 +3544,7 @@ func (x *TakeDownCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakeDownCommentRequest.ProtoReflect.Descriptor instead.
 func (*TakeDownCommentRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{21}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *TakeDownCommentRequest) GetAppId() string {
@@ -1928,7 +3584,7 @@ type ListCasesRequest struct {
 
 func (x *ListCasesRequest) Reset() {
 	*x = ListCasesRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[22]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1940,7 +3596,7 @@ func (x *ListCasesRequest) String() string {
 func (*ListCasesRequest) ProtoMessage() {}
 
 func (x *ListCasesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[22]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1953,7 +3609,7 @@ func (x *ListCasesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCasesRequest.ProtoReflect.Descriptor instead.
 func (*ListCasesRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{22}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ListCasesRequest) GetAppId() string {
@@ -2002,7 +3658,7 @@ type ListCasesResponse struct {
 
 func (x *ListCasesResponse) Reset() {
 	*x = ListCasesResponse{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[23]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2014,7 +3670,7 @@ func (x *ListCasesResponse) String() string {
 func (*ListCasesResponse) ProtoMessage() {}
 
 func (x *ListCasesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[23]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2027,7 +3683,7 @@ func (x *ListCasesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCasesResponse.ProtoReflect.Descriptor instead.
 func (*ListCasesResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{23}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ListCasesResponse) GetCases() []*Case {
@@ -2054,7 +3710,7 @@ type GetCaseRequest struct {
 
 func (x *GetCaseRequest) Reset() {
 	*x = GetCaseRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[24]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2066,7 +3722,7 @@ func (x *GetCaseRequest) String() string {
 func (*GetCaseRequest) ProtoMessage() {}
 
 func (x *GetCaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[24]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2079,7 +3735,7 @@ func (x *GetCaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCaseRequest.ProtoReflect.Descriptor instead.
 func (*GetCaseRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{24}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *GetCaseRequest) GetAppId() string {
@@ -2130,7 +3786,7 @@ type Case struct {
 
 func (x *Case) Reset() {
 	*x = Case{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[25]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2142,7 +3798,7 @@ func (x *Case) String() string {
 func (*Case) ProtoMessage() {}
 
 func (x *Case) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[25]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2155,7 +3811,7 @@ func (x *Case) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Case.ProtoReflect.Descriptor instead.
 func (*Case) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{25}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *Case) GetId() string {
@@ -2274,7 +3930,7 @@ type KindCount struct {
 
 func (x *KindCount) Reset() {
 	*x = KindCount{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[26]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2286,7 +3942,7 @@ func (x *KindCount) String() string {
 func (*KindCount) ProtoMessage() {}
 
 func (x *KindCount) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[26]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2299,7 +3955,7 @@ func (x *KindCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KindCount.ProtoReflect.Descriptor instead.
 func (*KindCount) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{26}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *KindCount) GetKind() string {
@@ -2331,7 +3987,7 @@ type Settlement struct {
 
 func (x *Settlement) Reset() {
 	*x = Settlement{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[27]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2343,7 +3999,7 @@ func (x *Settlement) String() string {
 func (*Settlement) ProtoMessage() {}
 
 func (x *Settlement) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[27]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2356,7 +4012,7 @@ func (x *Settlement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Settlement.ProtoReflect.Descriptor instead.
 func (*Settlement) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{27}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *Settlement) GetResolution() Resolution {
@@ -2407,7 +4063,7 @@ type ListCaseReportsRequest struct {
 
 func (x *ListCaseReportsRequest) Reset() {
 	*x = ListCaseReportsRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[28]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2419,7 +4075,7 @@ func (x *ListCaseReportsRequest) String() string {
 func (*ListCaseReportsRequest) ProtoMessage() {}
 
 func (x *ListCaseReportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[28]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2432,7 +4088,7 @@ func (x *ListCaseReportsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCaseReportsRequest.ProtoReflect.Descriptor instead.
 func (*ListCaseReportsRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{28}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ListCaseReportsRequest) GetAppId() string {
@@ -2473,7 +4129,7 @@ type ListCaseReportsResponse struct {
 
 func (x *ListCaseReportsResponse) Reset() {
 	*x = ListCaseReportsResponse{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[29]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2485,7 +4141,7 @@ func (x *ListCaseReportsResponse) String() string {
 func (*ListCaseReportsResponse) ProtoMessage() {}
 
 func (x *ListCaseReportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[29]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2498,7 +4154,7 @@ func (x *ListCaseReportsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCaseReportsResponse.ProtoReflect.Descriptor instead.
 func (*ListCaseReportsResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{29}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ListCaseReportsResponse) GetReports() []*Report {
@@ -2544,7 +4200,7 @@ type Report struct {
 
 func (x *Report) Reset() {
 	*x = Report{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[30]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2556,7 +4212,7 @@ func (x *Report) String() string {
 func (*Report) ProtoMessage() {}
 
 func (x *Report) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[30]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2569,7 +4225,7 @@ func (x *Report) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Report.ProtoReflect.Descriptor instead.
 func (*Report) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{30}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *Report) GetId() string {
@@ -2669,7 +4325,7 @@ type SettleCaseRequest struct {
 
 func (x *SettleCaseRequest) Reset() {
 	*x = SettleCaseRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[31]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2681,7 +4337,7 @@ func (x *SettleCaseRequest) String() string {
 func (*SettleCaseRequest) ProtoMessage() {}
 
 func (x *SettleCaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[31]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2694,7 +4350,7 @@ func (x *SettleCaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettleCaseRequest.ProtoReflect.Descriptor instead.
 func (*SettleCaseRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{31}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *SettleCaseRequest) GetAppId() string {
@@ -2735,7 +4391,7 @@ type GetUserActivityRequest struct {
 
 func (x *GetUserActivityRequest) Reset() {
 	*x = GetUserActivityRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[32]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2747,7 +4403,7 @@ func (x *GetUserActivityRequest) String() string {
 func (*GetUserActivityRequest) ProtoMessage() {}
 
 func (x *GetUserActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[32]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2760,7 +4416,7 @@ func (x *GetUserActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserActivityRequest.ProtoReflect.Descriptor instead.
 func (*GetUserActivityRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{32}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *GetUserActivityRequest) GetAppId() string {
@@ -2807,7 +4463,7 @@ type UserActivity struct {
 
 func (x *UserActivity) Reset() {
 	*x = UserActivity{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[33]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2819,7 +4475,7 @@ func (x *UserActivity) String() string {
 func (*UserActivity) ProtoMessage() {}
 
 func (x *UserActivity) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[33]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2832,7 +4488,7 @@ func (x *UserActivity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserActivity.ProtoReflect.Descriptor instead.
 func (*UserActivity) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{33}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *UserActivity) GetUserId() string {
@@ -2953,7 +4609,7 @@ type ListUserReportsRequest struct {
 
 func (x *ListUserReportsRequest) Reset() {
 	*x = ListUserReportsRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[34]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2965,7 +4621,7 @@ func (x *ListUserReportsRequest) String() string {
 func (*ListUserReportsRequest) ProtoMessage() {}
 
 func (x *ListUserReportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[34]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2978,7 +4634,7 @@ func (x *ListUserReportsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserReportsRequest.ProtoReflect.Descriptor instead.
 func (*ListUserReportsRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{34}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ListUserReportsRequest) GetAppId() string {
@@ -3019,7 +4675,7 @@ type ListUserReportsResponse struct {
 
 func (x *ListUserReportsResponse) Reset() {
 	*x = ListUserReportsResponse{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[35]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3031,7 +4687,7 @@ func (x *ListUserReportsResponse) String() string {
 func (*ListUserReportsResponse) ProtoMessage() {}
 
 func (x *ListUserReportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[35]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3044,7 +4700,7 @@ func (x *ListUserReportsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserReportsResponse.ProtoReflect.Descriptor instead.
 func (*ListUserReportsResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{35}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ListUserReportsResponse) GetReports() []*Report {
@@ -3083,7 +4739,7 @@ type ListAuditEventsRequest struct {
 
 func (x *ListAuditEventsRequest) Reset() {
 	*x = ListAuditEventsRequest{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[36]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3095,7 +4751,7 @@ func (x *ListAuditEventsRequest) String() string {
 func (*ListAuditEventsRequest) ProtoMessage() {}
 
 func (x *ListAuditEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[36]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3108,7 +4764,7 @@ func (x *ListAuditEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListAuditEventsRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{36}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ListAuditEventsRequest) GetPageSize() int32 {
@@ -3177,7 +4833,7 @@ type ListAuditEventsResponse struct {
 
 func (x *ListAuditEventsResponse) Reset() {
 	*x = ListAuditEventsResponse{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[37]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3189,7 +4845,7 @@ func (x *ListAuditEventsResponse) String() string {
 func (*ListAuditEventsResponse) ProtoMessage() {}
 
 func (x *ListAuditEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[37]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3202,7 +4858,7 @@ func (x *ListAuditEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListAuditEventsResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{37}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ListAuditEventsResponse) GetEvents() []*AuditEvent {
@@ -3225,19 +4881,23 @@ type AuditEvent struct {
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	AppId string                 `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	Time  *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=time,proto3" json:"time,omitempty"`
-	// user for an operator, service for the app's backend.
+	// user for an operator, service for the app's backend, system for "murmur
+	// import".
 	ActorKind string `protobuf:"bytes,4,opt,name=actor_kind,json=actorKind,proto3" json:"actor_kind,omitempty"`
 	// The operator's ward user ID, or the app.
 	ActorId string `protobuf:"bytes,5,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
 	// post.delete, comment.delete, case.settle, post.read, post.read_comments,
-	// comment.read, case.read, case.read_reports or user.read_reports.
+	// comment.read, case.read, case.read_reports, user.read_reports, app.create,
+	// app.update, app.ward_key, app.delete, key.create, key.revoke, webhook.save,
+	// webhook.delete or filter.save.
 	Action string `protobuf:"bytes,6,opt,name=action,proto3" json:"action,omitempty"`
-	// post, comment, case or user.
+	// post, comment, case, user, app, key, webhook or filter.
 	ResourceType string `protobuf:"bytes,7,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
 	ResourceId   string `protobuf:"bytes,8,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
 	Outcome      string `protobuf:"bytes,9,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	Reason       string `protobuf:"bytes,10,opt,name=reason,proto3" json:"reason,omitempty"`
-	// Details, such as the author; never what anyone wrote.
+	// Details, such as the author, or the names of the settings that were
+	// changed; never what anyone wrote, nor a value of a setting.
 	Attributes    map[string]string `protobuf:"bytes,11,rep,name=attributes,proto3" json:"attributes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	ClientIp      string            `protobuf:"bytes,12,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -3246,7 +4906,7 @@ type AuditEvent struct {
 
 func (x *AuditEvent) Reset() {
 	*x = AuditEvent{}
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[38]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3258,7 +4918,7 @@ func (x *AuditEvent) String() string {
 func (*AuditEvent) ProtoMessage() {}
 
 func (x *AuditEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_admin_v1_admin_proto_msgTypes[38]
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3271,7 +4931,7 @@ func (x *AuditEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditEvent.ProtoReflect.Descriptor instead.
 func (*AuditEvent) Descriptor() ([]byte, []int) {
-	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{38}
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *AuditEvent) GetId() string {
@@ -3363,20 +5023,138 @@ var File_murmur_admin_v1_admin_proto protoreflect.FileDescriptor
 const file_murmur_admin_v1_admin_proto_rawDesc = "" +
 	"\n" +
 	"\x1bmurmur/admin/v1/admin.proto\x12\x0fmurmur.admin.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19murmur/v1/resources.proto\x1a\x15trans/v1/access.proto\"\x14\n" +
-	"\x12GetOperatorRequest\"M\n" +
+	"\x12GetOperatorRequest\"i\n" +
 	"\bOperator\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
-	"\x05admin\x18\x03 \x01(\bR\x05admin\"\x11\n" +
+	"\x05admin\x18\x03 \x01(\bR\x05admin\x12\x1a\n" +
+	"\bsettings\x18\x04 \x01(\bR\bsettings\"\x11\n" +
 	"\x0fListAppsRequest\"a\n" +
 	"\x10ListAppsResponse\x12(\n" +
 	"\x04apps\x18\x01 \x03(\v2\x14.murmur.admin.v1.AppR\x04apps\x12#\n" +
-	"\rreported_only\x18\x02 \x01(\bR\freportedOnly\"|\n" +
+	"\rreported_only\x18\x02 \x01(\bR\freportedOnly\"\xe5\x01\n" +
 	"\x03App\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12'\n" +
 	"\x0freports_enabled\x18\x03 \x01(\bR\x0ereportsEnabled\x12!\n" +
-	"\freport_kinds\x18\x04 \x03(\tR\vreportKinds\"\x80\x01\n" +
+	"\freport_kinds\x18\x04 \x03(\tR\vreportKinds\x12\x19\n" +
+	"\bicon_url\x18\x05 \x01(\tR\aiconUrl\x12\x18\n" +
+	"\aenabled\x18\x06 \x01(\bR\aenabled\x12\x18\n" +
+	"\aproblem\x18\a \x01(\tR\aproblem\x12\x18\n" +
+	"\astopped\x18\b \x01(\bR\astopped\"\xca\x02\n" +
+	"\vAppSettings\x12&\n" +
+	"\x03app\x18\x01 \x01(\v2\x14.murmur.admin.v1.AppR\x03app\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision\x12/\n" +
+	"\x05rules\x18\x03 \x01(\v2\x19.murmur.admin.v1.AppRulesR\x05rules\x12\"\n" +
+	"\rward_key_hint\x18\x04 \x01(\tR\vwardKeyHint\x12(\n" +
+	"\x10ward_key_problem\x18\x05 \x01(\tR\x0ewardKeyProblem\x12;\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\x12;\n" +
+	"\vupdate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"updateTime\"\xbc\x02\n" +
+	"\bAppRules\x12\x1a\n" +
+	"\bmachines\x18\x01 \x01(\bR\bmachines\x12-\n" +
+	"\x12user_subscriptions\x18\x02 \x01(\bR\x11userSubscriptions\x12+\n" +
+	"\x11attachment_prefix\x18\x03 \x01(\tR\x10attachmentPrefix\x12;\n" +
+	"\treactions\x18\x04 \x03(\v2\x1d.murmur.admin.v1.ReactionKindR\treactions\x12'\n" +
+	"\x0freports_enabled\x18\x05 \x01(\bR\x0ereportsEnabled\x12!\n" +
+	"\freport_kinds\x18\x06 \x03(\tR\vreportKinds\x12/\n" +
+	"\x06limits\x18\a \x01(\v2\x17.murmur.admin.v1.LimitsR\x06limits\"<\n" +
+	"\fReactionKind\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aprivate\x18\x02 \x01(\bR\aprivate\"\x8b\x02\n" +
+	"\x06Limits\x12+\n" +
+	"\x05posts\x18\x01 \x01(\v2\x15.murmur.admin.v1.RateR\x05posts\x121\n" +
+	"\bcomments\x18\x02 \x01(\v2\x15.murmur.admin.v1.RateR\bcomments\x123\n" +
+	"\treactions\x18\x03 \x01(\v2\x15.murmur.admin.v1.RateR\treactions\x12;\n" +
+	"\rsubscriptions\x18\x04 \x01(\v2\x15.murmur.admin.v1.RateR\rsubscriptions\x12/\n" +
+	"\areports\x18\x05 \x01(\v2\x15.murmur.admin.v1.RateR\areports\"?\n" +
+	"\x04Rate\x12\x10\n" +
+	"\x03max\x18\x01 \x01(\x05R\x03max\x12%\n" +
+	"\x0ewindow_seconds\x18\x02 \x01(\x03R\rwindowSeconds\"&\n" +
+	"\rGetAppRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\")\n" +
+	"\x10CreateAppRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\"\x90\x01\n" +
+	"\x10UpdateAppRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision\x12\x18\n" +
+	"\aenabled\x18\x03 \x01(\bR\aenabled\x12/\n" +
+	"\x05rules\x18\x04 \x01(\v2\x19.murmur.admin.v1.AppRulesR\x05rules\"<\n" +
+	"\x11SetWardKeyRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x10\n" +
+	"\x03key\x18\x02 \x01(\tR\x03key\")\n" +
+	"\x10DeleteAppRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\"\x13\n" +
+	"\x11DeleteAppResponse\"+\n" +
+	"\x12ListAppKeysRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\"B\n" +
+	"\x13ListAppKeysResponse\x12+\n" +
+	"\x04keys\x18\x01 \x03(\v2\x17.murmur.admin.v1.AppKeyR\x04keys\"\xa3\x01\n" +
+	"\x06AppKey\x12\x15\n" +
+	"\x06key_id\x18\x01 \x01(\tR\x05keyId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04hint\x18\x03 \x01(\tR\x04hint\x12;\n" +
+	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\x05 \x01(\tR\tcreatedBy\"@\n" +
+	"\x13CreateAppKeyRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"Y\n" +
+	"\x14CreateAppKeyResponse\x12)\n" +
+	"\x03key\x18\x01 \x01(\v2\x17.murmur.admin.v1.AppKeyR\x03key\x12\x16\n" +
+	"\x06secret\x18\x02 \x01(\tR\x06secret\"C\n" +
+	"\x13RevokeAppKeyRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId\"\x16\n" +
+	"\x14RevokeAppKeyResponse\"*\n" +
+	"\x11GetWebhookRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\"\xbd\x03\n" +
+	"\x0fWebhookSettings\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision\x12J\n" +
+	"\bsettings\x18\x03 \x03(\v2..murmur.admin.v1.WebhookSettings.SettingsEntryR\bsettings\x12T\n" +
+	"\fsecret_hints\x18\x04 \x03(\v21.murmur.admin.v1.WebhookSettings.SecretHintsEntryR\vsecretHints\x12\x18\n" +
+	"\aproblem\x18\x05 \x01(\tR\aproblem\x12;\n" +
+	"\vupdate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"updateTime\x1a;\n" +
+	"\rSettingsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
+	"\x10SecretHintsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x98\x03\n" +
+	"\x12SaveWebhookRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision\x12\x18\n" +
+	"\aenabled\x18\x03 \x01(\bR\aenabled\x12M\n" +
+	"\bsettings\x18\x04 \x03(\v21.murmur.admin.v1.SaveWebhookRequest.SettingsEntryR\bsettings\x12J\n" +
+	"\asecrets\x18\x05 \x03(\v20.murmur.admin.v1.SaveWebhookRequest.SecretsEntryR\asecrets\x12!\n" +
+	"\fkeep_secrets\x18\x06 \x03(\tR\vkeepSecrets\x1a;\n" +
+	"\rSettingsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a:\n" +
+	"\fSecretsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"-\n" +
+	"\x14DeleteWebhookRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\"\x17\n" +
+	"\x15DeleteWebhookResponse\"+\n" +
+	"\x12GetWordListRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\"\xc6\x01\n" +
+	"\bWordList\x121\n" +
+	"\x04mode\x18\x01 \x01(\x0e2\x1d.murmur.admin.v1.WordListModeR\x04mode\x12\x14\n" +
+	"\x05words\x18\x02 \x01(\tR\x05words\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\x03R\brevision\x12\x18\n" +
+	"\aproblem\x18\x04 \x01(\tR\aproblem\x12;\n" +
+	"\vupdate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"updateTime\"\x91\x01\n" +
+	"\x13SaveWordListRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision\x121\n" +
+	"\x04mode\x18\x03 \x01(\x0e2\x1d.murmur.admin.v1.WordListModeR\x04mode\x12\x14\n" +
+	"\x05words\x18\x04 \x01(\tR\x05words\"\x80\x01\n" +
 	"\bDeletion\x12.\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12,\n" +
 	"\x05actor\x18\x02 \x01(\x0e2\x16.murmur.admin.v1.ActorR\x05actor\x12\x16\n" +
@@ -3642,7 +5420,12 @@ const file_murmur_admin_v1_admin_proto_rawDesc = "" +
 	"\tclient_ip\x18\f \x01(\tR\bclientIp\x1a=\n" +
 	"\x0fAttributesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*I\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*z\n" +
+	"\fWordListMode\x12\x1e\n" +
+	"\x1aWORD_LIST_MODE_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12WORD_LIST_MODE_OFF\x10\x01\x12\x17\n" +
+	"\x13WORD_LIST_MODE_MASK\x10\x02\x12\x19\n" +
+	"\x15WORD_LIST_MODE_REJECT\x10\x03*I\n" +
 	"\aSubject\x12\x17\n" +
 	"\x13SUBJECT_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSUBJECT_POST\x10\x01\x12\x13\n" +
@@ -3670,10 +5453,25 @@ const file_murmur_admin_v1_admin_proto_rawDesc = "" +
 	"Resolution\x12\x1a\n" +
 	"\x16RESOLUTION_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14RESOLUTION_DISMISSED\x10\x01\x12\x19\n" +
-	"\x15RESOLUTION_TAKEN_DOWN\x10\x022\xbe\x12\n" +
+	"\x15RESOLUTION_TAKEN_DOWN\x10\x022\xd2\x1f\n" +
 	"\fAdminService\x12p\n" +
 	"\vGetOperator\x12#.murmur.admin.v1.GetOperatorRequest\x1a\x19.murmur.admin.v1.Operator\"!\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/admin/operator\x90\x02\x01\x12n\n" +
-	"\bListApps\x12 .murmur.admin.v1.ListAppsRequest\x1a!.murmur.admin.v1.ListAppsResponse\"\x1d\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/admin/apps\x90\x02\x01\x12~\n" +
+	"\bListApps\x12 .murmur.admin.v1.ListAppsRequest\x1a!.murmur.admin.v1.ListAppsResponse\"\x1d\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/admin/apps\x90\x02\x01\x12n\n" +
+	"\x06GetApp\x12\x1e.murmur.admin.v1.GetAppRequest\x1a\x1c.murmur.admin.v1.AppSettings\"&\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x19\x12\x17/v1/admin/apps/{app_id}\x90\x02\x01\x12k\n" +
+	"\tCreateApp\x12!.murmur.admin.v1.CreateAppRequest\x1a\x1c.murmur.admin.v1.AppSettings\"\x1d\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/admin/apps\x12t\n" +
+	"\tUpdateApp\x12!.murmur.admin.v1.UpdateAppRequest\x1a\x1c.murmur.admin.v1.AppSettings\"&\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x1c:\x01*\x1a\x17/v1/admin/apps/{app_id}\x12\x84\x01\n" +
+	"\n" +
+	"SetWardKey\x12\".murmur.admin.v1.SetWardKeyRequest\x1a\x1c.murmur.admin.v1.AppSettings\"4\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02':\x01*\"\"/v1/admin/apps/{app_id}:setWardKey\x90\x02\x02\x12w\n" +
+	"\tDeleteApp\x12!.murmur.admin.v1.DeleteAppRequest\x1a\".murmur.admin.v1.DeleteAppResponse\"#\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x19*\x17/v1/admin/apps/{app_id}\x12\x85\x01\n" +
+	"\vListAppKeys\x12#.murmur.admin.v1.ListAppKeysRequest\x1a$.murmur.admin.v1.ListAppKeysResponse\"+\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x1e\x12\x1c/v1/admin/apps/{app_id}/keys\x90\x02\x01\x12\x88\x01\n" +
+	"\fCreateAppKey\x12$.murmur.admin.v1.CreateAppKeyRequest\x1a%.murmur.admin.v1.CreateAppKeyResponse\"+\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/admin/apps/{app_id}/keys\x12\x8e\x01\n" +
+	"\fRevokeAppKey\x12$.murmur.admin.v1.RevokeAppKeyRequest\x1a%.murmur.admin.v1.RevokeAppKeyResponse\"1\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02'*%/v1/admin/apps/{app_id}/keys/{key_id}\x12\x82\x01\n" +
+	"\n" +
+	"GetWebhook\x12\".murmur.admin.v1.GetWebhookRequest\x1a .murmur.admin.v1.WebhookSettings\".\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02!\x12\x1f/v1/admin/apps/{app_id}/webhook\x90\x02\x01\x12\x84\x01\n" +
+	"\vSaveWebhook\x12#.murmur.admin.v1.SaveWebhookRequest\x1a .murmur.admin.v1.WebhookSettings\".\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02$:\x01*\x1a\x1f/v1/admin/apps/{app_id}/webhook\x12\x8b\x01\n" +
+	"\rDeleteWebhook\x12%.murmur.admin.v1.DeleteWebhookRequest\x1a&.murmur.admin.v1.DeleteWebhookResponse\"+\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02!*\x1f/v1/admin/apps/{app_id}/webhook\x12~\n" +
+	"\vGetWordList\x12#.murmur.admin.v1.GetWordListRequest\x1a\x19.murmur.admin.v1.WordList\"/\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\"\x12 /v1/admin/apps/{app_id}/wordList\x90\x02\x01\x12\x80\x01\n" +
+	"\fSaveWordList\x12$.murmur.admin.v1.SaveWordListRequest\x1a\x19.murmur.admin.v1.WordList\"/\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02%:\x01*\x1a /v1/admin/apps/{app_id}/wordList\x12~\n" +
 	"\vGetOverview\x12#.murmur.admin.v1.GetOverviewRequest\x1a\x19.murmur.admin.v1.Overview\"/\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\"\x12 /v1/admin/apps/{app_id}/overview\x90\x02\x01\x12\x80\x01\n" +
 	"\tListPosts\x12!.murmur.admin.v1.ListPostsRequest\x1a\".murmur.admin.v1.ListPostsResponse\",\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/admin/apps/{app_id}/posts\x90\x02\x01\x12t\n" +
 	"\aGetPost\x12\x1f.murmur.admin.v1.GetPostRequest\x1a\x15.murmur.admin.v1.Post\"1\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02$\x12\"/v1/admin/apps/{app_id}/posts/{id}\x90\x02\x02\x12\xa8\x01\n" +
@@ -3704,157 +5502,237 @@ func file_murmur_admin_v1_admin_proto_rawDescGZIP() []byte {
 	return file_murmur_admin_v1_admin_proto_rawDescData
 }
 
-var file_murmur_admin_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_murmur_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_murmur_admin_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_murmur_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
 var file_murmur_admin_v1_admin_proto_goTypes = []any{
-	(Subject)(0),                     // 0: murmur.admin.v1.Subject
-	(State)(0),                       // 1: murmur.admin.v1.State
-	(Withheld)(0),                    // 2: murmur.admin.v1.Withheld
-	(Actor)(0),                       // 3: murmur.admin.v1.Actor
-	(Resolution)(0),                  // 4: murmur.admin.v1.Resolution
-	(*GetOperatorRequest)(nil),       // 5: murmur.admin.v1.GetOperatorRequest
-	(*Operator)(nil),                 // 6: murmur.admin.v1.Operator
-	(*ListAppsRequest)(nil),          // 7: murmur.admin.v1.ListAppsRequest
-	(*ListAppsResponse)(nil),         // 8: murmur.admin.v1.ListAppsResponse
-	(*App)(nil),                      // 9: murmur.admin.v1.App
-	(*Deletion)(nil),                 // 10: murmur.admin.v1.Deletion
-	(*GetOverviewRequest)(nil),       // 11: murmur.admin.v1.GetOverviewRequest
-	(*Overview)(nil),                 // 12: murmur.admin.v1.Overview
-	(*DayCount)(nil),                 // 13: murmur.admin.v1.DayCount
-	(*Takedown)(nil),                 // 14: murmur.admin.v1.Takedown
-	(*ListPostsRequest)(nil),         // 15: murmur.admin.v1.ListPostsRequest
-	(*ListPostsResponse)(nil),        // 16: murmur.admin.v1.ListPostsResponse
-	(*GetPostRequest)(nil),           // 17: murmur.admin.v1.GetPostRequest
-	(*Post)(nil),                     // 18: murmur.admin.v1.Post
-	(*ListPostCommentsRequest)(nil),  // 19: murmur.admin.v1.ListPostCommentsRequest
-	(*ListPostCommentsResponse)(nil), // 20: murmur.admin.v1.ListPostCommentsResponse
-	(*TakeDownPostRequest)(nil),      // 21: murmur.admin.v1.TakeDownPostRequest
-	(*ListCommentsRequest)(nil),      // 22: murmur.admin.v1.ListCommentsRequest
-	(*ListCommentsResponse)(nil),     // 23: murmur.admin.v1.ListCommentsResponse
-	(*GetCommentRequest)(nil),        // 24: murmur.admin.v1.GetCommentRequest
-	(*Comment)(nil),                  // 25: murmur.admin.v1.Comment
-	(*TakeDownCommentRequest)(nil),   // 26: murmur.admin.v1.TakeDownCommentRequest
-	(*ListCasesRequest)(nil),         // 27: murmur.admin.v1.ListCasesRequest
-	(*ListCasesResponse)(nil),        // 28: murmur.admin.v1.ListCasesResponse
-	(*GetCaseRequest)(nil),           // 29: murmur.admin.v1.GetCaseRequest
-	(*Case)(nil),                     // 30: murmur.admin.v1.Case
-	(*KindCount)(nil),                // 31: murmur.admin.v1.KindCount
-	(*Settlement)(nil),               // 32: murmur.admin.v1.Settlement
-	(*ListCaseReportsRequest)(nil),   // 33: murmur.admin.v1.ListCaseReportsRequest
-	(*ListCaseReportsResponse)(nil),  // 34: murmur.admin.v1.ListCaseReportsResponse
-	(*Report)(nil),                   // 35: murmur.admin.v1.Report
-	(*SettleCaseRequest)(nil),        // 36: murmur.admin.v1.SettleCaseRequest
-	(*GetUserActivityRequest)(nil),   // 37: murmur.admin.v1.GetUserActivityRequest
-	(*UserActivity)(nil),             // 38: murmur.admin.v1.UserActivity
-	(*ListUserReportsRequest)(nil),   // 39: murmur.admin.v1.ListUserReportsRequest
-	(*ListUserReportsResponse)(nil),  // 40: murmur.admin.v1.ListUserReportsResponse
-	(*ListAuditEventsRequest)(nil),   // 41: murmur.admin.v1.ListAuditEventsRequest
-	(*ListAuditEventsResponse)(nil),  // 42: murmur.admin.v1.ListAuditEventsResponse
-	(*AuditEvent)(nil),               // 43: murmur.admin.v1.AuditEvent
-	nil,                              // 44: murmur.admin.v1.AuditEvent.AttributesEntry
-	(*timestamppb.Timestamp)(nil),    // 45: google.protobuf.Timestamp
-	(*v1.PostContent)(nil),           // 46: murmur.v1.PostContent
-	(*v1.ReactionSummary)(nil),       // 47: murmur.v1.ReactionSummary
-	(v1.Visibility)(0),               // 48: murmur.v1.Visibility
+	(WordListMode)(0),                // 0: murmur.admin.v1.WordListMode
+	(Subject)(0),                     // 1: murmur.admin.v1.Subject
+	(State)(0),                       // 2: murmur.admin.v1.State
+	(Withheld)(0),                    // 3: murmur.admin.v1.Withheld
+	(Actor)(0),                       // 4: murmur.admin.v1.Actor
+	(Resolution)(0),                  // 5: murmur.admin.v1.Resolution
+	(*GetOperatorRequest)(nil),       // 6: murmur.admin.v1.GetOperatorRequest
+	(*Operator)(nil),                 // 7: murmur.admin.v1.Operator
+	(*ListAppsRequest)(nil),          // 8: murmur.admin.v1.ListAppsRequest
+	(*ListAppsResponse)(nil),         // 9: murmur.admin.v1.ListAppsResponse
+	(*App)(nil),                      // 10: murmur.admin.v1.App
+	(*AppSettings)(nil),              // 11: murmur.admin.v1.AppSettings
+	(*AppRules)(nil),                 // 12: murmur.admin.v1.AppRules
+	(*ReactionKind)(nil),             // 13: murmur.admin.v1.ReactionKind
+	(*Limits)(nil),                   // 14: murmur.admin.v1.Limits
+	(*Rate)(nil),                     // 15: murmur.admin.v1.Rate
+	(*GetAppRequest)(nil),            // 16: murmur.admin.v1.GetAppRequest
+	(*CreateAppRequest)(nil),         // 17: murmur.admin.v1.CreateAppRequest
+	(*UpdateAppRequest)(nil),         // 18: murmur.admin.v1.UpdateAppRequest
+	(*SetWardKeyRequest)(nil),        // 19: murmur.admin.v1.SetWardKeyRequest
+	(*DeleteAppRequest)(nil),         // 20: murmur.admin.v1.DeleteAppRequest
+	(*DeleteAppResponse)(nil),        // 21: murmur.admin.v1.DeleteAppResponse
+	(*ListAppKeysRequest)(nil),       // 22: murmur.admin.v1.ListAppKeysRequest
+	(*ListAppKeysResponse)(nil),      // 23: murmur.admin.v1.ListAppKeysResponse
+	(*AppKey)(nil),                   // 24: murmur.admin.v1.AppKey
+	(*CreateAppKeyRequest)(nil),      // 25: murmur.admin.v1.CreateAppKeyRequest
+	(*CreateAppKeyResponse)(nil),     // 26: murmur.admin.v1.CreateAppKeyResponse
+	(*RevokeAppKeyRequest)(nil),      // 27: murmur.admin.v1.RevokeAppKeyRequest
+	(*RevokeAppKeyResponse)(nil),     // 28: murmur.admin.v1.RevokeAppKeyResponse
+	(*GetWebhookRequest)(nil),        // 29: murmur.admin.v1.GetWebhookRequest
+	(*WebhookSettings)(nil),          // 30: murmur.admin.v1.WebhookSettings
+	(*SaveWebhookRequest)(nil),       // 31: murmur.admin.v1.SaveWebhookRequest
+	(*DeleteWebhookRequest)(nil),     // 32: murmur.admin.v1.DeleteWebhookRequest
+	(*DeleteWebhookResponse)(nil),    // 33: murmur.admin.v1.DeleteWebhookResponse
+	(*GetWordListRequest)(nil),       // 34: murmur.admin.v1.GetWordListRequest
+	(*WordList)(nil),                 // 35: murmur.admin.v1.WordList
+	(*SaveWordListRequest)(nil),      // 36: murmur.admin.v1.SaveWordListRequest
+	(*Deletion)(nil),                 // 37: murmur.admin.v1.Deletion
+	(*GetOverviewRequest)(nil),       // 38: murmur.admin.v1.GetOverviewRequest
+	(*Overview)(nil),                 // 39: murmur.admin.v1.Overview
+	(*DayCount)(nil),                 // 40: murmur.admin.v1.DayCount
+	(*Takedown)(nil),                 // 41: murmur.admin.v1.Takedown
+	(*ListPostsRequest)(nil),         // 42: murmur.admin.v1.ListPostsRequest
+	(*ListPostsResponse)(nil),        // 43: murmur.admin.v1.ListPostsResponse
+	(*GetPostRequest)(nil),           // 44: murmur.admin.v1.GetPostRequest
+	(*Post)(nil),                     // 45: murmur.admin.v1.Post
+	(*ListPostCommentsRequest)(nil),  // 46: murmur.admin.v1.ListPostCommentsRequest
+	(*ListPostCommentsResponse)(nil), // 47: murmur.admin.v1.ListPostCommentsResponse
+	(*TakeDownPostRequest)(nil),      // 48: murmur.admin.v1.TakeDownPostRequest
+	(*ListCommentsRequest)(nil),      // 49: murmur.admin.v1.ListCommentsRequest
+	(*ListCommentsResponse)(nil),     // 50: murmur.admin.v1.ListCommentsResponse
+	(*GetCommentRequest)(nil),        // 51: murmur.admin.v1.GetCommentRequest
+	(*Comment)(nil),                  // 52: murmur.admin.v1.Comment
+	(*TakeDownCommentRequest)(nil),   // 53: murmur.admin.v1.TakeDownCommentRequest
+	(*ListCasesRequest)(nil),         // 54: murmur.admin.v1.ListCasesRequest
+	(*ListCasesResponse)(nil),        // 55: murmur.admin.v1.ListCasesResponse
+	(*GetCaseRequest)(nil),           // 56: murmur.admin.v1.GetCaseRequest
+	(*Case)(nil),                     // 57: murmur.admin.v1.Case
+	(*KindCount)(nil),                // 58: murmur.admin.v1.KindCount
+	(*Settlement)(nil),               // 59: murmur.admin.v1.Settlement
+	(*ListCaseReportsRequest)(nil),   // 60: murmur.admin.v1.ListCaseReportsRequest
+	(*ListCaseReportsResponse)(nil),  // 61: murmur.admin.v1.ListCaseReportsResponse
+	(*Report)(nil),                   // 62: murmur.admin.v1.Report
+	(*SettleCaseRequest)(nil),        // 63: murmur.admin.v1.SettleCaseRequest
+	(*GetUserActivityRequest)(nil),   // 64: murmur.admin.v1.GetUserActivityRequest
+	(*UserActivity)(nil),             // 65: murmur.admin.v1.UserActivity
+	(*ListUserReportsRequest)(nil),   // 66: murmur.admin.v1.ListUserReportsRequest
+	(*ListUserReportsResponse)(nil),  // 67: murmur.admin.v1.ListUserReportsResponse
+	(*ListAuditEventsRequest)(nil),   // 68: murmur.admin.v1.ListAuditEventsRequest
+	(*ListAuditEventsResponse)(nil),  // 69: murmur.admin.v1.ListAuditEventsResponse
+	(*AuditEvent)(nil),               // 70: murmur.admin.v1.AuditEvent
+	nil,                              // 71: murmur.admin.v1.WebhookSettings.SettingsEntry
+	nil,                              // 72: murmur.admin.v1.WebhookSettings.SecretHintsEntry
+	nil,                              // 73: murmur.admin.v1.SaveWebhookRequest.SettingsEntry
+	nil,                              // 74: murmur.admin.v1.SaveWebhookRequest.SecretsEntry
+	nil,                              // 75: murmur.admin.v1.AuditEvent.AttributesEntry
+	(*timestamppb.Timestamp)(nil),    // 76: google.protobuf.Timestamp
+	(*v1.PostContent)(nil),           // 77: murmur.v1.PostContent
+	(*v1.ReactionSummary)(nil),       // 78: murmur.v1.ReactionSummary
+	(v1.Visibility)(0),               // 79: murmur.v1.Visibility
 }
 var file_murmur_admin_v1_admin_proto_depIdxs = []int32{
-	9,  // 0: murmur.admin.v1.ListAppsResponse.apps:type_name -> murmur.admin.v1.App
-	45, // 1: murmur.admin.v1.Deletion.time:type_name -> google.protobuf.Timestamp
-	3,  // 2: murmur.admin.v1.Deletion.actor:type_name -> murmur.admin.v1.Actor
-	13, // 3: murmur.admin.v1.Overview.days:type_name -> murmur.admin.v1.DayCount
-	14, // 4: murmur.admin.v1.Overview.takedowns:type_name -> murmur.admin.v1.Takedown
-	0,  // 5: murmur.admin.v1.Takedown.subject:type_name -> murmur.admin.v1.Subject
-	45, // 6: murmur.admin.v1.Takedown.time:type_name -> google.protobuf.Timestamp
-	3,  // 7: murmur.admin.v1.Takedown.actor:type_name -> murmur.admin.v1.Actor
-	1,  // 8: murmur.admin.v1.ListPostsRequest.state:type_name -> murmur.admin.v1.State
-	45, // 9: murmur.admin.v1.ListPostsRequest.since:type_name -> google.protobuf.Timestamp
-	45, // 10: murmur.admin.v1.ListPostsRequest.until:type_name -> google.protobuf.Timestamp
-	18, // 11: murmur.admin.v1.ListPostsResponse.posts:type_name -> murmur.admin.v1.Post
-	46, // 12: murmur.admin.v1.Post.content:type_name -> murmur.v1.PostContent
-	2,  // 13: murmur.admin.v1.Post.withheld:type_name -> murmur.admin.v1.Withheld
-	47, // 14: murmur.admin.v1.Post.reactions:type_name -> murmur.v1.ReactionSummary
-	45, // 15: murmur.admin.v1.Post.create_time:type_name -> google.protobuf.Timestamp
-	1,  // 16: murmur.admin.v1.Post.state:type_name -> murmur.admin.v1.State
-	10, // 17: murmur.admin.v1.Post.deletion:type_name -> murmur.admin.v1.Deletion
-	25, // 18: murmur.admin.v1.ListPostCommentsResponse.comments:type_name -> murmur.admin.v1.Comment
-	1,  // 19: murmur.admin.v1.ListCommentsRequest.state:type_name -> murmur.admin.v1.State
-	45, // 20: murmur.admin.v1.ListCommentsRequest.since:type_name -> google.protobuf.Timestamp
-	45, // 21: murmur.admin.v1.ListCommentsRequest.until:type_name -> google.protobuf.Timestamp
-	25, // 22: murmur.admin.v1.ListCommentsResponse.comments:type_name -> murmur.admin.v1.Comment
-	2,  // 23: murmur.admin.v1.Comment.withheld:type_name -> murmur.admin.v1.Withheld
-	45, // 24: murmur.admin.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
-	48, // 25: murmur.admin.v1.Comment.visibility:type_name -> murmur.v1.Visibility
-	1,  // 26: murmur.admin.v1.Comment.state:type_name -> murmur.admin.v1.State
-	10, // 27: murmur.admin.v1.Comment.deletion:type_name -> murmur.admin.v1.Deletion
-	30, // 28: murmur.admin.v1.ListCasesResponse.cases:type_name -> murmur.admin.v1.Case
-	0,  // 29: murmur.admin.v1.Case.subject:type_name -> murmur.admin.v1.Subject
-	46, // 30: murmur.admin.v1.Case.content:type_name -> murmur.v1.PostContent
-	2,  // 31: murmur.admin.v1.Case.withheld:type_name -> murmur.admin.v1.Withheld
-	45, // 32: murmur.admin.v1.Case.subject_create_time:type_name -> google.protobuf.Timestamp
-	1,  // 33: murmur.admin.v1.Case.subject_state:type_name -> murmur.admin.v1.State
-	31, // 34: murmur.admin.v1.Case.kinds:type_name -> murmur.admin.v1.KindCount
-	45, // 35: murmur.admin.v1.Case.first_report_time:type_name -> google.protobuf.Timestamp
-	45, // 36: murmur.admin.v1.Case.last_report_time:type_name -> google.protobuf.Timestamp
-	32, // 37: murmur.admin.v1.Case.settlement:type_name -> murmur.admin.v1.Settlement
-	4,  // 38: murmur.admin.v1.Settlement.resolution:type_name -> murmur.admin.v1.Resolution
-	45, // 39: murmur.admin.v1.Settlement.time:type_name -> google.protobuf.Timestamp
-	3,  // 40: murmur.admin.v1.Settlement.actor:type_name -> murmur.admin.v1.Actor
-	35, // 41: murmur.admin.v1.ListCaseReportsResponse.reports:type_name -> murmur.admin.v1.Report
-	45, // 42: murmur.admin.v1.Report.create_time:type_name -> google.protobuf.Timestamp
-	0,  // 43: murmur.admin.v1.Report.subject:type_name -> murmur.admin.v1.Subject
-	4,  // 44: murmur.admin.v1.Report.resolution:type_name -> murmur.admin.v1.Resolution
-	2,  // 45: murmur.admin.v1.Report.note_withheld:type_name -> murmur.admin.v1.Withheld
-	4,  // 46: murmur.admin.v1.SettleCaseRequest.resolution:type_name -> murmur.admin.v1.Resolution
-	45, // 47: murmur.admin.v1.UserActivity.delete_time:type_name -> google.protobuf.Timestamp
-	18, // 48: murmur.admin.v1.UserActivity.posts:type_name -> murmur.admin.v1.Post
-	25, // 49: murmur.admin.v1.UserActivity.comments:type_name -> murmur.admin.v1.Comment
-	35, // 50: murmur.admin.v1.UserActivity.reports:type_name -> murmur.admin.v1.Report
-	30, // 51: murmur.admin.v1.UserActivity.cases:type_name -> murmur.admin.v1.Case
-	35, // 52: murmur.admin.v1.ListUserReportsResponse.reports:type_name -> murmur.admin.v1.Report
-	45, // 53: murmur.admin.v1.ListAuditEventsRequest.since:type_name -> google.protobuf.Timestamp
-	45, // 54: murmur.admin.v1.ListAuditEventsRequest.until:type_name -> google.protobuf.Timestamp
-	43, // 55: murmur.admin.v1.ListAuditEventsResponse.events:type_name -> murmur.admin.v1.AuditEvent
-	45, // 56: murmur.admin.v1.AuditEvent.time:type_name -> google.protobuf.Timestamp
-	44, // 57: murmur.admin.v1.AuditEvent.attributes:type_name -> murmur.admin.v1.AuditEvent.AttributesEntry
-	5,  // 58: murmur.admin.v1.AdminService.GetOperator:input_type -> murmur.admin.v1.GetOperatorRequest
-	7,  // 59: murmur.admin.v1.AdminService.ListApps:input_type -> murmur.admin.v1.ListAppsRequest
-	11, // 60: murmur.admin.v1.AdminService.GetOverview:input_type -> murmur.admin.v1.GetOverviewRequest
-	15, // 61: murmur.admin.v1.AdminService.ListPosts:input_type -> murmur.admin.v1.ListPostsRequest
-	17, // 62: murmur.admin.v1.AdminService.GetPost:input_type -> murmur.admin.v1.GetPostRequest
-	19, // 63: murmur.admin.v1.AdminService.ListPostComments:input_type -> murmur.admin.v1.ListPostCommentsRequest
-	21, // 64: murmur.admin.v1.AdminService.TakeDownPost:input_type -> murmur.admin.v1.TakeDownPostRequest
-	22, // 65: murmur.admin.v1.AdminService.ListComments:input_type -> murmur.admin.v1.ListCommentsRequest
-	24, // 66: murmur.admin.v1.AdminService.GetComment:input_type -> murmur.admin.v1.GetCommentRequest
-	26, // 67: murmur.admin.v1.AdminService.TakeDownComment:input_type -> murmur.admin.v1.TakeDownCommentRequest
-	27, // 68: murmur.admin.v1.AdminService.ListCases:input_type -> murmur.admin.v1.ListCasesRequest
-	29, // 69: murmur.admin.v1.AdminService.GetCase:input_type -> murmur.admin.v1.GetCaseRequest
-	33, // 70: murmur.admin.v1.AdminService.ListCaseReports:input_type -> murmur.admin.v1.ListCaseReportsRequest
-	36, // 71: murmur.admin.v1.AdminService.SettleCase:input_type -> murmur.admin.v1.SettleCaseRequest
-	37, // 72: murmur.admin.v1.AdminService.GetUserActivity:input_type -> murmur.admin.v1.GetUserActivityRequest
-	39, // 73: murmur.admin.v1.AdminService.ListUserReports:input_type -> murmur.admin.v1.ListUserReportsRequest
-	41, // 74: murmur.admin.v1.AdminService.ListAuditEvents:input_type -> murmur.admin.v1.ListAuditEventsRequest
-	6,  // 75: murmur.admin.v1.AdminService.GetOperator:output_type -> murmur.admin.v1.Operator
-	8,  // 76: murmur.admin.v1.AdminService.ListApps:output_type -> murmur.admin.v1.ListAppsResponse
-	12, // 77: murmur.admin.v1.AdminService.GetOverview:output_type -> murmur.admin.v1.Overview
-	16, // 78: murmur.admin.v1.AdminService.ListPosts:output_type -> murmur.admin.v1.ListPostsResponse
-	18, // 79: murmur.admin.v1.AdminService.GetPost:output_type -> murmur.admin.v1.Post
-	20, // 80: murmur.admin.v1.AdminService.ListPostComments:output_type -> murmur.admin.v1.ListPostCommentsResponse
-	18, // 81: murmur.admin.v1.AdminService.TakeDownPost:output_type -> murmur.admin.v1.Post
-	23, // 82: murmur.admin.v1.AdminService.ListComments:output_type -> murmur.admin.v1.ListCommentsResponse
-	25, // 83: murmur.admin.v1.AdminService.GetComment:output_type -> murmur.admin.v1.Comment
-	25, // 84: murmur.admin.v1.AdminService.TakeDownComment:output_type -> murmur.admin.v1.Comment
-	28, // 85: murmur.admin.v1.AdminService.ListCases:output_type -> murmur.admin.v1.ListCasesResponse
-	30, // 86: murmur.admin.v1.AdminService.GetCase:output_type -> murmur.admin.v1.Case
-	34, // 87: murmur.admin.v1.AdminService.ListCaseReports:output_type -> murmur.admin.v1.ListCaseReportsResponse
-	30, // 88: murmur.admin.v1.AdminService.SettleCase:output_type -> murmur.admin.v1.Case
-	38, // 89: murmur.admin.v1.AdminService.GetUserActivity:output_type -> murmur.admin.v1.UserActivity
-	40, // 90: murmur.admin.v1.AdminService.ListUserReports:output_type -> murmur.admin.v1.ListUserReportsResponse
-	42, // 91: murmur.admin.v1.AdminService.ListAuditEvents:output_type -> murmur.admin.v1.ListAuditEventsResponse
-	75, // [75:92] is the sub-list for method output_type
-	58, // [58:75] is the sub-list for method input_type
-	58, // [58:58] is the sub-list for extension type_name
-	58, // [58:58] is the sub-list for extension extendee
-	0,  // [0:58] is the sub-list for field type_name
+	10,  // 0: murmur.admin.v1.ListAppsResponse.apps:type_name -> murmur.admin.v1.App
+	10,  // 1: murmur.admin.v1.AppSettings.app:type_name -> murmur.admin.v1.App
+	12,  // 2: murmur.admin.v1.AppSettings.rules:type_name -> murmur.admin.v1.AppRules
+	76,  // 3: murmur.admin.v1.AppSettings.create_time:type_name -> google.protobuf.Timestamp
+	76,  // 4: murmur.admin.v1.AppSettings.update_time:type_name -> google.protobuf.Timestamp
+	13,  // 5: murmur.admin.v1.AppRules.reactions:type_name -> murmur.admin.v1.ReactionKind
+	14,  // 6: murmur.admin.v1.AppRules.limits:type_name -> murmur.admin.v1.Limits
+	15,  // 7: murmur.admin.v1.Limits.posts:type_name -> murmur.admin.v1.Rate
+	15,  // 8: murmur.admin.v1.Limits.comments:type_name -> murmur.admin.v1.Rate
+	15,  // 9: murmur.admin.v1.Limits.reactions:type_name -> murmur.admin.v1.Rate
+	15,  // 10: murmur.admin.v1.Limits.subscriptions:type_name -> murmur.admin.v1.Rate
+	15,  // 11: murmur.admin.v1.Limits.reports:type_name -> murmur.admin.v1.Rate
+	12,  // 12: murmur.admin.v1.UpdateAppRequest.rules:type_name -> murmur.admin.v1.AppRules
+	24,  // 13: murmur.admin.v1.ListAppKeysResponse.keys:type_name -> murmur.admin.v1.AppKey
+	76,  // 14: murmur.admin.v1.AppKey.create_time:type_name -> google.protobuf.Timestamp
+	24,  // 15: murmur.admin.v1.CreateAppKeyResponse.key:type_name -> murmur.admin.v1.AppKey
+	71,  // 16: murmur.admin.v1.WebhookSettings.settings:type_name -> murmur.admin.v1.WebhookSettings.SettingsEntry
+	72,  // 17: murmur.admin.v1.WebhookSettings.secret_hints:type_name -> murmur.admin.v1.WebhookSettings.SecretHintsEntry
+	76,  // 18: murmur.admin.v1.WebhookSettings.update_time:type_name -> google.protobuf.Timestamp
+	73,  // 19: murmur.admin.v1.SaveWebhookRequest.settings:type_name -> murmur.admin.v1.SaveWebhookRequest.SettingsEntry
+	74,  // 20: murmur.admin.v1.SaveWebhookRequest.secrets:type_name -> murmur.admin.v1.SaveWebhookRequest.SecretsEntry
+	0,   // 21: murmur.admin.v1.WordList.mode:type_name -> murmur.admin.v1.WordListMode
+	76,  // 22: murmur.admin.v1.WordList.update_time:type_name -> google.protobuf.Timestamp
+	0,   // 23: murmur.admin.v1.SaveWordListRequest.mode:type_name -> murmur.admin.v1.WordListMode
+	76,  // 24: murmur.admin.v1.Deletion.time:type_name -> google.protobuf.Timestamp
+	4,   // 25: murmur.admin.v1.Deletion.actor:type_name -> murmur.admin.v1.Actor
+	40,  // 26: murmur.admin.v1.Overview.days:type_name -> murmur.admin.v1.DayCount
+	41,  // 27: murmur.admin.v1.Overview.takedowns:type_name -> murmur.admin.v1.Takedown
+	1,   // 28: murmur.admin.v1.Takedown.subject:type_name -> murmur.admin.v1.Subject
+	76,  // 29: murmur.admin.v1.Takedown.time:type_name -> google.protobuf.Timestamp
+	4,   // 30: murmur.admin.v1.Takedown.actor:type_name -> murmur.admin.v1.Actor
+	2,   // 31: murmur.admin.v1.ListPostsRequest.state:type_name -> murmur.admin.v1.State
+	76,  // 32: murmur.admin.v1.ListPostsRequest.since:type_name -> google.protobuf.Timestamp
+	76,  // 33: murmur.admin.v1.ListPostsRequest.until:type_name -> google.protobuf.Timestamp
+	45,  // 34: murmur.admin.v1.ListPostsResponse.posts:type_name -> murmur.admin.v1.Post
+	77,  // 35: murmur.admin.v1.Post.content:type_name -> murmur.v1.PostContent
+	3,   // 36: murmur.admin.v1.Post.withheld:type_name -> murmur.admin.v1.Withheld
+	78,  // 37: murmur.admin.v1.Post.reactions:type_name -> murmur.v1.ReactionSummary
+	76,  // 38: murmur.admin.v1.Post.create_time:type_name -> google.protobuf.Timestamp
+	2,   // 39: murmur.admin.v1.Post.state:type_name -> murmur.admin.v1.State
+	37,  // 40: murmur.admin.v1.Post.deletion:type_name -> murmur.admin.v1.Deletion
+	52,  // 41: murmur.admin.v1.ListPostCommentsResponse.comments:type_name -> murmur.admin.v1.Comment
+	2,   // 42: murmur.admin.v1.ListCommentsRequest.state:type_name -> murmur.admin.v1.State
+	76,  // 43: murmur.admin.v1.ListCommentsRequest.since:type_name -> google.protobuf.Timestamp
+	76,  // 44: murmur.admin.v1.ListCommentsRequest.until:type_name -> google.protobuf.Timestamp
+	52,  // 45: murmur.admin.v1.ListCommentsResponse.comments:type_name -> murmur.admin.v1.Comment
+	3,   // 46: murmur.admin.v1.Comment.withheld:type_name -> murmur.admin.v1.Withheld
+	76,  // 47: murmur.admin.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
+	79,  // 48: murmur.admin.v1.Comment.visibility:type_name -> murmur.v1.Visibility
+	2,   // 49: murmur.admin.v1.Comment.state:type_name -> murmur.admin.v1.State
+	37,  // 50: murmur.admin.v1.Comment.deletion:type_name -> murmur.admin.v1.Deletion
+	57,  // 51: murmur.admin.v1.ListCasesResponse.cases:type_name -> murmur.admin.v1.Case
+	1,   // 52: murmur.admin.v1.Case.subject:type_name -> murmur.admin.v1.Subject
+	77,  // 53: murmur.admin.v1.Case.content:type_name -> murmur.v1.PostContent
+	3,   // 54: murmur.admin.v1.Case.withheld:type_name -> murmur.admin.v1.Withheld
+	76,  // 55: murmur.admin.v1.Case.subject_create_time:type_name -> google.protobuf.Timestamp
+	2,   // 56: murmur.admin.v1.Case.subject_state:type_name -> murmur.admin.v1.State
+	58,  // 57: murmur.admin.v1.Case.kinds:type_name -> murmur.admin.v1.KindCount
+	76,  // 58: murmur.admin.v1.Case.first_report_time:type_name -> google.protobuf.Timestamp
+	76,  // 59: murmur.admin.v1.Case.last_report_time:type_name -> google.protobuf.Timestamp
+	59,  // 60: murmur.admin.v1.Case.settlement:type_name -> murmur.admin.v1.Settlement
+	5,   // 61: murmur.admin.v1.Settlement.resolution:type_name -> murmur.admin.v1.Resolution
+	76,  // 62: murmur.admin.v1.Settlement.time:type_name -> google.protobuf.Timestamp
+	4,   // 63: murmur.admin.v1.Settlement.actor:type_name -> murmur.admin.v1.Actor
+	62,  // 64: murmur.admin.v1.ListCaseReportsResponse.reports:type_name -> murmur.admin.v1.Report
+	76,  // 65: murmur.admin.v1.Report.create_time:type_name -> google.protobuf.Timestamp
+	1,   // 66: murmur.admin.v1.Report.subject:type_name -> murmur.admin.v1.Subject
+	5,   // 67: murmur.admin.v1.Report.resolution:type_name -> murmur.admin.v1.Resolution
+	3,   // 68: murmur.admin.v1.Report.note_withheld:type_name -> murmur.admin.v1.Withheld
+	5,   // 69: murmur.admin.v1.SettleCaseRequest.resolution:type_name -> murmur.admin.v1.Resolution
+	76,  // 70: murmur.admin.v1.UserActivity.delete_time:type_name -> google.protobuf.Timestamp
+	45,  // 71: murmur.admin.v1.UserActivity.posts:type_name -> murmur.admin.v1.Post
+	52,  // 72: murmur.admin.v1.UserActivity.comments:type_name -> murmur.admin.v1.Comment
+	62,  // 73: murmur.admin.v1.UserActivity.reports:type_name -> murmur.admin.v1.Report
+	57,  // 74: murmur.admin.v1.UserActivity.cases:type_name -> murmur.admin.v1.Case
+	62,  // 75: murmur.admin.v1.ListUserReportsResponse.reports:type_name -> murmur.admin.v1.Report
+	76,  // 76: murmur.admin.v1.ListAuditEventsRequest.since:type_name -> google.protobuf.Timestamp
+	76,  // 77: murmur.admin.v1.ListAuditEventsRequest.until:type_name -> google.protobuf.Timestamp
+	70,  // 78: murmur.admin.v1.ListAuditEventsResponse.events:type_name -> murmur.admin.v1.AuditEvent
+	76,  // 79: murmur.admin.v1.AuditEvent.time:type_name -> google.protobuf.Timestamp
+	75,  // 80: murmur.admin.v1.AuditEvent.attributes:type_name -> murmur.admin.v1.AuditEvent.AttributesEntry
+	6,   // 81: murmur.admin.v1.AdminService.GetOperator:input_type -> murmur.admin.v1.GetOperatorRequest
+	8,   // 82: murmur.admin.v1.AdminService.ListApps:input_type -> murmur.admin.v1.ListAppsRequest
+	16,  // 83: murmur.admin.v1.AdminService.GetApp:input_type -> murmur.admin.v1.GetAppRequest
+	17,  // 84: murmur.admin.v1.AdminService.CreateApp:input_type -> murmur.admin.v1.CreateAppRequest
+	18,  // 85: murmur.admin.v1.AdminService.UpdateApp:input_type -> murmur.admin.v1.UpdateAppRequest
+	19,  // 86: murmur.admin.v1.AdminService.SetWardKey:input_type -> murmur.admin.v1.SetWardKeyRequest
+	20,  // 87: murmur.admin.v1.AdminService.DeleteApp:input_type -> murmur.admin.v1.DeleteAppRequest
+	22,  // 88: murmur.admin.v1.AdminService.ListAppKeys:input_type -> murmur.admin.v1.ListAppKeysRequest
+	25,  // 89: murmur.admin.v1.AdminService.CreateAppKey:input_type -> murmur.admin.v1.CreateAppKeyRequest
+	27,  // 90: murmur.admin.v1.AdminService.RevokeAppKey:input_type -> murmur.admin.v1.RevokeAppKeyRequest
+	29,  // 91: murmur.admin.v1.AdminService.GetWebhook:input_type -> murmur.admin.v1.GetWebhookRequest
+	31,  // 92: murmur.admin.v1.AdminService.SaveWebhook:input_type -> murmur.admin.v1.SaveWebhookRequest
+	32,  // 93: murmur.admin.v1.AdminService.DeleteWebhook:input_type -> murmur.admin.v1.DeleteWebhookRequest
+	34,  // 94: murmur.admin.v1.AdminService.GetWordList:input_type -> murmur.admin.v1.GetWordListRequest
+	36,  // 95: murmur.admin.v1.AdminService.SaveWordList:input_type -> murmur.admin.v1.SaveWordListRequest
+	38,  // 96: murmur.admin.v1.AdminService.GetOverview:input_type -> murmur.admin.v1.GetOverviewRequest
+	42,  // 97: murmur.admin.v1.AdminService.ListPosts:input_type -> murmur.admin.v1.ListPostsRequest
+	44,  // 98: murmur.admin.v1.AdminService.GetPost:input_type -> murmur.admin.v1.GetPostRequest
+	46,  // 99: murmur.admin.v1.AdminService.ListPostComments:input_type -> murmur.admin.v1.ListPostCommentsRequest
+	48,  // 100: murmur.admin.v1.AdminService.TakeDownPost:input_type -> murmur.admin.v1.TakeDownPostRequest
+	49,  // 101: murmur.admin.v1.AdminService.ListComments:input_type -> murmur.admin.v1.ListCommentsRequest
+	51,  // 102: murmur.admin.v1.AdminService.GetComment:input_type -> murmur.admin.v1.GetCommentRequest
+	53,  // 103: murmur.admin.v1.AdminService.TakeDownComment:input_type -> murmur.admin.v1.TakeDownCommentRequest
+	54,  // 104: murmur.admin.v1.AdminService.ListCases:input_type -> murmur.admin.v1.ListCasesRequest
+	56,  // 105: murmur.admin.v1.AdminService.GetCase:input_type -> murmur.admin.v1.GetCaseRequest
+	60,  // 106: murmur.admin.v1.AdminService.ListCaseReports:input_type -> murmur.admin.v1.ListCaseReportsRequest
+	63,  // 107: murmur.admin.v1.AdminService.SettleCase:input_type -> murmur.admin.v1.SettleCaseRequest
+	64,  // 108: murmur.admin.v1.AdminService.GetUserActivity:input_type -> murmur.admin.v1.GetUserActivityRequest
+	66,  // 109: murmur.admin.v1.AdminService.ListUserReports:input_type -> murmur.admin.v1.ListUserReportsRequest
+	68,  // 110: murmur.admin.v1.AdminService.ListAuditEvents:input_type -> murmur.admin.v1.ListAuditEventsRequest
+	7,   // 111: murmur.admin.v1.AdminService.GetOperator:output_type -> murmur.admin.v1.Operator
+	9,   // 112: murmur.admin.v1.AdminService.ListApps:output_type -> murmur.admin.v1.ListAppsResponse
+	11,  // 113: murmur.admin.v1.AdminService.GetApp:output_type -> murmur.admin.v1.AppSettings
+	11,  // 114: murmur.admin.v1.AdminService.CreateApp:output_type -> murmur.admin.v1.AppSettings
+	11,  // 115: murmur.admin.v1.AdminService.UpdateApp:output_type -> murmur.admin.v1.AppSettings
+	11,  // 116: murmur.admin.v1.AdminService.SetWardKey:output_type -> murmur.admin.v1.AppSettings
+	21,  // 117: murmur.admin.v1.AdminService.DeleteApp:output_type -> murmur.admin.v1.DeleteAppResponse
+	23,  // 118: murmur.admin.v1.AdminService.ListAppKeys:output_type -> murmur.admin.v1.ListAppKeysResponse
+	26,  // 119: murmur.admin.v1.AdminService.CreateAppKey:output_type -> murmur.admin.v1.CreateAppKeyResponse
+	28,  // 120: murmur.admin.v1.AdminService.RevokeAppKey:output_type -> murmur.admin.v1.RevokeAppKeyResponse
+	30,  // 121: murmur.admin.v1.AdminService.GetWebhook:output_type -> murmur.admin.v1.WebhookSettings
+	30,  // 122: murmur.admin.v1.AdminService.SaveWebhook:output_type -> murmur.admin.v1.WebhookSettings
+	33,  // 123: murmur.admin.v1.AdminService.DeleteWebhook:output_type -> murmur.admin.v1.DeleteWebhookResponse
+	35,  // 124: murmur.admin.v1.AdminService.GetWordList:output_type -> murmur.admin.v1.WordList
+	35,  // 125: murmur.admin.v1.AdminService.SaveWordList:output_type -> murmur.admin.v1.WordList
+	39,  // 126: murmur.admin.v1.AdminService.GetOverview:output_type -> murmur.admin.v1.Overview
+	43,  // 127: murmur.admin.v1.AdminService.ListPosts:output_type -> murmur.admin.v1.ListPostsResponse
+	45,  // 128: murmur.admin.v1.AdminService.GetPost:output_type -> murmur.admin.v1.Post
+	47,  // 129: murmur.admin.v1.AdminService.ListPostComments:output_type -> murmur.admin.v1.ListPostCommentsResponse
+	45,  // 130: murmur.admin.v1.AdminService.TakeDownPost:output_type -> murmur.admin.v1.Post
+	50,  // 131: murmur.admin.v1.AdminService.ListComments:output_type -> murmur.admin.v1.ListCommentsResponse
+	52,  // 132: murmur.admin.v1.AdminService.GetComment:output_type -> murmur.admin.v1.Comment
+	52,  // 133: murmur.admin.v1.AdminService.TakeDownComment:output_type -> murmur.admin.v1.Comment
+	55,  // 134: murmur.admin.v1.AdminService.ListCases:output_type -> murmur.admin.v1.ListCasesResponse
+	57,  // 135: murmur.admin.v1.AdminService.GetCase:output_type -> murmur.admin.v1.Case
+	61,  // 136: murmur.admin.v1.AdminService.ListCaseReports:output_type -> murmur.admin.v1.ListCaseReportsResponse
+	57,  // 137: murmur.admin.v1.AdminService.SettleCase:output_type -> murmur.admin.v1.Case
+	65,  // 138: murmur.admin.v1.AdminService.GetUserActivity:output_type -> murmur.admin.v1.UserActivity
+	67,  // 139: murmur.admin.v1.AdminService.ListUserReports:output_type -> murmur.admin.v1.ListUserReportsResponse
+	69,  // 140: murmur.admin.v1.AdminService.ListAuditEvents:output_type -> murmur.admin.v1.ListAuditEventsResponse
+	111, // [111:141] is the sub-list for method output_type
+	81,  // [81:111] is the sub-list for method input_type
+	81,  // [81:81] is the sub-list for extension type_name
+	81,  // [81:81] is the sub-list for extension extendee
+	0,   // [0:81] is the sub-list for field type_name
 }
 
 func init() { file_murmur_admin_v1_admin_proto_init() }
@@ -3867,8 +5745,8 @@ func file_murmur_admin_v1_admin_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_murmur_admin_v1_admin_proto_rawDesc), len(file_murmur_admin_v1_admin_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   40,
+			NumEnums:      6,
+			NumMessages:   70,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
