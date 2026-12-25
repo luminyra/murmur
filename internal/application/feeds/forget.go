@@ -23,6 +23,11 @@ func (s *Service) UserDeleted(ctx context.Context, u User) error {
 	return nil
 }
 
+// Kept is how much there is of a user.
+type Kept struct {
+	Posts, Comments, Reactions, Subscriptions, Memberships, Pairs, Reports, Cases int
+}
+
 func validID(id string) bool { return feed.CheckID("user", id) == nil }
 
 // forgetRows deletes up to Limit rows of User with one of the Forget methods

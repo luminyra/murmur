@@ -2,11 +2,16 @@
 //
 //	murmur -config murmur.toml        serve
 //	murmur check -config murmur.toml  validate the configuration and exit
+//	murmur user delete APP [ID...] [-yes] [-config murmur.toml]
+//	                              find the users whom ward deleted without murmur
+//	                              hearing of it, and with -yes delete what murmur
+//	                              keeps of them
 //	murmur version                    print the version
 package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -27,6 +32,11 @@ func run(ctx context.Context, args []string, stdout io.Writer, lookup func(strin
 	switch command {
 	case "check":
 		return check(args[1:], stdout, lookup)
+	case "user":
+		if len(args) < 2 || args[1] != "delete" {
+			return srv.UsageError(errors.New("usage: murmur user delete APP [ID...] [-yes] [-config murmur.toml]"))
+		}
+		return murmur.DeleteUsers(ctx, args[2:], murmur.Options{Version: srv.Version(), Lookup: lookup}, stdout)
 	case "version":
 		_, err := fmt.Fprintln(stdout, srv.Version())
 		return err
