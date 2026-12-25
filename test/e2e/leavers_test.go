@@ -41,7 +41,7 @@ func wardOf(t *testing.T, app, key, here string) *httptest.Server {
 
 // atWard returns the path of the configuration in from, with ward's keys, and
 // so ward, at url.
-func atWard(t *testing.T, from, url, more string) string {
+func atWard(t *testing.T, from, url string) string {
 	t.Helper()
 	raw, err := os.ReadFile(from)
 	if err != nil {
@@ -49,7 +49,7 @@ func atWard(t *testing.T, from, url, more string) string {
 	}
 	text := regexp.MustCompile(`(?m)^jwks_url = .*$`).ReplaceAllLiteralString(string(raw), `jwks_url = "`+url+`/.well-known/jwks.json"`)
 	path := filepath.Join(t.TempDir(), "config.toml")
-	if err := os.WriteFile(path, []byte(text+more), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return path
@@ -62,7 +62,7 @@ func wardID(n int) string { return fmt.Sprintf("0193c3b0-0000-7000-8000-%012d", 
 func TestDeleteUsers(t *testing.T) {
 	here, gone, agent, silent := wardID(1), wardID(2), "machine_"+wardID(3), wardID(4)
 	ward := wardOf(t, shop, "sk_1", here)
-	e := start(t)
+	e := startWith(t, settings{moved: "[ward.secret_keys]\nshop = \"sk_1\"\n"})
 	post := e.post(here, murmursdk.Everyone("text"))
 	e.post(gone, murmursdk.Everyone("text"))
 	e.comment(gone, post, "")
@@ -72,7 +72,7 @@ func TestDeleteUsers(t *testing.T) {
 	if _, _, err := e.blog.PostAs(t.Context(), gone, "1", murmursdk.Everyone("text")); err != nil {
 		t.Fatal(err)
 	}
-	config := atWard(t, e.config, ward.URL, "\n[ward.secret_keys]\nshop = \"sk_1\"\n")
+	config := atWard(t, e.config, ward.URL)
 	run := func(args ...string) (string, error) {
 		var out strings.Builder
 		err := murmur.DeleteUsers(t.Context(), append(args, "-config", config), murmur.Options{

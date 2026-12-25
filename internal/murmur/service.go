@@ -22,9 +22,13 @@ import (
 	"github.com/luminyra/ioc"
 	adminv1 "github.com/luminyra/murmur/api/gen/go/murmur/admin/v1"
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
+	"github.com/luminyra/murmur/internal/adapter/endpoints"
+	"github.com/luminyra/murmur/internal/adapter/live"
+	"github.com/luminyra/murmur/internal/adapter/persistence"
 	"github.com/luminyra/murmur/internal/adapter/persistence/migrations"
 	"github.com/luminyra/murmur/internal/application/console"
 	"github.com/luminyra/murmur/internal/application/feeds"
+	"github.com/luminyra/murmur/internal/application/settings"
 	"github.com/luminyra/murmur/internal/port/rpc"
 	"github.com/luminyra/obs/oteldove"
 	"github.com/luminyra/obs/otelhail"
@@ -33,6 +37,7 @@ import (
 	"github.com/luminyra/obs/oteltrans"
 	"github.com/luminyra/obs/telemetry"
 	"github.com/luminyra/resil"
+	"github.com/luminyra/seal/safe"
 	"github.com/luminyra/srv"
 	"github.com/luminyra/tick"
 	"github.com/luminyra/trans"
@@ -41,6 +46,7 @@ import (
 	"github.com/luminyra/wake"
 	wardevent "github.com/luminyra/ward/event"
 	wardsdk "github.com/luminyra/ward/sdk"
+	"github.com/luminyra/ward/sdk/apps"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -96,7 +102,7 @@ func registerService(c *ioc.Container) {
 			return nil, srv.UsageError(err)
 		}
 		lifecycle.Check("postgres", db.Ping)
-		service := c.Need[*feeds.Service]()
+		service, use := c.Need[*feeds.Service](), c.Need[*live.Settings]()
 		s := &Service{lifecycle: lifecycle, webhook: &webhook{events: wardEvents(service), logger: logger}, logger: logger}
 		if err := s.webhook.apply(cfg.Ward.Webhook); err != nil {
 			return nil, srv.UsageError(err)
@@ -109,7 +115,7 @@ func registerService(c *ioc.Container) {
 		if !cfg.Internal.Disabled {
 			internal := lifecycle.InternalServer(cfg.Internal.Addr, map[string]http.Handler{
 				"GET /metrics":                  c.Need[*telemetry.Instruments]().PrometheusHandler(),
-				"POST " + cfg.Ward.Webhook.Path: s.webhook,
+				"POST " + cfg.Ward.Webhook.Path: loaded(use, s.webhook),
 			})
 			addrs["internal"] = internal.Addr
 			lifecycle.Add(srv.Serve("internal", internal))
@@ -125,6 +131,10 @@ func registerService(c *ioc.Container) {
 		}
 		lifecycle.Add(
 			srv.Hook("migrations", func(ctx context.Context) error { return db.Migrate(ctx, migrations.FS) }, nil),
+			srv.Hook("settings", func(ctx context.Context) error {
+				return loadSettings(ctx, c.Need[*persistence.Store]().Settings(), c.Need[*safe.Keyring](), use, logger)
+			}, nil),
+			srv.Worker("settings-watch", use.Run),
 			srv.Serve("webhooks", dispatcher),
 			srv.Worker("jobs", newJobs(c).run),
 		)
@@ -137,9 +147,6 @@ func registerService(c *ioc.Container) {
 				return nil, fmt.Errorf("ward.events: %w", err)
 			}
 			lifecycle.Add(srv.Serve("ward-events", consumer))
-		}
-		for app, words := range c.Need[wordLists]() {
-			lifecycle.Add(srv.Worker("filter "+app, words.Run))
 		}
 		lifecycle.Add(srv.Serve("server", server))
 		if announcer != nil {
@@ -155,7 +162,7 @@ func registerService(c *ioc.Container) {
 					logger.Info("listening", slog.String("listener", name), slog.String("address", a.String()))
 				}
 			}
-			logger.Info("serving", slog.Any("apps", cfg.names()))
+			logger.Info("serving", slog.Any("apps", use.On()))
 			if started != nil {
 				started(bound)
 			}
@@ -165,16 +172,29 @@ func registerService(c *ioc.Container) {
 	})
 }
 
+// loaded answers 503 until murmur knows its apps: the internal listener is up
+// before the database is ready, and what is of an unknown app is dropped.
+func loaded(use *live.Settings, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if use.Get() == nil {
+			w.Header().Set("Retry-After", "5")
+			http.Error(w, "starting", http.StatusServiceUnavailable)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // newServer serves murmur's API over gRPC and HTTP/JSON.
 func newServer(c *ioc.Container, lifecycle *srv.App) (*rest.Server, error) {
 	cfg, logger := c.Need[Config](), c.Need[*slog.Logger]()
-	auth := rpc.NewAuth(cfg.callers(), c.Need[*wardsdk.Verifier]())
+	auth := &rpc.Auth{Apps: c.Need[*live.Settings](), Verifier: c.Need[*apps.Verifier]()}
 	id := c.Need[membership]().identity
 	var operators *rpc.Operators
 	var httpMiddleware []func(http.Handler) http.Handler
 	crossOrigin := http.NewCrossOriginProtection()
 	if k := cfg.Console; k.App != "" {
-		operators = &rpc.Operators{Verifier: c.Need[consoleVerifier]().Verifier, AdminRoles: k.AdminRoles, ViewerRoles: k.ViewerRoles}
+		operators = &rpc.Operators{Verifier: c.Need[consoleVerifier]().Verifier, AdminRoles: k.AdminRoles, SettingsRoles: k.SettingsRoles, ViewerRoles: k.ViewerRoles}
 		if len(k.CORSOrigins) > 0 {
 			httpMiddleware = append(httpMiddleware, consoleCORS(k.CORSOrigins))
 		}
@@ -206,7 +226,8 @@ func newServer(c *ioc.Container, lifecycle *srv.App) (*rest.Server, error) {
 		return nil, err
 	}
 	if operators != nil {
-		if err := adminv1.RegisterAdminServiceTrans(server.Gateway(), &rpc.Admin{Console: c.Need[*console.Service](), Service: service}); err != nil {
+		admin := &rpc.Admin{Console: c.Need[*console.Service](), Service: service, Settings: c.Need[*settings.Service](), Live: c.Need[*live.Settings]()}
+		if err := adminv1.RegisterAdminServiceTrans(server.Gateway(), admin); err != nil {
 			return nil, err
 		}
 	}
@@ -218,7 +239,7 @@ func newServer(c *ioc.Container, lifecycle *srv.App) (*rest.Server, error) {
 // murmur's.
 func consoleCORS(origins []string) func(http.Handler) http.Handler {
 	cors := trans.CORS(trans.CORSConfig{
-		AllowedOrigins: origins, AllowedMethods: []string{http.MethodGet, http.MethodPost},
+		AllowedOrigins: origins, AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete},
 		AllowedHeaders: []string{"Authorization", "Content-Type"}, MaxAge: time.Hour,
 	})
 	return func(next http.Handler) http.Handler {
@@ -259,24 +280,8 @@ func eventStream(cfg Events) jetstream.StreamConfig {
 // newDispatcher posts the queued events to the apps' webhook endpoints.
 func newDispatcher(c *ioc.Container) (*hail.Dispatcher, error) {
 	cfg, ins := c.Need[Config](), c.Need[*telemetry.Instruments]()
-	endpoints := cfg.endpoints()
-	sender := &hail.Sender{UserAgent: "murmur"}
-	if cfg.Webhooks.AllowPrivateNetworks {
-		// The operator names the URLs; hail's default client refuses
-		// internal addresses.
-		base := http.DefaultTransport.(*http.Transport).Clone()
-		base.MaxIdleConnsPerHost = hail.DefaultInFlight
-		sender.Client = &http.Client{
-			Transport:     base,
-			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		}
-	}
-	return hail.NewDispatcher(c.Need[*hail.Queue](), hail.ResolverFunc(func(_ context.Context, app string) (hail.Endpoint, error) {
-		if ep, ok := endpoints[app]; ok {
-			return ep, nil
-		}
-		return hail.Endpoint{}, hail.ErrNoEndpoint
-	}), hail.DispatcherConfig{
+	sender := &hail.Sender{UserAgent: "murmur", Client: c.Need[*endpoints.Endpoints]().Client()}
+	return hail.NewDispatcher(c.Need[*hail.Queue](), hail.ResolverFunc(c.Need[*live.Settings]().Endpoint), hail.DispatcherConfig{
 		Lifetime: cfg.Webhooks.Lifetime, Timeout: cfg.Webhooks.Timeout, Logger: c.Need[*slog.Logger](), Send: sender.Send,
 		Middleware: []hail.Middleware{otelhail.Middleware(ins)}, Extract: otelhail.Extract(ins), OnOutcome: otelhail.OnOutcome(ins, nil),
 	})

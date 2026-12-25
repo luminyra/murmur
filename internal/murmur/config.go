@@ -5,6 +5,7 @@ package murmur
 import (
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"net/netip"
 	"os"
@@ -17,27 +18,24 @@ import (
 	"github.com/luminyra/conf/consul"
 	discovery "github.com/luminyra/disc/consul"
 	dovenats "github.com/luminyra/dove/nats"
-	"github.com/luminyra/hail"
-	"github.com/luminyra/murmur/internal/adapter/filter"
-	"github.com/luminyra/murmur/internal/application/feeds"
-	"github.com/luminyra/murmur/internal/port/rpc"
 	"github.com/luminyra/obs/telemetry"
 	"github.com/luminyra/seal"
+	"github.com/luminyra/seal/safe"
 	"github.com/luminyra/seal/workload"
 	"github.com/luminyra/sl"
 	"github.com/luminyra/srv"
 )
 
-// Config is the whole configuration. murmur reloads it while it runs, but
-// only the webhook secrets under ward.webhook take effect at once; a change
-// to any other setting, tagged reload:"restart", is logged and waits for the
-// next start. The word lists reload on their own.
+// Config is what murmur needs to start. The apps, their keys, rules, webhooks
+// and word lists are in the database, where operators change them. murmur
+// reloads it while it runs, but only the webhook secrets under ward.webhook take
+// effect at once; a change to any other setting, tagged reload:"restart", is
+// logged and waits for the next start.
 type Config struct {
-	// Apps are the ward apps murmur serves. Each has posts, audiences and
-	// rules of its own.
-	Apps []App `toml:"apps" reload:"restart"`
-	Auth Auth  `toml:"auth" env:"AUTH" reload:"restart"`
-	Ward Ward  `toml:"ward" env:"WARD"`
+	// Secrets are the keys that seal what murmur keeps of others' secrets.
+	Secrets safe.Config `toml:"secrets" env:"SECRETS" reload:"restart"`
+	Auth    Auth        `toml:"auth" env:"AUTH" reload:"restart"`
+	Ward    Ward        `toml:"ward" env:"WARD"`
 	// Console serves the API of murmur's web console to its operators.
 	Console       Console         `toml:"console" env:"CONSOLE" reload:"restart"`
 	Audiences     Audiences       `toml:"audiences" env:"AUDIENCES" reload:"restart"`
@@ -64,123 +62,19 @@ type Config struct {
 	Identity workload.Config `toml:"identity" env:"IDENTITY" reload:"restart"`
 }
 
-// App is a ward app that murmur serves. Configuration tags do not reach
-// inside the list of apps, so its defaults are filled in by its methods.
-type App struct {
-	// ID is the app's ID, the aud of its access tokens.
-	ID string `toml:"id"`
-	// Name is what the log and the console call the app. Empty is its ID.
-	Name string `toml:"name"`
-	// Keys are the murmur_sk_ keys its backends call murmur with. List the
-	// old and the new one while a key rotates.
-	Keys []string `toml:"keys" secret:"true"`
-	// Machines lets ward's machines of the app, such as its agents, use the
-	// feed as its users do.
-	Machines bool `toml:"machines"`
-	// Subscriptions says who writes them: backend, the default, or users,
-	// each their own.
-	Subscriptions string `toml:"subscriptions"`
-	// AttachmentPrefix, when set, starts the key of every attachment of a
-	// user's post; {author} in it is the user's ID, as in "{author}/". It
-	// keeps users from posting each other's files.
-	AttachmentPrefix string `toml:"attachment_prefix"`
-	// Reactions are the kinds of reaction, in the order posts show them.
-	Reactions []Reaction `toml:"reactions"`
-	// Reports lets users report posts and comments to murmur's operators.
-	Reports Reports `toml:"reports"`
-	// Limits bound what one user does, across replicas.
-	Limits Limits `toml:"limits"`
-	// Filter checks texts against word lists.
-	Filter Filter `toml:"filter"`
-	// Webhook is the app's endpoint for the events it takes. Empty, or not
-	// enabled, sends none.
-	Webhook *AppWebhook `toml:"webhook"`
-}
+// Scheme starts murmur's sealed values: "muenc1:<key ID>:<base64url>", the text
+// form of seal/safe under murmur's own label.
+const Scheme = "muenc1"
 
-// Reaction is a kind of reaction of an app, which users set on a post once
-// each.
-type Reaction struct {
-	// Name is what clients call it, in lower snake case, such as like.
-	Name string `toml:"name"`
-	// Private shows it to the user who set it alone, who can list the posts
-	// it is on, such as those they kept. It has no count and no event.
-	Private bool `toml:"private"`
-}
-
-// Reports says whether an app's users may report posts and comments.
-type Reports struct {
-	Enabled bool `toml:"enabled"`
-	// Kinds are what they choose from, in lower snake case, such as spam.
-	Kinds []string `toml:"kinds"`
-}
-
-// Limits are the rates of an app's users. One left out has its default.
-type Limits struct {
-	Posts         *Rate `toml:"posts"`
-	Comments      *Rate `toml:"comments"`
-	Reactions     *Rate `toml:"reactions"`
-	Subscriptions *Rate `toml:"subscriptions"`
-	Reports       *Rate `toml:"reports"`
-}
-
-// Rate is how many of something a user may do per window.
-type Rate struct {
-	// Max is how many. Zero is no limit.
-	Max    int           `toml:"max"`
-	Window time.Duration `toml:"window"`
-}
-
-// rates returns the rate of each action, the defaults filled in.
-func (l Limits) rates() map[feeds.Action]Rate {
-	out := map[feeds.Action]Rate{
-		feeds.Posting: {30, time.Hour}, feeds.Commenting: {60, 10 * time.Minute},
-		feeds.Reacting: {300, 10 * time.Minute}, feeds.Subscribing: {200, time.Hour},
-		feeds.Reporting: {20, time.Hour},
+// keyring returns the keys that seal the secrets of webhooks and the apps' ward
+// keys in the database: the current one seals, and it and the previous ones
+// open.
+func (c *Config) keyring() (*safe.Keyring, error) {
+	ring, err := c.Secrets.Keyring()
+	if err != nil {
+		return nil, fmt.Errorf("secrets.%w", err)
 	}
-	for a, r := range map[feeds.Action]*Rate{feeds.Posting: l.Posts, feeds.Commenting: l.Comments, feeds.Reacting: l.Reactions, feeds.Subscribing: l.Subscriptions, feeds.Reporting: l.Reports} {
-		if r != nil {
-			out[a] = *r
-		}
-	}
-	return out
-}
-
-// Filter checks the texts of an app's posts and comments against word lists.
-type Filter struct {
-	// Mode is off, the default, mask or reject.
-	Mode filter.Mode `toml:"mode"`
-	// Words are glob patterns of comb word list files.
-	Words []string `toml:"words"`
-	// Reload is how often the files are read again. Zero is a minute.
-	Reload time.Duration `toml:"reload"`
-}
-
-// enabled reports whether the filter checks anything.
-func (f Filter) enabled() bool { return f.Mode != "" && f.Mode != filter.Off }
-
-// AppWebhook is an app's webhook endpoint.
-type AppWebhook struct {
-	// Enabled sends to the endpoint. One not enabled gets nothing, and its
-	// other settings are not checked.
-	Enabled bool   `toml:"enabled"`
-	URL     string `toml:"url"`
-	// Secrets sign each request, as Standard Webhooks describes: whsec_
-	// secrets, each of which the endpoint may verify with.
-	Secrets []string `toml:"secrets" secret:"true"`
-	// Events are the event types the endpoint takes, such as post.created or
-	// comment.*. Empty is all of them.
-	Events []string `toml:"events"`
-}
-
-// Endpoint returns the hail endpoint of w.
-func (w AppWebhook) Endpoint() hail.Endpoint {
-	ep := hail.Endpoint{URL: w.URL, Types: w.Events}
-	for _, s := range w.Secrets {
-		if secret, err := hail.ParseSecret(s); err == nil {
-			ep.Secrets = append(ep.Secrets, secret)
-		}
-	}
-	return ep
+	return ring.WithScheme(Scheme), nil
 }
 
 // Auth says how users are authenticated: by ward's access tokens, and by the
@@ -202,10 +96,6 @@ type Auth struct {
 type Ward struct {
 	Events  WardEvents `toml:"events" env:"EVENTS" reload:"restart"`
 	Webhook Webhook    `toml:"webhook" env:"WEBHOOK"`
-	// SecretKeys are the apps' sk_ secret keys at ward, by app ID, with which
-	// "murmur user delete" asks who was deleted. The murmur that serves does not
-	// use them.
-	SecretKeys map[string]string `toml:"secret_keys" secret:"true"`
 }
 
 // Console says who may use murmur's web console, which calls AdminService
@@ -215,10 +105,13 @@ type Console struct {
 	// AdminService takes. Empty, murmur does not serve AdminService.
 	App string `toml:"app" env:"APP"`
 	// AdminRoles are the roles in that app that let someone read, take down
-	// and settle, and ViewerRoles those that let them read, but for what is
-	// not for everyone.
-	AdminRoles  []string `toml:"admin_roles" env:"ADMIN_ROLES" default:"murmur.admin"`
-	ViewerRoles []string `toml:"viewer_roles" env:"VIEWER_ROLES" default:"murmur.viewer"`
+	// and settle, SettingsRoles those that let them change which apps murmur
+	// serves and how, and make keys for their backends, and ViewerRoles those
+	// that only let them read. Neither of the first two includes the other, and
+	// what is not for everyone is for the first alone.
+	AdminRoles    []string `toml:"admin_roles" env:"ADMIN_ROLES" default:"murmur.admin"`
+	SettingsRoles []string `toml:"settings_roles" env:"SETTINGS_ROLES" default:"murmur.settings"`
+	ViewerRoles   []string `toml:"viewer_roles" env:"VIEWER_ROLES" default:"murmur.viewer"`
 	// CORSOrigins are the origins that the console is served from, such as
 	// https://console.example.com. Pages of others cannot call AdminService.
 	CORSOrigins []string `toml:"cors_origins" env:"CORS_ORIGINS"`
@@ -277,10 +170,11 @@ type Webhooks struct {
 	// Lifetime is how long a webhook that keeps failing is tried.
 	Lifetime time.Duration `toml:"lifetime" env:"LIFETIME" default:"24h"`
 	Timeout  time.Duration `toml:"timeout" env:"TIMEOUT" default:"10s"`
-	// AllowPrivateNetworks lets the apps' webhook URLs reach private,
-	// loopback and link-local addresses, for apps on murmur's own network.
-	// Off, such addresses are refused against server-side request forgery.
-	AllowPrivateNetworks bool `toml:"allow_private_networks" env:"ALLOW_PRIVATE_NETWORKS"`
+	// AllowNetworks are the internal networks that webhooks may be in, for apps
+	// on murmur's own network. murmur refuses every other address that is not
+	// public, since webhooks are set up while it runs: whoever may do that could
+	// otherwise have murmur call what only murmur can reach.
+	AllowNetworks []netip.Prefix `toml:"allow_networks" env:"ALLOW_NETWORKS"`
 }
 
 // Events publishes murmur's events to NATS JetStream.
@@ -382,47 +276,6 @@ func WatchConfig(args []string, lookup func(string) (string, bool), out io.Write
 		return nil, srv.UsageError(err)
 	}
 	return live, err
-}
-
-// AppIDs returns the IDs of the apps.
-func (c *Config) AppIDs() []string {
-	ids := make([]string, len(c.Apps))
-	for i, a := range c.Apps {
-		ids[i] = a.ID
-	}
-	return ids
-}
-
-// names returns what the log calls the apps.
-func (c *Config) names() []string {
-	names := make([]string, len(c.Apps))
-	for i, a := range c.Apps {
-		if names[i] = a.Name; names[i] == "" {
-			names[i] = a.ID
-		}
-	}
-	return names
-}
-
-// callers returns who may call for each app.
-func (c *Config) callers() map[string]rpc.App {
-	out := map[string]rpc.App{}
-	for _, a := range c.Apps {
-		out[a.ID] = rpc.App{Keys: a.Keys, Machines: a.Machines}
-	}
-	return out
-}
-
-// endpoints returns the enabled webhook endpoints of the apps by app ID.
-// Only they are sent to.
-func (c *Config) endpoints() map[string]hail.Endpoint {
-	out := map[string]hail.Endpoint{}
-	for _, a := range c.Apps {
-		if a.Webhook != nil && a.Webhook.Enabled {
-			out[a.ID] = a.Webhook.Endpoint()
-		}
-	}
-	return out
 }
 
 // usesNATS reports whether murmur connects to NATS.

@@ -17,7 +17,7 @@ const settle = time.Minute
 // Forget deletes what they left. Users of apps that murmur does not serve
 // are nothing to it.
 func (s *Service) UserDeleted(ctx context.Context, u User) error {
-	if _, ok := s.Apps[u.App]; ok && validID(u.ID) {
+	if s.Apps.Has(u.App) && validID(u.ID) {
 		return s.Store.MarkDeleted(ctx, u, s.now())
 	}
 	return nil

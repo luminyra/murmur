@@ -33,7 +33,7 @@ func (h createPost) Handle(ctx context.Context, c CreatePost) (Made, error) {
 	}
 	prefix := ""
 	if !c.ByBackend {
-		prefix = strings.ReplaceAll(s.Apps[app].AttachmentPrefix, "{author}", c.Author.ID)
+		prefix = strings.ReplaceAll(s.Apps.App(app).AttachmentPrefix, "{author}", c.Author.ID)
 	}
 	p, err := feed.NewPost(app, c.Author.ID, c.RequestID, c.ByBackend, c.Content, prefix, s.now())
 	if err != nil {

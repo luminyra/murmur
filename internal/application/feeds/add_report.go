@@ -82,7 +82,7 @@ func (h addReport) Handle(ctx context.Context, c AddReport) (Reported, error) {
 
 // Report reports a post, or with commentID a comment of it, for u.
 func (s *Service) Report(ctx context.Context, c AddReport) (Reported, error) {
-	kinds := s.Apps[c.App].ReportKinds
+	kinds := s.Apps.App(c.App).ReportKinds
 	if len(kinds) == 0 {
 		return Reported{}, feed.ErrReportsOff
 	}

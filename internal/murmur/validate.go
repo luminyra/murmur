@@ -4,32 +4,17 @@ import (
 	"cmp"
 	"net"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	dovenats "github.com/luminyra/dove/nats"
 	"github.com/luminyra/hail"
-	"github.com/luminyra/murmur/event"
-	"github.com/luminyra/murmur/internal/adapter/filter"
-	"github.com/luminyra/murmur/internal/domain/feed"
-	"github.com/luminyra/murmur/internal/port/rpc"
+	"github.com/luminyra/murmur/internal/adapter/endpoints"
+	"github.com/luminyra/murmur/internal/application/settings"
 	"github.com/luminyra/seal/box"
 	"github.com/luminyra/seal/pass"
 	"github.com/luminyra/veto"
 )
-
-// MinKeyLength is the shortest backend key: murmur_sk_ and 32 more
-// characters.
-const MinKeyLength = len(rpc.KeyPrefix) + 32
-
-// maxReactions bounds the kinds of reaction, each of which every post in a
-// list is read for.
-const maxReactions = 10
-
-// maxReportKinds bounds the kinds of report, which a case counts apart.
-const maxReportKinds = 30
 
 func at(list string, i int) string { return list + "[" + strconv.Itoa(i) + "]" }
 
@@ -57,14 +42,13 @@ func httpURL(s string) bool {
 // time; the rest relates one to another.
 func (c *Config) Validate() error {
 	var p veto.Collector
-	c.validateApps(&p)
+	if _, err := c.keyring(); err != nil {
+		field, message, _ := strings.Cut(err.Error(), ": ") // never holds a key.
+		p.Addf(field, "%s", message)
+	}
 	p.Check("auth", c.Auth.validate())
 	p.Check("ward", c.Ward.validate())
 	p.Check("console", c.Console.validate())
-	if c.Console.App != "" && slices.Contains(c.AppIDs(), c.Console.App) {
-		// The backend of an app that murmur serves can give its users roles.
-		p.Addf("console.app", "must be an app of its own, not one of apps")
-	}
 	if c.Ward.Webhook.Configured() && c.Internal.Disabled {
 		p.Addf("ward.webhook", "is served on the internal listener, which is disabled")
 	}
@@ -85,6 +69,9 @@ func (c *Config) Validate() error {
 	if c.Webhooks.Lifetime <= 0 || c.Webhooks.Timeout <= 0 {
 		p.Addf("webhooks", "lifetime and timeout must be positive")
 	}
+	if _, err := endpoints.New(c.Webhooks.AllowNetworks); err != nil {
+		p.Addf("webhooks.allow_networks", "must be networks such as 10.1.2.0/24")
+	}
 	if c.Cleanup.Interval <= 0 || c.Cleanup.Batch < 1 {
 		p.Addf("cleanup", "interval and batch must be positive")
 	}
@@ -95,103 +82,6 @@ func (c *Config) Validate() error {
 	address(&p, "grpc.addr", c.GRPC.Addr)
 	if !c.Internal.Disabled {
 		address(&p, "internal.addr", c.Internal.Addr)
-	}
-	return p.Err()
-}
-
-// validateApps checks the apps, whose IDs and keys must differ.
-func (c *Config) validateApps(p *veto.Collector) {
-	if len(c.Apps) == 0 {
-		p.Addf("apps", "must list at least one app")
-	}
-	seen, keys := map[string]bool{}, map[string]bool{}
-	for i, a := range c.Apps {
-		field := at("apps", i)
-		p.Check(field, a.validate())
-		if seen[a.ID] {
-			p.Addf(field+".id", "is listed twice")
-		}
-		seen[a.ID] = true
-		for j, k := range a.Keys {
-			if keys[k] {
-				p.Addf(at(field+".keys", j), "is used twice")
-			}
-			keys[k] = true
-		}
-	}
-	for app := range c.Ward.Webhook.AppSecrets {
-		if !seen[app] {
-			p.Addf("ward.webhook.app_secrets."+app, "is of no app of apps")
-		}
-	}
-}
-
-func appID(id string) bool { return feed.CheckID("id", id) == nil && !strings.Contains(id, "/") }
-
-func (a App) validate() error {
-	var p veto.Collector
-	if !appID(a.ID) {
-		p.Addf("id", "must be an app ID without slashes or spaces")
-	}
-	if len(a.Keys) == 0 {
-		p.Addf("keys", "must list at least one key for the app's backends")
-	}
-	for i, k := range a.Keys {
-		if !strings.HasPrefix(k, rpc.KeyPrefix) || len(k) < MinKeyLength {
-			p.Addf(at("keys", i), "must start with %s and be at least %d characters long", rpc.KeyPrefix, MinKeyLength)
-		}
-	}
-	if a.Subscriptions != "" && a.Subscriptions != "backend" && a.Subscriptions != "users" {
-		p.Addf("subscriptions", "must be backend or users")
-	}
-	if strings.ContainsAny(strings.ReplaceAll(a.AttachmentPrefix, "{author}", ""), "{} ") {
-		p.Addf("attachment_prefix", "may hold {author} and no other braces or spaces")
-	}
-	a.validateReactions(&p)
-	p.Check("reports", a.Reports.validate())
-	for action, r := range a.Limits.rates() {
-		if r.Max < 0 || r.Max > 0 && r.Window < time.Second {
-			p.Addf("limits."+string(action), "max must not be negative, and window at least a second")
-		}
-	}
-	p.Check("filter", a.Filter.validate())
-	if w := a.Webhook; w != nil && w.Enabled {
-		p.Check("webhook", w.validate())
-	}
-	return p.Err()
-}
-
-func (a App) validateReactions(p *veto.Collector) {
-	if len(a.Reactions) > maxReactions {
-		p.Addf("reactions", "must be at most %d", maxReactions)
-	}
-	seen := map[string]bool{}
-	for i, r := range a.Reactions {
-		if feed.CheckReaction("name", r.Name) != nil {
-			p.Addf(at("reactions", i)+".name", "must be 1 to 32 characters of lower snake case")
-		}
-		if seen[r.Name] {
-			p.Addf(at("reactions", i)+".name", "is listed twice")
-		}
-		seen[r.Name] = true
-	}
-}
-
-func (r Reports) validate() error {
-	var p veto.Collector
-	if r.Enabled && len(r.Kinds) == 0 {
-		p.Addf("kinds", "must list the kinds of report that users choose from")
-	}
-	if len(r.Kinds) > maxReportKinds {
-		p.Addf("kinds", "must be at most %d", maxReportKinds)
-	}
-	for i, k := range r.Kinds {
-		if feed.CheckReportKind("kinds", k) != nil {
-			p.Addf(at("kinds", i), "must be 1 to 32 characters of lower snake case")
-		}
-		if slices.Contains(r.Kinds[:i], k) {
-			p.Addf(at("kinds", i), "is listed twice")
-		}
 	}
 	return p.Err()
 }
@@ -207,57 +97,23 @@ func (k Console) validate() error {
 		}
 		return p.Err()
 	}
-	if !appID(k.App) {
+	if !settings.ValidAppID(k.App) {
 		p.Addf("app", "must be an app ID without slashes or spaces")
 	}
-	for field, roles := range map[string][]string{"admin_roles": k.AdminRoles, "viewer_roles": k.ViewerRoles} {
+	for field, roles := range map[string][]string{"admin_roles": k.AdminRoles, "settings_roles": k.SettingsRoles, "viewer_roles": k.ViewerRoles} {
 		for i, r := range roles {
 			if strings.TrimSpace(r) == "" {
 				p.Addf(at(field, i), "must name a role")
 			}
 		}
 	}
-	if len(k.AdminRoles)+len(k.ViewerRoles) == 0 {
+	if len(k.AdminRoles)+len(k.SettingsRoles)+len(k.ViewerRoles) == 0 {
 		p.Addf("admin_roles", "must name a role, or no one could sign in")
 	}
 	for i, o := range k.CORSOrigins {
 		u, err := url.Parse(o)
 		if err != nil || !httpURL(o) || strings.Contains(u.Host, "*") || u.Scheme+"://"+u.Host != o || strings.ToLower(o) != o {
 			p.Addf(at("cors_origins", i), "must be an origin such as https://console.example.com, without a path or wildcard")
-		}
-	}
-	return p.Err()
-}
-
-func (f Filter) validate() error {
-	var p veto.Collector
-	switch f.Mode {
-	case "", filter.Off:
-	case filter.Mask, filter.Reject:
-		if len(f.Words) == 0 {
-			p.Addf("words", "must name word lists when the filter is on")
-		}
-	default:
-		p.Addf("mode", "must be off, mask or reject")
-	}
-	if f.Reload < 0 {
-		p.Addf("reload", "must not be negative")
-	}
-	return p.Err()
-}
-
-func (w AppWebhook) validate() error {
-	var p veto.Collector
-	if !httpURL(w.URL) {
-		p.Addf("url", "must be an http or https URL")
-	}
-	if len(w.Secrets) == 0 {
-		p.Addf("secrets", "must list a webhook secret (whsec_...)")
-	}
-	webhookSecrets(&p, "secrets", w.Secrets)
-	for i, e := range w.Events {
-		if !slices.ContainsFunc(event.Types, func(t event.Type) bool { return t.Matches(e) }) {
-			p.Addf(at("events", i), "names no event type of murmur")
 		}
 	}
 	return p.Err()
@@ -277,11 +133,6 @@ func (w Ward) validate() error {
 	webhookSecrets(&p, "webhook.secrets", w.Webhook.Secrets)
 	for app, secrets := range w.Webhook.AppSecrets {
 		webhookSecrets(&p, "webhook.app_secrets."+app, secrets)
-	}
-	for app, key := range w.SecretKeys {
-		if !strings.HasPrefix(key, "sk_") {
-			p.Addf("secret_keys."+app, "must be a secret key that ward issued, starting with sk_")
-		}
 	}
 	return p.Err()
 }

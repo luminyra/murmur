@@ -16,7 +16,7 @@ import (
 // app's backend does.
 type User struct{ App, ID string }
 
-// App is what the use cases know of an app: the rules of its configuration.
+// App is what the use cases know of an app: the rules that operators set.
 type App struct {
 	// Reactions are the reactions of the app, in the order they are shown.
 	Reactions []Reaction
@@ -33,6 +33,16 @@ type App struct {
 	// ReportKinds are the kinds of report that users choose from. Without
 	// one, they cannot report.
 	ReportKinds []string
+}
+
+// Apps are the apps that murmur serves at the moment.
+type Apps interface {
+	// App returns the rules of an app, those of the zero App for one that
+	// murmur does not serve.
+	App(id string) App
+	// Has reports whether murmur keeps anything of an app, also while it is
+	// turned off or its rules cannot be read.
+	Has(id string) bool
 }
 
 // Reaction is a kind of reaction. murmur gives none a meaning.

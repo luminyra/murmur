@@ -25,7 +25,7 @@ type setReaction struct{ s *Service }
 // between.
 func (h setReaction) Handle(ctx context.Context, c SetReaction) (ReactionView, error) {
 	s := h.s
-	kind, ok := s.Apps[c.App].reaction(c.Reaction)
+	kind, ok := s.Apps.App(c.App).reaction(c.Reaction)
 	if !ok {
 		return ReactionView{}, feed.ErrUnknownReaction
 	}

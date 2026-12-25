@@ -25,10 +25,7 @@ auth = { issuer = "https://ward.test", gateway_secrets = ["BwcHBwcHBwcHBwcHBwcHB
 database.url = "postgres://murmur:hunter2@127.0.0.1:1/murmur"
 nats.url = "nats://nats:hunter2@127.0.0.1:1"
 
-[[apps]]
-id = "shop"
-keys = ["murmur_sk_0123456789abcdef0123456789abcdef"]
-webhook = { enabled = true, url = "https://user:hunter2@shop.test/hook", secrets = ["whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"] }
+secrets = { key = "a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=", previous = { "0" = "b29vb29vb29vb29vb29vb29vb29vb29vb29vb29vb28=" } }
 `,
 		Run: func(ctx context.Context, args []string, out io.Writer) error {
 			return Run(ctx, args, Options{Log: out, Lookup: noVars})

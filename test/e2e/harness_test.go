@@ -35,6 +35,7 @@ import (
 	"github.com/luminyra/murmur/internal/murmur"
 	murmursdk "github.com/luminyra/murmur/sdk"
 	"github.com/luminyra/seal"
+	"github.com/luminyra/seal/safe"
 	"github.com/nats-io/nats-server/v2/server"
 	natsgo "github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
@@ -189,6 +190,7 @@ type env struct {
 	db     *sql.DB
 	js     jetstream.JetStream
 	config string // the path of the configuration
+	atWard *fakeWard
 	log    *logBuffer
 	addrs  map[string]net.Addr
 	shop   *murmursdk.Client
@@ -196,9 +198,57 @@ type env struct {
 	murmurv1.FeedServiceClient
 }
 
-// settings change the configuration of a test: more is added at its end, and
-// app to the table of the app shop.
-type settings struct{ app, more string }
+// settings change what a test runs with: more is added to the configuration at
+// its end, and app to the table of the app shop, and moved to the apps, of the
+// file that murmur import reads.
+type settings struct{ app, moved, more string }
+
+// fakeWard serves what murmur asks ward for over HTTP: its keys, the names of
+// its apps, and whether a secret key, sk_<app>, is one of an app's.
+type fakeWard struct {
+	*httptest.Server
+	mu   sync.Mutex
+	apps map[string]string // their names by ID.
+	down bool
+}
+
+func newWard(t testing.TB, keys http.Handler) *fakeWard {
+	t.Helper()
+	w := &fakeWard{apps: map[string]string{shop: "Shop", blog: "", "news": "News", consoleApp: "Console"}}
+	mux := http.NewServeMux()
+	mux.Handle("GET /.well-known/jwks.json", keys)
+	mux.HandleFunc("GET /oauth2/apps", func(rw http.ResponseWriter, r *http.Request) {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		if w.down {
+			http.Error(rw, "down", http.StatusBadGateway)
+			return
+		}
+		found := []map[string]string{}
+		for _, id := range r.URL.Query()["app_id"] {
+			if name, ok := w.apps[id]; ok {
+				found = append(found, map[string]string{"app_id": id, "name": name, "icon_url": "https://ward.test/" + id + "/128.png"})
+			}
+		}
+		_ = json.NewEncoder(rw).Encode(map[string]any{"apps": found})
+	})
+	mux.HandleFunc("POST /oauth2/revoke", func(rw http.ResponseWriter, r *http.Request) {
+		if app := r.PostFormValue("client_id"); r.PostFormValue("client_secret") != "sk_"+app {
+			rw.WriteHeader(http.StatusUnauthorized)
+			_, _ = rw.Write([]byte(`{"error":"invalid_client"}`))
+		}
+	})
+	w.Server = httptest.NewServer(mux)
+	t.Cleanup(w.Close)
+	return w
+}
+
+// stop has ward answer nothing about apps, or answer again.
+func (w *fakeWard) stop(down bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.down = down
+}
 
 func start(t testing.TB) *env {
 	t.Helper()
@@ -228,10 +278,8 @@ func startOn(t testing.TB, nats *natsServer, with settings) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	jwks := httptest.NewServer(ring.Handler(time.Minute))
-	t.Cleanup(jwks.Close)
 
-	e := &env{t: t, signer: signer, hook: &ear{}, hooks: hail.NewSecret(), log: &logBuffer{}}
+	e := &env{t: t, atWard: newWard(t, ring.Handler(time.Minute)), signer: signer, hook: &ear{}, hooks: hail.NewSecret(), log: &logBuffer{}}
 	hookSecret := hail.NewSecret()
 	handler, err := murmursdk.Webhook{Secrets: []string{hookSecret.Encode()}, Events: e.hook.events()}.Handler()
 	if err != nil {
@@ -253,7 +301,11 @@ func startOn(t testing.TB, nats *natsServer, with settings) *env {
 	if e.js, err = jetstream.New(nc); err != nil {
 		t.Fatal(err)
 	}
-	config := fmt.Sprintf(`
+	limits := noLimits // Tests that are not of the limits do more than a user does.
+	if strings.Contains(with.app, "limits") {
+		limits = ""
+	}
+	moved := fmt.Sprintf(`
 [[apps]]
 id = "shop"
 name = "Shop"
@@ -264,15 +316,22 @@ attachment_prefix = "{author}/"
 reactions = [{ name = "like" }, { name = "keep", private = true }]
 webhook = { enabled = true, url = %q, secrets = [%q], events = ["post.*", "comment.*", "reaction.added", "report.*"] }
 %s
+%s
 
 [[apps]]
 id = "blog"
 keys = [%q]
 reactions = [{ name = "like" }, { name = "keep", private = true }]
+%s
+
+%s`, shopKey, hooks.URL, hookSecret.Encode(), limits, with.app, blogKey, noLimits, with.moved)
+	config := fmt.Sprintf(`
+[secrets]
+key = %q
 
 [auth]
 issuer = %q
-jwks_url = %q
+jwks_url = "%s/.well-known/jwks.json"
 gateway_secrets = [%q]
 
 [ward]
@@ -290,7 +349,7 @@ enabled = true
 interval = "50ms"
 
 [webhooks]
-allow_private_networks = true
+allow_networks = ["127.0.0.1/32"]
 
 [cleanup]
 interval = "200ms"
@@ -311,16 +370,18 @@ level = "debug"
 [lifecycle]
 shutdown_timeout = "10s"
 
-%s`, shopKey, hooks.URL, hookSecret.Encode(), with.app, blogKey, issuer, jwks.URL, base64.StdEncoding.EncodeToString(gatewaySecret),
-		e.hooks.Encode(), databaseURL, natsURL, with.more)
-	if !strings.Contains(with.app, "limits") {
-		// Tests that are not of the limits do more than a user does.
-		config = strings.ReplaceAll(config, "machines = true", "machines = true\n"+noLimits)
+%s`, safe.GenerateKey(), issuer, e.atWard.URL, base64.StdEncoding.EncodeToString(gatewaySecret), e.hooks.Encode(), databaseURL, natsURL, with.more)
+	dir := t.TempDir()
+	e.config = filepath.Join(dir, "murmur.toml")
+	old := filepath.Join(dir, "old.toml")
+	for path, text := range map[string]string{e.config: config, old: moved} {
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	config = strings.ReplaceAll(config, "id = \"blog\"", "id = \"blog\"\n"+noLimits)
-	e.config = filepath.Join(t.TempDir(), "murmur.toml")
-	if err := os.WriteFile(e.config, []byte(config), 0o600); err != nil {
-		t.Fatal(err)
+	var said strings.Builder
+	if err := murmur.Import(t.Context(), []string{old, "-yes", "-config", e.config}, e.options(), &said); err != nil {
+		t.Fatalf("import: %v\n%s", err, said.String())
 	}
 	e.addrs = e.run()
 	e.FeedServiceClient = e.connect(e.addrs)
@@ -330,6 +391,10 @@ shutdown_timeout = "10s"
 
 const noLimits = `limits = { posts = { max = 0 }, comments = { max = 0 }, reactions = { max = 0 }, subscriptions = { max = 0 } }`
 
+func (e *env) options() murmur.Options {
+	return murmur.Options{Version: "test", Log: e.log, Lookup: func(string) (string, bool) { return "", false }, LimitTimeout: 10 * time.Second}
+}
+
 // run starts a replica of murmur and returns its addresses.
 func (e *env) run() map[string]net.Addr {
 	t := e.t
@@ -337,10 +402,9 @@ func (e *env) run() map[string]net.Addr {
 	ctx, cancel := context.WithCancel(context.Background())
 	started, done := make(chan map[string]net.Addr, 1), make(chan error, 1)
 	go func() {
-		done <- murmur.Run(ctx, []string{"-config", e.config}, murmur.Options{
-			Version: "test", Log: e.log, Lookup: func(string) (string, bool) { return "", false },
-			Started: func(a map[string]net.Addr) { started <- a }, LimitTimeout: 10 * time.Second,
-		})
+		o := e.options()
+		o.Started = func(a map[string]net.Addr) { started <- a }
+		done <- murmur.Run(ctx, []string{"-config", e.config}, o)
 	}()
 	select {
 	case addrs := <-started:

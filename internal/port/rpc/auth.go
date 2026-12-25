@@ -8,19 +8,20 @@ package rpc
 
 import (
 	"context"
-	"crypto/sha256"
-	"crypto/subtle"
+	"errors"
 	"log/slog"
 	"slices"
 	"strings"
 
 	"github.com/luminyra/murmur/internal/application/feeds"
+	"github.com/luminyra/murmur/internal/application/settings"
 	"github.com/luminyra/murmur/internal/domain/feed"
 	"github.com/luminyra/seal"
 	"github.com/luminyra/trans"
 	"github.com/luminyra/trans/rpc/mw"
 	"github.com/luminyra/wake"
 	ward "github.com/luminyra/ward/sdk"
+	"github.com/luminyra/ward/sdk/apps"
 	"google.golang.org/grpc/metadata"
 )
 
@@ -31,13 +32,11 @@ const ErrorDomain trans.Domain = "murmur.luminyra.dev"
 // in whose place the backend calls.
 const UserHeader = "Murmur-User-Id"
 
-// KeyPrefix starts the keys of the apps' backends.
-const KeyPrefix = "murmur_sk_"
-
 var (
 	errNoApp      = ErrorDomain.Error(trans.PermissionDenied, "MURMUR_UNKNOWN_APP", "The token is for no app that murmur serves.")
 	errNotBackend = ErrorDomain.Error(trans.PermissionDenied, "MURMUR_FORBIDDEN", "Only an app's backend, with one of its keys, may do that.")
 	errNoUser     = ErrorDomain.Error(trans.InvalidArgument, "MURMUR_INVALID_ARGUMENT", "Name the user, once, in the Murmur-User-Id header.")
+	errUnusable   = ErrorDomain.Error(trans.Unavailable, "MURMUR_APP_UNUSABLE", "The settings of the app cannot be read, so murmur cannot serve it now. Try again later.")
 	errUnknownKey = ErrorDomain.Error(trans.Unauthenticated, "MURMUR_UNAUTHENTICATED", "The key is not one of murmur's.")
 )
 
@@ -62,66 +61,78 @@ var ToPublic = ErrorDomain.MapCodes(map[string]trans.Code{
 	"MURMUR_SUBSCRIPTIONS_BY_USERS":   trans.FailedPrecondition,
 	"MURMUR_REPORTS_OFF":              trans.FailedPrecondition,
 	"MURMUR_CASE_SETTLED":             trans.FailedPrecondition,
+	"MURMUR_APP_EXISTS":               trans.AlreadyExists,
+	"MURMUR_APP_IN_USE":               trans.FailedPrecondition,
+	"MURMUR_APP_UNUSABLE":             trans.Unavailable,
+	"MURMUR_SETTINGS_CHANGED":         trans.Aborted,
+	"MURMUR_WARD_UNAVAILABLE":         trans.Unavailable,
+	"MURMUR_INTERNAL_ADDRESS":         trans.InvalidArgument,
 })
 
-// App says who may call for an app.
-type App struct {
-	// Keys are the keys of its backends.
-	Keys []string
-	// Machines lets ward's machines of the app call FeedService.
-	Machines bool
+// Apps are the apps that murmur serves at the moment, as *live.Settings.
+type Apps interface {
+	// Serve returns nil when murmur serves an app now, feed.ErrAppUnusable when
+	// it cannot, and feed.ErrNotFound when it does not. machines says whether
+	// ward's machines may use its feed.
+	Serve(app string) (machines bool, err error)
+	// Key returns the app whose key has the digest that settings.Digest makes.
+	Key(digest string) (app string, ok bool)
+}
+
+// Verifier checks the access tokens of the apps that murmur serves, or the
+// Identity-* headers that a gateway signed, as *apps.Verifier of ward's SDK.
+type Verifier interface {
+	Authenticate(ctx context.Context, authorization string) (context.Context, error)
 }
 
 // Auth authenticates calls: an app's backend by one of the app's keys, and
 // others by ward's access token, or by the Identity-* headers that a gateway
 // signed, when the verifier has gateway secrets.
 type Auth struct {
-	apps     map[string]App
-	verifier *ward.Verifier
-	keys     map[[sha256.Size]byte]string // the app of each key's hash
+	Apps     Apps
+	Verifier Verifier
 }
 
 // ForwardHeaders are the headers that the HTTP gateway passes on to the
 // RPCs: a gateway's signed identity, and the user a backend acts for.
 var ForwardHeaders = append(slices.Clone(ward.GatewayHeaders), UserHeader)
 
-// NewAuth returns an Auth of apps, by their IDs.
-func NewAuth(apps map[string]App, verifier *ward.Verifier) *Auth {
-	a := &Auth{apps: apps, verifier: verifier, keys: map[[sha256.Size]byte]string{}}
-	for id, app := range apps {
-		for _, k := range app.Keys {
-			a.keys[sha256.Sum256([]byte(k))] = id
-		}
-	}
-	return a
-}
-
 type backendKey struct{}
-
-// app returns the app of a key, comparing hashes in constant time.
-func (a *Auth) app(key string) (string, bool) {
-	sum := sha256.Sum256([]byte(key))
-	for h, app := range a.keys {
-		if subtle.ConstantTimeCompare(h[:], sum[:]) == 1 {
-			return app, true
-		}
-	}
-	return "", false
-}
 
 // Authenticate fits mw.Authenticate.
 func (a *Auth) Authenticate(ctx context.Context, authorization string) (context.Context, error) {
 	scheme, token, _ := strings.Cut(authorization, " ")
-	if !strings.EqualFold(scheme, "Bearer") || !strings.HasPrefix(token, KeyPrefix) {
-		return a.verifier.Authenticate(ctx, authorization)
+	if !strings.EqualFold(scheme, "Bearer") || !strings.HasPrefix(token, settings.KeyPrefix) {
+		ctx, err := a.Verifier.Authenticate(ctx, authorization)
+		if errors.Is(err, apps.ErrNoApps) {
+			err = errNoApp
+		}
+		return ctx, err
 	}
-	app, ok := a.app(token)
+	// The digest of a random key tells nothing of the key, so that looking it up
+	// needs no constant time.
+	app, ok := a.Apps.Key(settings.Digest(token))
 	if !ok {
 		return ctx, errUnknownKey
+	}
+	if _, err := a.serve(app); err != nil {
+		return ctx, err
 	}
 	// What a backend takes down is recorded as the app's doing.
 	ctx = wake.WithOrigin(ctx, wake.Origin{Actor: wake.ServiceActor(app), Client: wake.Client{IP: mw.PeerIP(ctx)}})
 	return context.WithValue(ctx, backendKey{}, app), nil
+}
+
+// serve returns why murmur does not serve an app now, as callers are told.
+func (a *Auth) serve(app string) (machines bool, err error) {
+	machines, err = a.Apps.Serve(app)
+	switch {
+	case errors.Is(err, feed.ErrNotFound):
+		err = errNoApp
+	case errors.Is(err, feed.ErrAppUnusable):
+		err = errUnusable
+	}
+	return machines, err
 }
 
 // Authorize fits mw.Authorize: a backend may call every method; others need
@@ -159,11 +170,14 @@ func (a *Auth) User(ctx context.Context) (feeds.User, error) {
 	if !ok {
 		return feeds.User{}, errNoApp
 	}
-	app, ok := a.apps[id.AppID]
-	if !ok || feed.CheckID("user", id.UserID) != nil {
+	machines, err := a.serve(id.AppID)
+	if err != nil {
+		return feeds.User{}, err
+	}
+	if feed.CheckID("user", id.UserID) != nil {
 		return feeds.User{}, errNoApp
 	}
-	if id.IsMachine() && !app.Machines {
+	if id.IsMachine() && !machines {
 		return feeds.User{}, feed.ErrMachine
 	}
 	return feeds.User{App: id.AppID, ID: id.UserID}, nil
