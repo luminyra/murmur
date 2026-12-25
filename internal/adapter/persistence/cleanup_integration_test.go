@@ -60,7 +60,7 @@ func TestExpire(t *testing.T) {
 	sweep := func(after time.Duration) {
 		t.Helper()
 		now = now.Add(after)
-		if err := errors.Join(s.Forget(t.Context(), 3), s.Sweep(t.Context(), 3, 24*time.Hour, 2*time.Hour)); err != nil {
+		if err := errors.Join(s.Forget(t.Context(), 3), s.Sweep(t.Context(), 3, feeds.Keep{Tombstones: 24 * time.Hour, Parts: 2 * time.Hour, Reports: 12 * time.Hour})); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -170,8 +170,10 @@ func TestBounds(t *testing.T) {
 			_, err := s.ListComments(t.Context(), feeds.User{App: app, ID: "u"}, "p", feeds.CommentFilter{ReplyTo: "c", Top: true}, feeds.Page{})
 			return err
 		},
-		"a deletion without a reason": func() error { return s.TakeDownPost(t.Context(), app, "p", " ") },
-		"a long reason":               func() error { return s.TakeDownComment(t.Context(), app, "c", strings.Repeat("x", feed.MaxReason+1)) },
+		"a deletion without a reason": func() error { return s.TakeDownPost(t.Context(), app, "p", "", " ") },
+		"a long reason": func() error {
+			return s.TakeDownComment(t.Context(), app, "c", "", strings.Repeat("x", feed.MaxReason+1))
+		},
 	} {
 		if err := call(); !errors.Is(err, feed.ErrInvalid) {
 			t.Errorf("%s: %v", name, err)

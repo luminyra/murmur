@@ -5,6 +5,7 @@ import (
 
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 	"github.com/luminyra/murmur/internal/application/feeds"
+	"github.com/luminyra/murmur/internal/domain/feed"
 )
 
 // Feed implements FeedService.
@@ -130,6 +131,39 @@ func (s *Feed) DeleteComment(ctx context.Context, r *murmurv1.DeleteCommentReque
 		return nil, err
 	}
 	return &murmurv1.DeleteCommentResponse{}, nil
+}
+
+func (s *Feed) report(ctx context.Context, c feeds.AddReport) (*murmurv1.Report, bool, error) {
+	u, err := s.Auth.User(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	c.User = u
+	r, err := s.Service.Report(ctx, c)
+	if err != nil {
+		return nil, false, err
+	}
+	return &murmurv1.Report{Id: r.ID, Kind: r.Kind, CreateTime: timestamp(r.CreatedAt)}, r.Duplicate, nil
+}
+
+func (s *Feed) ReportPost(ctx context.Context, r *murmurv1.ReportPostRequest) (*murmurv1.ReportPostResponse, error) {
+	report, duplicate, err := s.report(ctx, feeds.AddReport{PostID: r.GetPostId(), Kind: r.GetKind(), Note: r.GetNote()})
+	if err != nil {
+		return nil, err
+	}
+	return &murmurv1.ReportPostResponse{Report: report, Duplicate: duplicate}, nil
+}
+
+func (s *Feed) ReportComment(ctx context.Context, r *murmurv1.ReportCommentRequest) (*murmurv1.ReportCommentResponse, error) {
+	// Without an ID it would be a report of the post.
+	if err := feed.CheckID("id", r.GetId()); err != nil {
+		return nil, err
+	}
+	report, duplicate, err := s.report(ctx, feeds.AddReport{PostID: r.GetPostId(), CommentID: r.GetId(), Kind: r.GetKind(), Note: r.GetNote()})
+	if err != nil {
+		return nil, err
+	}
+	return &murmurv1.ReportCommentResponse{Report: report, Duplicate: duplicate}, nil
 }
 
 func (s *Feed) Subscribe(ctx context.Context, r *murmurv1.SubscribeRequest) (*murmurv1.Subscription, error) {

@@ -6,7 +6,8 @@
 // removes a row moves them by one, and only when its statement says that the
 // row was not there, or was, so that they hold under any number of calls at
 // once. Transactions lock in one order: audiences by name, people by ID, the
-// post, its comments and reactions, and then the counters.
+// post, its comments and reactions, the case about it and its reports, and
+// then the counters.
 package persistence
 
 import (

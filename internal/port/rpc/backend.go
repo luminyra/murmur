@@ -46,7 +46,7 @@ func (s *Backend) DeletePost(ctx context.Context, r *murmurv1.BackendServiceDele
 	if err != nil {
 		return nil, err
 	}
-	if err := s.Service.TakeDownPost(ctx, app, r.GetId(), r.GetReason()); err != nil {
+	if err := s.Service.TakeDownPost(ctx, app, r.GetId(), "", r.GetReason()); err != nil {
 		return nil, err
 	}
 	return &murmurv1.BackendServiceDeletePostResponse{}, nil
@@ -81,7 +81,7 @@ func (s *Backend) DeleteComment(ctx context.Context, r *murmurv1.BackendServiceD
 	if err != nil {
 		return nil, err
 	}
-	if err := s.Service.TakeDownComment(ctx, app, r.GetId(), r.GetReason()); err != nil {
+	if err := s.Service.TakeDownComment(ctx, app, r.GetId(), "", r.GetReason()); err != nil {
 		return nil, err
 	}
 	return &murmurv1.BackendServiceDeleteCommentResponse{}, nil

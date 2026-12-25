@@ -33,17 +33,21 @@ func contentOf(c *murmurv1.PostContent) feed.Content {
 	return out
 }
 
+func wireContent(c feed.Content) *murmurv1.PostContent {
+	out := &murmurv1.PostContent{
+		Text: c.Text, Tags: c.Tags, Place: c.Place, Attributes: c.Attributes, Visibility: murmurv1.Visibility(c.Visibility), Audiences: c.Audiences,
+	}
+	for _, a := range c.Attachments {
+		out.Attachments = append(out.Attachments, &murmurv1.Attachment{Key: a.Key, ContentType: a.ContentType})
+	}
+	for _, r := range c.Refs {
+		out.Refs = append(out.Refs, &murmurv1.Ref{Kind: r.Kind, Id: r.ID, Title: r.Title})
+	}
+	return out
+}
+
 func postOf(p feeds.PostView) *murmurv1.Post {
-	content := &murmurv1.PostContent{
-		Text: p.Text, Tags: p.Tags, Place: p.Place, Attributes: p.Attributes, Visibility: murmurv1.Visibility(p.Visibility), Audiences: p.Audiences,
-	}
-	for _, a := range p.Attachments {
-		content.Attachments = append(content.Attachments, &murmurv1.Attachment{Key: a.Key, ContentType: a.ContentType})
-	}
-	for _, r := range p.Refs {
-		content.Refs = append(content.Refs, &murmurv1.Ref{Kind: r.Kind, Id: r.ID, Title: r.Title})
-	}
-	out := &murmurv1.Post{Id: p.ID, Author: p.Author, Content: content, CommentCount: p.Comments, CreateTime: timestamp(p.CreatedAt)}
+	out := &murmurv1.Post{Id: p.ID, Author: p.Author, Content: wireContent(p.Content), CommentCount: p.Comments, CreateTime: timestamp(p.CreatedAt)}
 	for _, r := range p.Reactions {
 		out.Reactions = append(out.Reactions, reactionOf(r))
 	}

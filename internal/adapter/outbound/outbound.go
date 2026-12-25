@@ -135,7 +135,7 @@ func outward(ev writ.Event) (outwardEvent, bool) {
 		out.id, out.app, out.post = ev.ID, p.App, p.ID
 		data := event.PostData{
 			AppID: p.App, PostID: p.ID, AuthorID: p.Author, UserID: p.Author, Visibility: visibility(p.Visibility), Audiences: p.Audiences,
-			CreateTime: p.CreatedAt.UTC(), DeletedBy: event.Actor(ev.By), Reason: ev.Reason,
+			CreateTime: p.CreatedAt.UTC(), DeletedBy: deletedBy(ev.By), Reason: ev.Reason, Operator: ev.By == feed.ByOperator,
 		}
 		for _, r := range p.Refs {
 			data.Refs = append(data.Refs, event.Ref{Kind: r.Kind, ID: r.ID})
@@ -149,17 +149,41 @@ func outward(ev writ.Event) (outwardEvent, bool) {
 		out.id, out.app, out.post = ev.ID, c.App, c.PostID
 		out.data = event.CommentData{
 			AppID: c.App, CommentID: c.ID, PostID: c.PostID, PostAuthorID: c.PostAuthor, AuthorID: c.Author, UserID: c.Author,
-			ReplyTo: c.ReplyTo, ReplyToAuthorID: c.ReplyToAuthor, CreateTime: c.CreatedAt.UTC(), DeletedBy: event.Actor(ev.By), Reason: ev.Reason,
+			ReplyTo: c.ReplyTo, ReplyToAuthorID: c.ReplyToAuthor, CreateTime: c.CreatedAt.UTC(),
+			DeletedBy: deletedBy(ev.By), Reason: ev.Reason, Operator: ev.By == feed.ByOperator,
 		}
 	case *feed.ReactionSet:
 		out.id, out.app, out.post = ev.ID, ev.App, ev.PostID
 		out.data = event.ReactionData{
 			AppID: ev.App, PostID: ev.PostID, PostAuthorID: ev.PostAuthor, UserID: ev.User, Reaction: ev.Reaction, CreateTime: ev.At.UTC(),
 		}
+	case *feed.ReportMade:
+		c, r := ev.Case, ev.Report
+		out.id, out.app, out.post = ev.ID, c.App, c.PostID
+		out.data = event.ReportData{
+			AppID: c.App, CaseID: c.ID, ReportID: r.ID, UserID: r.Reporter, PostID: c.PostID, CommentID: c.CommentID, AuthorID: c.Author,
+			Kind: r.Kind, CreateTime: r.CreatedAt.UTC(),
+		}
+	case *feed.CaseSettled:
+		c := ev.Case
+		out.id, out.app, out.post = ev.ID, c.App, c.PostID
+		out.data = event.SettledData{
+			AppID: c.App, CaseID: c.ID, PostID: c.PostID, CommentID: c.CommentID, AuthorID: c.Author, UserID: c.Author,
+			Resolution: event.Resolution(c.Resolution), Reason: ev.Reason, Operator: ev.By == feed.ByOperator, ReportCount: c.Reports, SettleTime: ev.At.UTC(),
+		}
 	default:
 		return out, false
 	}
 	return out, true
+}
+
+// deletedBy names an operator as the backend, whose place they take, so that
+// a receiver that knows of no operators handles what they take down.
+func deletedBy(a feed.Actor) event.Actor {
+	if a == feed.ByOperator {
+		return event.ByBackend
+	}
+	return event.Actor(a)
 }
 
 func visibility(v feed.Visibility) string {

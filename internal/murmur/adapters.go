@@ -27,6 +27,7 @@ import (
 	"github.com/luminyra/murmur/internal/adapter/meter"
 	"github.com/luminyra/murmur/internal/adapter/outbound"
 	"github.com/luminyra/murmur/internal/adapter/persistence"
+	"github.com/luminyra/murmur/internal/application/console"
 	"github.com/luminyra/murmur/internal/application/feeds"
 	"github.com/luminyra/obs/otelcask"
 	"github.com/luminyra/obs/otelhail"
@@ -121,19 +122,11 @@ func registerAdapters(c *ioc.Container) {
 	})
 	c.Provide(func(c *ioc.Container) (*wardsdk.Verifier, error) {
 		cfg := c.Need[Config]()
-		jwks := cfg.Auth.JWKS
-		if id := c.Need[membership]().identity; id != nil {
-			// ward's keys come from ward itself, over mutual TLS.
-			jwks.Client = id.HTTPClient("ward")
-		}
-		v, err := wardsdk.NewVerifier(wardsdk.VerifierConfig{
-			Issuer: cfg.Auth.Issuer, Apps: cfg.AppIDs(), JWKSURL: cfg.Auth.JWKSURL, JWKS: jwks, Leeway: cfg.Auth.Leeway,
-			GatewaySecrets: cfg.Auth.GatewaySecrets,
-		})
-		if err != nil {
-			return nil, srv.UsageError(fmt.Errorf("auth: %w", err))
-		}
-		return v, nil
+		return newVerifier(c, cfg.AppIDs(), cfg.Auth.GatewaySecrets)
+	})
+	c.Provide(func(c *ioc.Container) (consoleVerifier, error) {
+		v, err := newVerifier(c, []string{c.Need[Config]().Console.App}, nil)
+		return consoleVerifier{v}, err
 	})
 	c.Provide(func(c *ioc.Container) (wordLists, error) { return loadWords(c.Need[Config](), c.Need[*slog.Logger]()) })
 	c.Provide(func(c *ioc.Container) (*outbound.Events, error) {
@@ -148,7 +141,7 @@ func registerAdapters(c *ioc.Container) {
 		}, nil
 	})
 	c.Provide(func(c *ioc.Container) (*feeds.Service, error) {
-		cfg, db, logger := c.Need[Config](), c.Need[*cask.DB](), c.Need[*slog.Logger]()
+		cfg, db := c.Need[Config](), c.Need[*cask.DB]()
 		var events *outbox.Outbox
 		if cfg.Events.Enabled {
 			events = c.Need[*outbox.Outbox]()
@@ -160,12 +153,62 @@ func registerAdapters(c *ioc.Container) {
 		return &feeds.Service{
 			Store: persistence.New(db), Apps: apps,
 			MaxMembers: cfg.Audiences.MaxMembers, MaxSubscriptions: cfg.Subscriptions.MaxPerUser,
-			Layers: []writ.Layer{otelwrit.Middleware(c.Need[*telemetry.Instruments](), otelwrit.RefusedWhen(feeds.Refused)), writ.Log(logger, writ.RefusedWhen(feeds.Refused))},
+			Layers: layers(c),
 			Commit: c.Need[*outbound.Events]().Commit(db, events),
 			Audit:  c.Need[*wake.Recorder](),
 			Meter:  c.Need[*meter.Metrics](),
 		}, nil
 	})
+	c.Provide(func(c *ioc.Container) (*console.Service, error) {
+		cfg, db := c.Need[Config](), c.Need[*cask.DB]()
+		return &console.Service{
+			Store: persistence.New(db).Console(), Apps: cfg.consoleApps(), ReportedOnly: cfg.Console.ReadPosts == readReported,
+			Audit: c.Need[*wake.Recorder](), Layers: layers(c), Commit: writ.Transaction(db),
+		}, nil
+	})
+}
+
+// layers are the outermost layers of every use case.
+func layers(c *ioc.Container) []writ.Layer {
+	return []writ.Layer{
+		otelwrit.Middleware(c.Need[*telemetry.Instruments](), otelwrit.RefusedWhen(feeds.Refused)),
+		writ.Log(c.Need[*slog.Logger](), writ.RefusedWhen(feeds.Refused)),
+	}
+}
+
+// consoleVerifier checks the access tokens of the console's app.
+type consoleVerifier struct{ *wardsdk.Verifier }
+
+// newVerifier checks ward's access tokens of apps and, with secrets, the
+// identity headers that a gateway signed.
+func newVerifier(c *ioc.Container, apps, secrets []string) (*wardsdk.Verifier, error) {
+	cfg := c.Need[Config]().Auth
+	jwks := cfg.JWKS
+	if id := c.Need[membership]().identity; id != nil {
+		// ward's keys come from ward itself, over mutual TLS.
+		jwks.Client = id.HTTPClient("ward")
+	}
+	v, err := wardsdk.NewVerifier(wardsdk.VerifierConfig{
+		Issuer: cfg.Issuer, Apps: apps, JWKSURL: cfg.JWKSURL, JWKS: jwks, Leeway: cfg.Leeway, GatewaySecrets: secrets,
+	})
+	if err != nil {
+		return nil, srv.UsageError(fmt.Errorf("auth: %w", err))
+	}
+	return v, nil
+}
+
+// consoleApps returns what the console shows of each app.
+func (c *Config) consoleApps() []console.App {
+	out := make([]console.App, len(c.Apps))
+	for i, a := range c.Apps {
+		out[i] = console.App{ID: a.ID, Name: cmp.Or(a.Name, a.ID), Reports: a.Reports.Enabled, ReportKinds: a.Reports.Kinds}
+		for _, r := range a.Reactions {
+			if !r.Private {
+				out[i].Reactions = append(out[i].Reactions, r.Name)
+			}
+		}
+	}
+	return out
 }
 
 // rules returns what the use cases know of each app.
@@ -176,6 +219,9 @@ func rules(c *ioc.Container) (map[string]feeds.App, error) {
 		app := feeds.App{UserSubscriptions: a.Subscriptions == "users", AttachmentPrefix: a.AttachmentPrefix, Limits: map[feeds.Action]feeds.Limiter{}}
 		for _, r := range a.Reactions {
 			app.Reactions = append(app.Reactions, feeds.Reaction{Name: r.Name, Private: r.Private})
+		}
+		if a.Reports.Enabled {
+			app.ReportKinds = a.Reports.Kinds
 		}
 		if live := words[a.ID]; live != nil {
 			app.Filter = filter.Filter{Live: live, Mode: a.Filter.Mode}

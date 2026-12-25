@@ -30,8 +30,8 @@ type Service struct {
 	// runs commands in a Store transaction and drops their events, which
 	// suits tests only.
 	Commit writ.Layer
-	// Audit records what the backends take down; nil records nothing, which
-	// suits tests only.
+	// Audit records what the backends and operators take down and settle; nil
+	// records nothing, which suits tests only.
 	Audit Recorder
 	// Meter counts the backends' changes; nil counts nothing.
 	Meter Meter
@@ -49,6 +49,8 @@ type useCases struct {
 	addComment    writ.Command[AddComment, Made]
 	deleteComment writ.Command[DeleteComment, struct{}]
 	setReaction   writ.Command[SetReaction, ReactionView]
+	addReport     writ.Command[AddReport, Reported]
+	settleCase    writ.Command[SettleCase, struct{}]
 
 	putAudience      writ.Command[PutAudience, feed.Outcome]
 	deleteAudience   writ.Command[DeleteAudience, feed.Outcome]
@@ -58,7 +60,8 @@ type useCases struct {
 	setSubscriptions writ.Command[SetSubscriptions, []feed.Outcome]
 	subscribe        writ.Command[Subscribe, time.Time]
 
-	forget writ.Command[forgetRows, int]
+	forget     writ.Command[forgetRows, int]
+	forgetCase writ.Command[forgetCase, struct{}]
 
 	getPost           writ.Query[GetPost, PostView]
 	listPosts         writ.Query[ListPosts, Listed[PostView]]
@@ -84,6 +87,8 @@ func (s *Service) useCases() *useCases {
 			addComment:    writ.NewCommand("feeds.AddComment", addComment{s}, writes...),
 			deleteComment: writ.NewCommand("feeds.DeleteComment", deleteComment{s}, writes...),
 			setReaction:   writ.NewCommand("feeds.SetReaction", setReaction{s}, writes...),
+			addReport:     writ.NewCommand("feeds.AddReport", addReport{s}, writes...),
+			settleCase:    writ.NewCommand("feeds.SettleCase", settleCase{s}, writes...),
 
 			putAudience:      writ.NewCommand("feeds.PutAudience", putAudience{s}, writes...),
 			deleteAudience:   writ.NewCommand("feeds.DeleteAudience", deleteAudience{s}, writes...),
@@ -93,7 +98,8 @@ func (s *Service) useCases() *useCases {
 			setSubscriptions: writ.NewCommand("feeds.SetSubscriptions", setSubscriptions{s}, writes...),
 			subscribe:        writ.NewCommand("feeds.Subscribe", subscribe{s}, writes...),
 
-			forget: writ.NewCommand("feeds.ForgetRows", forgetHandler{s}, writes...),
+			forget:     writ.NewCommand("feeds.ForgetRows", forgetHandler{s}, writes...),
+			forgetCase: writ.NewCommand("feeds.ForgetCase", forgetCaseHandler{s}, writes...),
 
 			getPost:           writ.NewQuery("feeds.GetPost", writ.Func[GetPost, PostView](s.getPost), reads...),
 			listPosts:         writ.NewQuery("feeds.ListPosts", writ.Func[ListPosts, Listed[PostView]](s.listPosts), reads...),
@@ -169,14 +175,18 @@ func (s *Service) filter(app, text string) (string, error) {
 	return f.Check(text)
 }
 
-// audit records that the backend of app took something down.
-func (s *Service) audit(ctx context.Context, app, action, kind, id, reason string, attrs map[string]any) error {
+// audit records what the backend of app or an operator did, as to says.
+func (s *Service) audit(ctx context.Context, app string, to Settled, action, kind, id string, attrs map[string]any) error {
 	if s.Audit == nil {
 		return nil
 	}
+	actor := wake.ServiceActor(app)
+	if to.By == feed.ByOperator {
+		actor = wake.UserActor(to.ByID)
+	}
 	_, err := s.Audit.Record(ctx, wake.Event{
-		Stream: app, Actor: wake.ServiceActor(app), Action: action, Resource: wake.Resource{Type: kind, ID: id},
-		Outcome: wake.Success, Reason: reason, Attrs: attrs,
+		Stream: app, Actor: actor, Action: action, Resource: wake.Resource{Type: kind, ID: id},
+		Outcome: wake.Success, Reason: to.Reason, Attrs: attrs,
 	})
 	return err
 }

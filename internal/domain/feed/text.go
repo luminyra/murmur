@@ -27,6 +27,7 @@ const (
 	MaxAttributeValue = 512
 	MaxAudiences      = 5
 	MaxReason         = 500
+	MaxReportNote     = 500
 )
 
 var (
@@ -81,6 +82,9 @@ func CheckReaction(field, name string) error {
 	}
 	return nil
 }
+
+// CheckReportKind checks the name of a kind of report.
+func CheckReportKind(field, name string) error { return CheckReaction(field, name) }
 
 // CleanTags returns tags as posts keep them and lists compare them: without
 // '#', spaces and case, each once, in the order given.

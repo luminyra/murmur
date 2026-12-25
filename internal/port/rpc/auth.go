@@ -1,8 +1,9 @@
 // Package rpc serves murmur.v1.FeedService, for users and machines with
 // ward's access tokens or a gateway's signed identity, and for an app's
 // backend in the place of one of its users, and murmur.v1.BackendService,
-// for backends with murmur's keys, over gRPC and, through trans's gateway,
-// HTTP/JSON.
+// for backends with murmur's keys, and, when the console is configured,
+// murmur.admin.v1.AdminService, for its operators, over gRPC and, through
+// trans's gateway, HTTP/JSON.
 package rpc
 
 import (
@@ -59,6 +60,8 @@ var ToPublic = ErrorDomain.MapCodes(map[string]trans.Code{
 	"MURMUR_TOO_MANY_SUBSCRIPTIONS":   trans.FailedPrecondition,
 	"MURMUR_SUBSCRIPTIONS_BY_BACKEND": trans.FailedPrecondition,
 	"MURMUR_SUBSCRIPTIONS_BY_USERS":   trans.FailedPrecondition,
+	"MURMUR_REPORTS_OFF":              trans.FailedPrecondition,
+	"MURMUR_CASE_SETTLED":             trans.FailedPrecondition,
 })
 
 // App says who may call for an app.
@@ -167,12 +170,18 @@ func (a *Auth) User(ctx context.Context) (feeds.User, error) {
 }
 
 // Middleware returns the server's middleware: authentication, the request
-// log, authorization and the error mapping.
-func Middleware(auth *Auth, logger *slog.Logger) []mw.Server {
-	return []mw.Server{
+// log, authorization and the error mapping. operators, when not nil, has its
+// own for AdminService, whose credentials work nowhere else and which takes
+// no others.
+func Middleware(auth *Auth, operators *Operators, logger *slog.Logger) []mw.Server {
+	apps := []mw.Server{
 		mw.Authenticate(auth.Authenticate),
 		mw.Log(logger, mw.LogConfig{}),
 		mw.Authorize(auth.Authorize),
 		mw.MapErrors(ToPublic),
 	}
+	if operators == nil {
+		return apps
+	}
+	return []mw.Server{split(operators.middleware(logger), apps)}
 }

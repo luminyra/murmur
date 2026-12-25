@@ -131,6 +131,12 @@ func (r *ear) events() murmursdk.Events {
 		ReactionAdded: func(_ context.Context, m event.Message[event.ReactionData]) error {
 			return r.add(m.ID, m.Type, m.Data.AppID, m.Data)
 		},
+		ReportCreated: func(_ context.Context, m event.Message[event.ReportData]) error {
+			return r.add(m.ID, m.Type, m.Data.AppID, m.Data)
+		},
+		ReportSettled: func(_ context.Context, m event.Message[event.SettledData]) error {
+			return r.add(m.ID, m.Type, m.Data.AppID, m.Data)
+		},
 	}
 }
 
@@ -208,7 +214,7 @@ machines = true
 subscriptions = "users"
 attachment_prefix = "{author}/"
 reactions = [{ name = "like" }, { name = "keep", private = true }]
-webhook = { enabled = true, url = %q, secrets = [%q], events = ["post.*", "comment.*", "reaction.added"] }
+webhook = { enabled = true, url = %q, secrets = [%q], events = ["post.*", "comment.*", "reaction.added", "report.*"] }
 %s
 
 [[apps]]

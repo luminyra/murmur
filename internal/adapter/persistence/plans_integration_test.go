@@ -16,6 +16,7 @@ import (
 	"github.com/luminyra/cask"
 	"github.com/luminyra/cask/casktest"
 	"github.com/luminyra/murmur/internal/adapter/persistence/migrations"
+	"github.com/luminyra/murmur/internal/application/console"
 	"github.com/luminyra/murmur/internal/application/feeds"
 )
 
@@ -61,11 +62,27 @@ var seed = []string{
 		SELECT app, 'cmt_' || lpad(i::text, 8, '0'), 'pst_' || lpad((i % 1000 + 1)::text, 8, '0'), 'u1', 'u' || i % 2000, false, 'r' || i, 'text',
 			CASE WHEN i / 1000 % 4 = 0 THEN 'cmt_' || lpad((i % 1000 + 1)::text, 8, '0') ELSE '' END, timestamptz '2026-01-01' + i * interval '1 second'
 		FROM apps, generate_series(1, 100000) i`,
+	// Of the first 40,000 posts and comments every tenth is deleted, and half
+	// of those taken down. In shop, 20,000 cases are open and 20,000 settled,
+	// 1,000 of each about u1, who made 5,000 reports.
+	`UPDATE posts SET deleted_at = created_at, deleted_by = CASE substr(id, 5)::int % 20 WHEN 0 THEN 'operator' ELSE 'author' END, taken_down = substr(id, 5)::int % 20 = 0 WHERE id < 'pst_00040000' AND substr(id, 5)::int % 10 = 0`,
+	`UPDATE comments SET deleted_at = created_at, deleted_by = CASE substr(id, 5)::int % 20 WHEN 0 THEN 'backend' ELSE 'author' END, taken_down = substr(id, 5)::int % 20 = 0 WHERE id < 'cmt_00040000' AND substr(id, 5)::int % 10 = 0`,
+	`INSERT INTO report_cases (app_id, id, subject, subject_id, post_id, author, content, visibility, made_at, report_count, kinds, first_at, last_at, settled_at, resolution)
+		SELECT app, 'cas_' || lpad(i::text, 8, '0'), 1, 'pst_' || lpad(i::text, 8, '0'), 'pst_' || lpad(i::text, 8, '0'), 'u' || CASE WHEN i % 20 = 0 THEN 1 ELSE i END, '{"text": "text"}', 1, at, 2, '{"spam": 2}', at, at,
+			CASE WHEN i % 2 = 0 THEN at END, CASE WHEN i % 2 = 0 THEN 'dismissed' ELSE '' END
+		FROM apps, generate_series(1, 40000) i, LATERAL (SELECT timestamptz '2026-03-01' + i * interval '1 minute' AS at) x`,
+	`INSERT INTO reports (app_id, id, case_id, reporter, kind, created_at)
+		SELECT app, 'rpt_' || i || '_' || d, 'cas_' || lpad(i::text, 8, '0'), CASE WHEN d = 1 AND i % 8 = 0 THEN 'u1' ELSE 'v' || (i + d) % 3000 END, 'spam', timestamptz '2026-03-01' + i * interval '1 minute'
+		FROM apps, generate_series(1, 40000) i, generate_series(1, 2) d`,
+	`INSERT INTO daily_counts (app_id, day, slot, posts, comments) SELECT app, date '2026-01-01' + d, s, 1, 1 FROM apps, generate_series(0, 60) d, generate_series(0, 15) s`,
+	`INSERT INTO murmur_audit (id, stream, occurred_at, recorded_at, actor_kind, actor_id, action, resource_type, resource_id, outcome)
+		SELECT gen_random_uuid(), app, timestamptz '2026-01-01' + i * interval '1 minute', now(), 'user', 'op', CASE WHEN i % 1000 = 0 THEN 'post.delete' ELSE 'post.read' END, 'post', 'p' || i, 'success'
+		FROM apps, generate_series(1, 50000) i`,
 	"ANALYZE",
 }
 
 var (
-	scans     = regexp.MustCompile(`Seq Scan on (listings|posts|comments|reactions|reaction_counts|memberships|hidden_pairs|subscriptions|audiences)`)
+	scans     = regexp.MustCompile(`Seq Scan on (listings|posts|comments|reactions|reaction_counts|memberships|hidden_pairs|subscriptions|audiences|report_cases|reports|murmur_audit)( |$)`)
 	buffers   = regexp.MustCompile(`Buffers: shared hit=([0-9]+)(?: read=([0-9]+))?`)
 	planning  = regexp.MustCompile(`Planning Time: ([0-9.]+) ms`)
 	execution = regexp.MustCompile(`Execution Time: ([0-9.]+) ms`)
@@ -134,6 +151,44 @@ func TestPlans(t *testing.T) {
 	explain(t, db, "subscriptions", subscribedPage(false), []any{"shop", "u1", at, id, 21})
 	explain(t, db, "subscribers", subscribedPage(true), []any{"shop", "u1", at, id, 21})
 	explain(t, db, "a person", person, []any{"shop", "u1", "u4", authorScope("u4")})
+	explainConsole(t, db, deep)
+}
+
+// explainConsole is TestPlans of what the operators' console reads.
+func explainConsole(t *testing.T, db *cask.DB, deep feeds.Position) {
+	t.Helper()
+	since, until := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 2, 3, 0, 0, 0, 0, time.UTC)
+	for name, f := range map[string]console.Filter{
+		"all": {State: console.Live}, "days": {State: console.Live, Since: since, Until: until}, "author": {State: console.Live, Author: "u4"},
+		"audience": {State: console.Live, Audience: "team:1"}, "both": {State: console.Live, Author: "u4", Audience: "team:1"},
+		"deleted": {State: console.Deleted}, "taken down": {State: console.TakenDown}, "taken down of": {State: console.TakenDown, Author: "u1"},
+		"deleted for": {State: console.Deleted, Audience: "team:1", Since: since},
+	} {
+		for from, after := range map[string]feeds.Position{"": {}, ", deep": deep} {
+			stmt, args := postSpots("shop", f, 2, after, 21)
+			explain(t, db, "posts, "+name+from, stmt, args)
+			stmt, args = commentSpots("shop", f, 2, after, 21)
+			explain(t, db, "comments, "+name+from, stmt, args)
+		}
+	}
+	var posts, comments []string
+	for i := range 100 {
+		posts, comments = append(posts, fmt.Sprintf("pst_%08d", i*50)), append(comments, fmt.Sprintf("cmt_%08d", i*50))
+	}
+	explain(t, db, "console, 100 posts", consolePosts, []any{"shop", posts})
+	explain(t, db, "console, 100 comments", consoleComments+" AND c.id = ANY ($2) ORDER BY c.created_at DESC, c.id DESC", []any{"shop", comments})
+	explain(t, db, "console, comments on", consoleComments+commentsOn, []any{"shop", "pst_00000001", time.Time{}, "", 21})
+	for name, f := range map[string]console.CaseFilter{"open": {}, "settled": {Settled: true}, "open of": {Author: "u1"}, "settled of": {Settled: true, Author: "u1"}} {
+		stmt, args := casesPage("shop", f, feeds.Position{}, 21)
+		explain(t, db, "cases, "+name, stmt, args)
+	}
+	at, id := from(feeds.Position{})
+	explain(t, db, "a case", caseViews+" AND c.id = $2", []any{"shop", "cas_00000003"})
+	explain(t, db, "a case's reports", caseReportsPage, []any{"shop", "cas_00000003", at, id, 21})
+	explain(t, db, "a user's reports", reportsByPage, []any{"shop", "u1", at, id, 21})
+	explain(t, db, "open cases", openCount, []any{"shop", console.CountedTo})
+	explain(t, db, "takedowns", lastTakedowns, []any{"shop", 10})
+	explain(t, db, "a user's counts", userCounts, []any{"shop", "u1", authorScope("u1"), console.CountedTo})
 }
 
 // explain runs stmt with a plan of each kind, and fails when it scans a

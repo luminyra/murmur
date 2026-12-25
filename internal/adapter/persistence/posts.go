@@ -107,13 +107,23 @@ func (s *Store) AddPost(ctx context.Context, p feed.Post, audiences []feeds.Post
 	_, err = s.exec(ctx, `INSERT INTO listings (app_id, scope, tag, created_at, post_id, author, visibility, audience_keys)
 		SELECT $1, scope, tag, $2, $3, $4, $5, $6 FROM unnest($7::text[]) scope, unnest($8::text[]) tag`,
 		p.App, p.CreatedAt, p.ID, p.Author, p.Visibility, keys, scopes, append([]string{""}, p.Tags...))
+	if err == nil {
+		err = s.countDay(ctx, p.App, p.CreatedAt, 1, 0)
+	}
 	return err == nil, err
 }
 
+// countDay counts what was made on a day, in one of its rows.
+func (s *Store) countDay(ctx context.Context, app string, at time.Time, posts, comments int) error {
+	_, err := s.exec(ctx, `INSERT INTO daily_counts AS d (app_id, day, slot, posts, comments) VALUES ($1, $2::date, pg_backend_pid() % 16, $3, $4)
+		ON CONFLICT (app_id, day, slot) DO UPDATE SET posts = d.posts + $3, comments = d.comments + $4`, app, at.UTC().Format(time.DateOnly), posts, comments)
+	return err
+}
+
 // DeletePost implements feeds.PostStore.
-func (s *Store) DeletePost(ctx context.Context, p feed.Post, now time.Time) (bool, error) {
-	n, err := s.exec(ctx, `UPDATE posts SET text = '', attachments = '[]', tags = '[]', place = '', refs = '[]', attributes = '{}', deleted_at = $3
-		WHERE app_id = $1 AND id = $2 AND deleted_at IS NULL`, p.App, p.ID, now)
+func (s *Store) DeletePost(ctx context.Context, p feed.Post, by feed.Actor, reason string, now time.Time) (bool, error) {
+	n, err := s.exec(ctx, `UPDATE posts SET text = '', attachments = '[]', tags = '[]', place = '', refs = '[]', attributes = '{}', deleted_at = $3, deleted_by = $4, delete_reason = $5, taken_down = $6
+		WHERE app_id = $1 AND id = $2 AND deleted_at IS NULL`, p.App, p.ID, now, by, reason, by.TakesDown())
 	if err != nil || n == 0 {
 		return false, err
 	}

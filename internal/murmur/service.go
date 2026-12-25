@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -19,8 +20,10 @@ import (
 	"github.com/luminyra/dove/outbox"
 	"github.com/luminyra/hail"
 	"github.com/luminyra/ioc"
+	adminv1 "github.com/luminyra/murmur/api/gen/go/murmur/admin/v1"
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 	"github.com/luminyra/murmur/internal/adapter/persistence/migrations"
+	"github.com/luminyra/murmur/internal/application/console"
 	"github.com/luminyra/murmur/internal/application/feeds"
 	"github.com/luminyra/murmur/internal/port/rpc"
 	"github.com/luminyra/obs/oteldove"
@@ -32,6 +35,7 @@ import (
 	"github.com/luminyra/resil"
 	"github.com/luminyra/srv"
 	"github.com/luminyra/tick"
+	"github.com/luminyra/trans"
 	"github.com/luminyra/trans/rest"
 	"github.com/luminyra/trans/rpc/mw"
 	"github.com/luminyra/wake"
@@ -175,8 +179,21 @@ func newServer(c *ioc.Container, lifecycle *srv.App) (*rest.Server, error) {
 	cfg, logger := c.Need[Config](), c.Need[*slog.Logger]()
 	auth := rpc.NewAuth(cfg.callers(), c.Need[*wardsdk.Verifier]())
 	id := c.Need[membership]().identity
-	middleware := rpc.Middleware(auth, logger)
+	var operators *rpc.Operators
 	var httpMiddleware []func(http.Handler) http.Handler
+	crossOrigin := http.NewCrossOriginProtection()
+	if k := cfg.Console; k.App != "" {
+		operators = &rpc.Operators{Verifier: c.Need[consoleVerifier]().Verifier, AdminRoles: k.AdminRoles, ViewerRoles: k.ViewerRoles}
+		if len(k.CORSOrigins) > 0 {
+			httpMiddleware = append(httpMiddleware, consoleCORS(k.CORSOrigins))
+		}
+		for _, o := range k.CORSOrigins {
+			if err := crossOrigin.AddTrustedOrigin(o); err != nil {
+				return nil, srv.UsageError(fmt.Errorf("console.cors_origins: %w", err))
+			}
+		}
+	}
+	middleware := rpc.Middleware(auth, operators, logger)
 	if id != nil {
 		// The calling service, such as the gateway, by its certificate or
 		// service token, apart from the app or user in authorization.
@@ -188,7 +205,7 @@ func newServer(c *ioc.Container, lifecycle *srv.App) (*rest.Server, error) {
 		GRPCAddr: cfg.GRPC.Addr, HTTPAddr: cfg.HTTP.Addr, Logger: logger,
 		GRPCTLS: id.ServerTLS(), TLSConfig: id.ServerTLS(), HTTPMiddleware: httpMiddleware,
 		Middleware:      middleware,
-		Gateway:         rest.Options{ForwardHeaders: rpc.ForwardHeaders},
+		Gateway:         rest.Options{ForwardHeaders: rpc.ForwardHeaders, CrossOrigin: crossOrigin},
 		Ready:           lifecycle.ReadyHandler(),
 		Instrumentation: oteltrans.Instrumentation(c.Need[*telemetry.Instruments]()),
 		TrustedProxies:  cfg.HTTP.TrustedProxies,
@@ -197,8 +214,32 @@ func newServer(c *ioc.Container, lifecycle *srv.App) (*rest.Server, error) {
 	if err := murmurv1.RegisterFeedServiceTrans(server.Gateway(), &rpc.Feed{Service: service, Auth: auth}); err != nil {
 		return nil, err
 	}
+	if operators != nil {
+		if err := adminv1.RegisterAdminServiceTrans(server.Gateway(), &rpc.Admin{Console: c.Need[*console.Service](), Service: service}); err != nil {
+			return nil, err
+		}
+	}
 	err := murmurv1.RegisterBackendServiceTrans(server.Gateway(), &rpc.Backend{Service: service, Auth: auth})
 	return server, err
+}
+
+// consoleCORS lets pages of origins call AdminService, and nothing else of
+// murmur's.
+func consoleCORS(origins []string) func(http.Handler) http.Handler {
+	cors := trans.CORS(trans.CORSConfig{
+		AllowedOrigins: origins, AllowedMethods: []string{http.MethodGet, http.MethodPost},
+		AllowedHeaders: []string{"Authorization", "Content-Type"}, MaxAge: time.Hour,
+	})
+	return func(next http.Handler) http.Handler {
+		admin := cors(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasPrefix(r.URL.Path, "/v1/admin/") {
+				admin.ServeHTTP(w, r)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 // newRelay publishes the committed events of the outbox to NATS JetStream,
@@ -219,7 +260,7 @@ func newRelay(c *ioc.Container) *outbox.Relay {
 // existing stream is left as its owner configured it.
 func eventStream(cfg Events) jetstream.StreamConfig {
 	return jetstream.StreamConfig{
-		Name: cfg.Stream, Description: "murmur's events: posts, comments and reactions",
+		Name: cfg.Stream, Description: "murmur's events: posts, comments, reactions and reports",
 		Subjects: []string{cfg.SubjectPrefix + ".>"}, MaxAge: cfg.MaxAge, Storage: jetstream.FileStorage, Duplicates: 2 * time.Minute,
 	}
 }
@@ -337,7 +378,7 @@ func newJobs(c *ioc.Container) jobs {
 			return service.Forget(ctx, cfg.Cleanup.Batch)
 		}},
 		{Name: "murmur.sweep", Schedule: interval(cfg.Cleanup.Interval), Run: func(ctx context.Context) error {
-			return service.Sweep(ctx, cfg.Cleanup.Batch, cfg.Retention.Deleted, cfg.Retention.Parts)
+			return service.Sweep(ctx, cfg.Cleanup.Batch, feeds.Keep{Tombstones: cfg.Retention.Deleted, Parts: cfg.Retention.Parts, Reports: cfg.Retention.Reports})
 		}},
 		{Name: "murmur.records", Schedule: interval(time.Hour), Run: func(ctx context.Context) error {
 			if _, err := audit.Retain(ctx, func(string) time.Duration { return cfg.Retention.Audit }); err != nil {

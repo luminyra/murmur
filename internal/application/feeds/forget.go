@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/luminyra/murmur/internal/domain/feed"
+	"github.com/luminyra/writ"
 )
 
 // settle is how long after a deletion the last look for what the user left
@@ -38,9 +39,25 @@ func (forgetHandler) Handle(ctx context.Context, c forgetRows) (int, error) {
 	return c.rows(ctx, c.User, c.Limit)
 }
 
+// forgetCase deletes a case about what a user wrote whom ward deleted, for it
+// has a copy. Its reports are settled with it.
+type forgetCase struct{ App, ID string }
+
+type forgetCaseHandler struct{ s *Service }
+
+func (h forgetCaseHandler) Handle(ctx context.Context, c forgetCase) (struct{}, error) {
+	gone, err := h.s.Store.ForgetCase(ctx, c.App, c.ID)
+	if err == nil && gone.Resolution == "" {
+		gone.Resolution = feed.SettledByDeletion
+		writ.Raise(ctx, gone.SettledBy(feed.ByUserDeleted, "", h.s.now()))
+	}
+	return struct{}{}, err
+}
+
 // Forget deletes what the users left whom ward deleted: their posts,
-// comments, reactions, subscriptions, memberships and hidden pairs, batch
-// rows at a time. A run that ends early, by a failure or its deadline,
+// comments, the cases about them, reactions, subscriptions, memberships and
+// hidden pairs, and their part in the reports they made, batch rows at a
+// time. A run that ends early, by a failure or its deadline,
 // leaves the rest to the next.
 func (s *Service) Forget(ctx context.Context, batch int) error {
 	users, err := s.Store.Leaving(ctx, batch)
@@ -63,6 +80,9 @@ func (s *Service) forget(ctx context.Context, u User, batch int) error {
 	for _, step := range []func() (int, error){
 		func() (int, error) { return s.forgetPosts(ctx, u, batch) },
 		func() (int, error) { return s.forgetComments(ctx, u, batch) },
+		// After what they are about, which can then be reported no more.
+		func() (int, error) { return s.forgetCases(ctx, u, batch) },
+		rows(s.Store.ForgetReports),
 		rows(s.Store.ForgetReactions),
 		rows(s.Store.ForgetSubscriptions),
 		rows(s.Store.ForgetMemberships),
@@ -104,11 +124,28 @@ func (s *Service) forgetComments(ctx context.Context, u User, batch int) (int, e
 	return len(ids), err
 }
 
+func (s *Service) forgetCases(ctx context.Context, u User, batch int) (int, error) {
+	ids, err := s.Store.CasesOf(ctx, u, batch)
+	for _, id := range ids {
+		if _, err := s.useCases().forgetCase.Handle(ctx, forgetCase{u.App, id}); err != nil && !errors.Is(err, feed.ErrNotFound) {
+			return 0, err
+		}
+	}
+	return len(ids), err
+}
+
+// Keep says how long remains are kept: what is left of posts, comments and
+// users that were deleted, the parts of a replacement that wait for others,
+// and settled cases.
+type Keep struct{ Tombstones, Parts, Reports time.Duration }
+
+// CountedDays is how many days the counts of posts and comments go back.
+const CountedDays = 30
+
 // Sweep deletes what is out of sight already: the comments and reactions of
-// deleted posts, batch rows at a time, and what is left of posts, comments
-// and users deleted longer than tombstones ago, and of replacements whose
-// parts did not all come within parts.
-func (s *Service) Sweep(ctx context.Context, batch int, tombstones, parts time.Duration) error {
+// deleted posts, batch rows at a time, and the remains that are older than
+// keep says.
+func (s *Service) Sweep(ctx context.Context, batch int, keep Keep) error {
 	for {
 		more, err := s.Store.SweepPost(ctx, batch)
 		if err != nil {
@@ -120,7 +157,9 @@ func (s *Service) Sweep(ctx context.Context, batch int, tombstones, parts time.D
 	}
 	for {
 		now := s.now()
-		n, err := s.Store.Expire(ctx, now.Add(-tombstones), now.Add(-parts), batch)
+		n, err := s.Store.Expire(ctx, Expiry{
+			Tombstones: now.Add(-keep.Tombstones), Parts: now.Add(-keep.Parts), Reports: now.Add(-keep.Reports), Days: now.AddDate(0, 0, -CountedDays-1),
+		}, batch)
 		if err != nil || n < batch {
 			return err
 		}
