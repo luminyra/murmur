@@ -207,7 +207,7 @@ func newLimit(c *ioc.Container, app string, action feeds.Action, r Rate) (limit,
 	logger, metrics := c.Need[*slog.Logger](), c.Need[*otelresil.Metrics]()
 	policy := "murmur." + string(action)
 	shared, err := resil.NewSharedLimiter(c.Need[*resil.SQLCounterStore](), policy+"."+app, metrics.SharedLimiterConfig(policy, resil.SharedLimiterConfig{
-		Limit: r.Max, Window: r.Window, OnStoreError: func(err error) {
+		Limit: r.Max, Window: r.Window, StoreTimeout: c.Need[Options]().LimitTimeout, OnStoreError: func(err error) {
 			logger.Warn("rate limit counters unavailable; limiting each replica on its own", slog.Any("error", err))
 		},
 	}))

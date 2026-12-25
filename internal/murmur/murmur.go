@@ -26,6 +26,10 @@ type Options struct {
 	// Started, when set, is called once every listener accepts, with the
 	// bound address of each: "http", "grpc" and "internal".
 	Started func(map[string]net.Addr)
+	// LimitTimeout is how long a rate limit waits for the counters that the
+	// replicas share before each limits on its own; zero is resil's default,
+	// 100 ms. Tests that count over replicas give a busy machine more.
+	LimitTimeout time.Duration
 }
 
 // Run serves until ctx ends, reloading the configuration while it runs. args
