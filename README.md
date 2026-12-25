@@ -13,7 +13,9 @@ murmur is the feed service of the Luminyra platform: posts, comments, reactions 
 - **Lists.** Everything a user may see, whom they follow, an author, a tag, an audience, or what they saved: the newest first, in pages without gaps or repeats, each read from an index.
 - **Once.** A post or a comment carries a request ID, so that a retry makes no second one, on any replica.
 - **Safety.** Word lists per app that mask or refuse, and reload; rate limits per user, shared by the replicas; takedowns with a reason, in an audit trail.
-- **Events.** Posts, comments and first reactions go to NATS JetStream and to your webhook, with the IDs of everyone you may want to notify, and never with what anyone wrote.
+- **Reports**, for the apps that want them: users report posts and comments, and operators settle all reports of a thing at once.
+- **An operators' API** for a web console, off by default: what was posted, reported and taken down, with a record of who opened what is not for everyone.
+- **Events.** Posts, comments, first reactions and reports go to NATS JetStream and to your webhook, with the IDs of everyone you may want to notify, and never with what anyone wrote.
 - **Apps kept apart.** Nothing of one app reaches another, also when they share ward's users.
 - **Clean goodbyes.** When ward deletes a user, murmur deletes what they left, in the background.
 
@@ -22,7 +24,7 @@ murmur is the feed service of the Luminyra platform: posts, comments, reactions 
 ## Contents
 
 - [Status](#status) · [Quick start](#quick-start) · [Audiences](#audiences) · [Revisions](#revisions) · [Hidden pairs](#hidden-pairs) · [Subscriptions](#subscriptions) · [Starting late and catching up](#starting-late-and-catching-up)
-- [Posts](#posts) · [Comments](#comments) · [Reactions](#reactions) · [Lists](#lists) · [Safety](#safety) · [Reports](#reports) · [Events](#events) · [Deleted users](#deleted-users)
+- [Posts](#posts) · [Comments](#comments) · [Reactions](#reactions) · [Lists](#lists) · [Safety](#safety) · [Reports](#reports) · [Operators](#operators) · [Events](#events) · [Deleted users](#deleted-users)
 - [API](#api) · [Behind quay, with ward](#behind-quay-with-ward) · [Go SDK](#go-sdk) · [Configuration](#configuration) · [Operating murmur](#operating-murmur) · [Where it stops scaling](#where-it-stops-scaling) · [Limitations](#limitations) · [Development](#development)
 
 ## Status
@@ -205,11 +207,26 @@ Pages hold up to 100. A page continues after the last post of the one before, by
 
 - **Word lists.** `[apps.filter]` checks texts, places and titles of refs against [comb](https://github.com/luminyra/comb) word lists, also those that backends post. `mask` puts asterisks in place of the words, and `reject` refuses with `MURMUR_CONTENT_REJECTED`; both refuse a tag with a listed word. The files are read again every `reload`, a minute by default; one that cannot be read leaves the list as it was.
 - **Limits.** `[apps.limits]` bounds what a user posts, comments, reacts and subscribes per window, counted in PostgreSQL across replicas. A retry of a request that succeeded does not count. While the counters cannot be reached, each replica limits on its own. Calls of `BackendService` are not limited.
-- **Taking down.** `DeletePost` and `DeleteComment` of `BackendService` need a reason. The event carries it, and an audit record is written in the same transaction, in `murmur_audit`, whose rows cannot be updated ([wake](https://github.com/luminyra/wake)), kept for `retention.audit`.
+- **Taking down.** `DeletePost` and `DeleteComment` of `BackendService` need a reason, and so do [operators](#operators). The event carries it, and an audit record is written in the same transaction, in `murmur_audit`, whose rows cannot be updated ([wake](https://github.com/luminyra/wake)), kept for `retention.audit`.
 
 ## Reports
 
-murmur has no reports: who may report, for what, and who decides is your app's. The parts to build them from:
+An app's users report posts and comments to murmur's operators once the app turns it on:
+
+```toml
+[apps.reports]
+enabled = true
+kinds = ["spam", "abuse", "other"]   # what they choose from; your client words them
+```
+
+- **Who.** `ReportPost` and `ReportComment` take a kind and a note of up to 500 characters, of something that the caller may see; anything else is `MURMUR_NOT_FOUND`. A backend reports in a user's place with `ForUser`. Without `enabled` they fail with `MURMUR_REPORTS_OFF`.
+- **Once.** While a user's report of a thing is open, reporting it again returns that one, with `duplicate`. `limits.reports` bounds the others, 20 an hour by default.
+- **Cases.** All open reports of one thing are a case, with a copy of the post or the comment as it was at the first report: its author may delete the original, and the case stays open.
+- **Settling** closes every report of the case. An operator [dismisses](#operators) them, or takes the thing down. Whatever takes it down settles them, `DeletePost` and `DeleteComment` of the backend too. A report after that opens another case.
+- **Events.** `report.created` tells of each report and `report.settled` once of the case, with the same `caseId`. Neither has the note. Thank the reporters, or tell the author, on them.
+- **Kept.** Open cases stay until they are settled, and settled ones for `retention.reports`, 90 days by default.
+
+An app that decides itself leaves reports off, and builds its own from these parts:
 
 1. A client reports a post or a comment to your backend by its ID.
 2. Your backend checks that the reporter may see it: `FeedService.GetPost` in the reporter's place (`ForUser`) fails for what they may not.
@@ -218,6 +235,25 @@ murmur has no reports: who may report, for what, and who decides is your app's. 
 5. `post.deleted` and `comment.deleted` by anyone else close cases whose object is gone.
 
 To review posts before many see them, consume `post.created`, read each post, and take down what fails. To open a case from a post of your own, such as an appeal, point to it with a ref: `{"kind": "report", "id": "…"}`.
+
+## Operators
+
+`AdminService`, under `/v1/admin/`, is the API of a web console for the people who operate murmur. It is off until the configuration names the ward app that they sign in to:
+
+```toml
+[console]
+app = "01J9ZQ4M3V6B7N8P9R0S1T2U3W"         # the console's ward app, not one of [[apps]]
+admin_roles = ["murmur.admin"]             # the default
+viewer_roles = ["murmur.viewer"]           # the default
+cors_origins = ["https://console.example.com"]
+read_posts = "all"                         # or "reported"
+```
+
+- **Who may do what.** The browser calls with ward's access token of `console.app`, and murmur checks it and its roles in that app at each call. A viewer reads what is for everyone; reading the rest, taking down and settling need an admin role. An app's keys, its users' tokens, machines and a gateway's signed identity do not work here, nor does an operator's token anywhere else in murmur. An operator sees all of murmur's apps.
+- **What they read.** Lists show the start of the text of what is for everyone. Of a post for audiences or for its author alone, and of the comments on it, they show who, when, for whom and how much; the content is for admins alone, once they open it, by itself. A viewer gets no more of it in the detail, the comments of the post or a case than in the list. The notes of reports may quote what they are about, and are withheld from viewers likewise. With `read_posts = "reported"`, operators get the content of what was reported alone, also after its case is settled. Nothing is left to read of what was deleted, but for the copy in a case. `withheld`, and `noteWithheld` of a report, say which of these it is: `WITHHELD_NEEDS_ADMIN` for a viewer.
+- **The audit log** records which admin opened a post, its comments, a comment or a case that is not for everyone (`post.read`, `post.read_comments`, `comment.read`, `case.read`), or read notes about such things, once for each call (`case.read_reports`, `user.read_reports`), who took down what (`post.delete`, `comment.delete`) and who settled what (`case.settle`), in the transaction that does it, for `retention.audit`. It never holds what anyone wrote.
+- **Taking down** does what the backend's deletion does, events included. Its `deletedBy` is `backend`, as receivers know it, with `operator: true` beside it.
+- **Lists** are read from indexes, in pages. One that filters what no index has together, such as an author's posts for an audience, looks at 5,000 rows a page at most: a page may then be short, or empty, and still have a next one.
 
 ## Events
 
@@ -230,8 +266,10 @@ With `events.enabled`, murmur publishes to NATS JetStream on `murmur.events.<app
 | `comment.created` | A comment or reply was made | `CommentData`: the comment, its post, and the authors of the comment, the post (`postAuthorId`) and the comment it answers (`replyToAuthorId`) |
 | `comment.deleted` | A comment was deleted | `CommentData`, with `deletedBy` and `reason` |
 | `reaction.added` | A user set a public reaction on a post for the first time | `ReactionData`: the post, its author, the user, the reaction |
+| `report.created` | A user [reported](#reports) a post or a comment | `ReportData`: the case, the report, who reported, the post, the comment, its author, the kind |
+| `report.settled` | All open reports of a thing were settled, once for all of them | `SettledData`: the case, the post, the comment, its author, `resolution`, `reason`, how many reports |
 
-`deletedBy` is `author`, `post_author`, `backend` or `user_deleted`. No event has a text, a tag, a place, a title or an attribute: read the post when you need them.
+`deletedBy` is `author`, `post_author`, `backend` or `user_deleted`; what an operator took down says `backend`, with `operator: true`. `resolution` is `dismissed`, `taken_down` or, when ward deleted the author, `user_deleted`. No event has a text, a tag, a place, a title, an attribute or the note of a report: read the post when you need them.
 
 An event is staged in the transaction of its change and sent after it commits, at least once: drop one whose ID you have handled. The events about one post arrive in order. Messages carry `Murmur-Event-Type`, `Murmur-App-Id` and `Murmur-Post-Id`, besides dove's `Dove-Id`, the event's ID, and `Dove-Key`. Webhooks are signed as [Standard Webhooks](https://www.standardwebhooks.com) describes and tried for `webhooks.lifetime`; endpoints on private addresses need `webhooks.allow_private_networks`.
 
@@ -239,18 +277,19 @@ An event tells what happened, not who may still see it. Before you notify someon
 
 ## Deleted users
 
-murmur hears of users whom ward deleted by ward's `user.deleted` events, over NATS (`ward.events`) or by webhook (`ward.webhook`), and of deleted machines by `machine.deleted`. From then on they can do nothing, whatever token is left, and their posts, comments, reactions, subscriptions, memberships and hidden pairs are deleted, `cleanup.batch` rows to a transaction. Each post and comment has its event, by `user_deleted`, so that you can delete the files. Without either source, murmur warns at its start, and what a deleted user left stays.
+murmur hears of users whom ward deleted by ward's `user.deleted` events, over NATS (`ward.events`) or by webhook (`ward.webhook`), and of deleted machines by `machine.deleted`. From then on they can do nothing, whatever token is left, and their posts, comments, reactions, subscriptions, memberships and hidden pairs are deleted, `cleanup.batch` rows to a transaction. Each post and comment has its event, by `user_deleted`, so that you can delete the files. The cases about what they wrote go too, with their copies, those still open with a `report.settled` by `user_deleted`; the reports that they made stay and count, without their ID and note. Without either source, murmur warns at its start, and what a deleted user left stays.
 
 Stop telling murmur of a deleted user: a later replacement that still lists them makes them a member again, which harms nothing, but stays.
 
 ## API
 
-gRPC on `grpc.addr` and HTTP/JSON on `http.addr`, from [api/proto/murmur/v1](api/proto/murmur/v1):
+gRPC on `grpc.addr` and HTTP/JSON on `http.addr`, from [api/proto/murmur/v1](api/proto/murmur/v1) and [api/proto/murmur/admin/v1](api/proto/murmur/admin/v1):
 
 | Service | HTTP | Callers |
 |---|---|---|
 | `FeedService` | `/v1/feed/…` | Users with ward's access tokens or quay's signed identity; machines, where the app sets `machines`; backends with a key in the place of the user in the `Murmur-User-Id` header, who then see and may do what that user may |
 | `BackendService` | `/v1/backend/…` | Backends with one of the app's `murmur_sk_` keys, which names the app |
+| `AdminService` | `/v1/admin/…` | [Operators](#operators) with ward's access tokens of `console.app` and a role, when it is set |
 
 | `FeedService` | HTTP |
 |---|---|
@@ -259,6 +298,7 @@ gRPC on `grpc.addr` and HTTP/JSON on `http.addr`, from [api/proto/murmur/v1](api
 | `AddReaction`, `RemoveReaction`, `ListReactions` | `PUT`, `DELETE`, `GET /v1/feed/posts/{post_id}/reactions/{reaction}` |
 | `AddComment`, `ListComments` | `POST`, `GET /v1/feed/posts/{post_id}/comments` |
 | `DeleteComment` | `DELETE /v1/feed/posts/{post_id}/comments/{id}` |
+| `ReportPost`, `ReportComment` | `POST /v1/feed/posts/{post_id}/reports`, `POST /v1/feed/posts/{post_id}/comments/{id}/reports` |
 | `Subscribe`, `Unsubscribe` | `PUT`, `DELETE /v1/feed/subscriptions/{user_id}` |
 | `ListSubscriptions`, `ListSubscribers` | `GET /v1/feed/subscriptions`, `GET /v1/feed/subscribers` |
 | `GetPerson` | `GET /v1/feed/people/{user_id}` |
@@ -269,6 +309,15 @@ gRPC on `grpc.addr` and HTTP/JSON on `http.addr`, from [api/proto/murmur/v1](api
 | `AddComment`; `GetComment`; `DeleteComment` | `POST /v1/backend/posts/{post_id}/comments`; `GET /v1/backend/comments/{id}`; `POST /v1/backend/comments/{id}:delete` |
 | `PutAudience`, `GetAudience`, `DeleteAudience`, `ReplaceMembers` | `POST /v1/backend/audiences:put`, `GET …:get?name=`, `POST …:delete`, `POST …:replaceMembers` |
 | `SetMemberships`, `SetHiddenPairs`, `SetSubscriptions` | `POST /v1/backend/memberships:set`, `/v1/backend/hiddenPairs:set`, `/v1/backend/subscriptions:set` |
+
+| `AdminService` | HTTP |
+|---|---|
+| `GetOperator`, `ListApps`, `ListAuditEvents` | `GET /v1/admin/operator`, `/v1/admin/apps`, `/v1/admin/audit` |
+| `GetOverview` | `GET /v1/admin/apps/{app_id}/overview` |
+| `ListPosts`; `GetPost`; `ListPostComments`; `TakeDownPost` | `GET /v1/admin/apps/{app_id}/posts`; `GET …/posts/{id}`; `GET …/posts/{post_id}/comments`; `POST …/posts/{id}:takeDown` |
+| `ListComments`; `GetComment`; `TakeDownComment` | `GET /v1/admin/apps/{app_id}/comments`; `GET …/comments/{id}`; `POST …/comments/{id}:takeDown` |
+| `ListCases`; `GetCase`; `ListCaseReports`; `SettleCase` | `GET /v1/admin/apps/{app_id}/cases`; `GET …/cases/{id}`; `GET …/cases/{case_id}/reports`; `POST …/cases/{id}:settle` |
+| `GetUserActivity`, `ListUserReports` | `GET /v1/admin/apps/{app_id}/users/{user_id}/activity`, `…/reports` |
 
 Every method may be sent again, and says so in its `idempotency_level`, by which [trans](https://github.com/luminyra/trans) retries it. Errors carry a `google.rpc.ErrorInfo` of the domain `murmur.luminyra.dev`; over HTTP it is in `details` of the problem document:
 
@@ -282,6 +331,7 @@ Every method may be sent again, and says so in its `idempotency_level`, by which
 | `MURMUR_NOT_YOURS`, `MURMUR_AUDIENCE_REFUSED`, `MURMUR_PRIVATE_REACTION` | 403 | What the caller may see but not do; an audience they may not post to, or that is not there |
 | `MURMUR_AUDIENCE_NOT_FOUND` | 404 | The backend posted to an audience that is not there |
 | `MURMUR_TOO_MANY_SUBSCRIPTIONS`, `MURMUR_SUBSCRIPTIONS_BY_BACKEND`, `MURMUR_SUBSCRIPTIONS_BY_USERS` | 400 | See [Subscriptions](#subscriptions) |
+| `MURMUR_REPORTS_OFF`, `MURMUR_CASE_SETTLED` | 400 | The app takes no reports; the case was settled another way |
 | `MURMUR_RATE_LIMITED` | 429 | See [Safety](#safety) |
 
 ## Behind quay, with ward
@@ -293,7 +343,7 @@ Every method may be sent again, and says so in its `idempotency_level`, by which
 | `murmur` | prefix `/v1/feed` | murmur's HTTP listener, `http.addr` |
 | `murmur-grpc` | prefix `/murmur.v1.FeedService` | murmur's gRPC listener, found in Consul |
 
-`BackendService` stays inside: give no route that covers `/v1/backend` or `/murmur.v1.BackendService`, such as one for `/v1`. Its keys are the only thing it asks for.
+`BackendService` stays inside: give no route that covers `/v1/backend` or `/murmur.v1.BackendService`, such as one for `/v1`. Its keys are the only thing it asks for. `AdminService` needs a route for a console whose browser cannot reach murmur itself: one for `/v1/admin`, on a host of the operators', that passes the `Authorization` header on, since murmur takes no signed identity there.
 
 1. **The identity.** Give quay's `auth.identity` secret, base64 of 32 bytes, to murmur as `auth.gateway_secrets`. murmur then takes the caller from the `Identity-*` headers that quay signed. Without it, it checks the access token, which quay passes on only if the provider sets `forward_credential`.
 2. **The provider.** The `ward` provider of the routes accepts the apps that murmur serves:
@@ -345,12 +395,13 @@ Every setting is in [deploy/murmur.toml](deploy/murmur.toml). Those outside `app
 
 | Section | What it sets |
 |---|---|
-| `apps` | Each app: `id`, `name`, backend `keys`, `machines`, `subscriptions`, `attachment_prefix`, `reactions`, `limits`, `filter`, `webhook` |
+| `apps` | Each app: `id`, `name`, backend `keys`, `machines`, `subscriptions`, `attachment_prefix`, `reactions`, `reports`, `limits`, `filter`, `webhook` |
 | `auth` | ward's `issuer`, `jwks_url`, and quay's `gateway_secrets` |
 | `ward` | Where ward's deletions come from: `events` over NATS, `webhook` on the internal listener |
+| `console` | The [operators' API](#operators), off until `app` names its ward app: `admin_roles`, `viewer_roles`, `cors_origins`, `read_posts` |
 | `audiences`, `subscriptions` | `max_members` of an audience, `max_per_user` of a user's subscriptions |
 | `database`, `nats`, `events`, `webhooks` | Storage and events |
-| `cleanup`, `retention` | Deletions in the background, and how long tombstones, parts and audit records are kept |
+| `cleanup`, `retention` | Deletions in the background, and how long tombstones, parts, settled cases and audit records are kept |
 | `http`, `grpc`, `internal`, `log`, `telemetry`, `lifecycle` | Listeners, observability through [obs](https://github.com/luminyra/obs), and shutdown |
 | `discovery` | Registers murmur's gRPC `address` in Consul while it is ready, through [disc](https://github.com/luminyra/disc) |
 | `identity` | murmur's identity among the platform's services ([seal/workload](https://github.com/luminyra/seal/tree/main/workload)): both listeners serve mutual TLS as `spiffe://<trust_domain>/murmur`, and murmur reads ward's keys with its certificate |
@@ -368,7 +419,7 @@ murmur keeps everything in PostgreSQL and migrates it at its start. Run as many 
 
 | Metric | Labels | What it counts |
 |---|---|---|
-| `murmur_events_total` | `app`, `type` | Posts and comments made and deleted, and first reactions |
+| `murmur_events_total` | `app`, `type` | Posts and comments made and deleted, first reactions, reports and settled cases |
 | `murmur_changes_total` | `kind` (`audience`, `membership`, `pair`, `subscription`), `outcome` | What the backends' changes came to. `conflict` and `limit` are worth an alert |
 | `resil_calls_total` | `resil_policy` (`murmur.posts`, …) | Decisions of the limits |
 
@@ -405,7 +456,10 @@ Measured on that data with PostgreSQL 17 on a laptop, warm, for a first page of 
 - Counts include what a reader may not see: comments and reactions of someone hidden from them.
 - Someone who comments at the very moment they are hidden from the author may still get it in. It is hidden with the pair.
 - With `events.enabled = false` and no webhook, nothing tells of files to delete.
-- There is no console.
+- The [operators' API](#operators) has no web console yet.
+- With `[identity]`, murmur's listeners ask for a client certificate, which a browser has not: a console then needs a gateway in front of `/v1/admin/`.
+- Operators see that something was deleted, by whom and why, for `retention.deleted`, and what the audit log says of it for `retention.audit`.
+- A case shows the first report's copy; reports do not hide a post before someone decides.
 
 ## Development
 
