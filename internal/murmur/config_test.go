@@ -165,6 +165,8 @@ discovery = { enabled = true, address = "murmur:9090" }
 		"ward group":        {minimal + `ward = { events = { enabled = true, group = "a b" } }` + "\n", "ward.events.group"},
 		"members":           {minimal + "audiences = { max_members = 0 }\n", "audiences.max_members"},
 		"per user":          {minimal + "subscriptions = { max_per_user = 0 }\n", "subscriptions.max_per_user"},
+		"events host":       {minimal + `nats = { url = "nats" }` + "\nevents = { enabled = true }\n", "nats.url"},
+		"ward host":         {minimal + `nats = { url = "nats" }` + "\nward = { events = { enabled = true } }\n", "nats.url"},
 		"events prefix":     {minimal + `events = { enabled = true, subject_prefix = "a.*" }` + "\n", "events.subject_prefix"},
 		"events stream":     {minimal + `events = { enabled = true, stream = "a.b" }` + "\n", "events.stream"},
 		"events":            {minimal + "events = { enabled = true, concurrency = 0 }\n", "events"},
