@@ -6,7 +6,8 @@
 # Only FeedService is routed. BackendService, under /v1/backend and
 # /murmur.v1.BackendService, is for the apps' backends, which call murmur
 # directly: do not add a route that covers it, such as one for /v1 or
-# /murmur.v1.
+# /murmur.v1. AdminService, under /v1/admin, is for the operators' console,
+# which sends ward's access token itself; route it only for that.
 
 [[clusters]]
 name = "murmur-http"

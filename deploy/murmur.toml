@@ -25,6 +25,9 @@ attachment_prefix = ""
 # meaning. A private one is seen by the user who set it alone, who can list
 # the posts it is on.
 reactions = [{ name = "like" }, { name = "save", private = true }]
+# Whether users may report posts and comments to murmur's operators, and the
+# kinds they choose from, in lower snake case.
+reports = { enabled = false, kinds = ["spam", "abuse", "other"] }
 # How often one user may do what, across replicas; max = 0 is no limit. These
 # are the defaults. An attempt that fails counts; the retry of one that
 # succeeded does not. Backends have no limits.
@@ -33,6 +36,7 @@ posts = { max = 30, window = "1h" }
 comments = { max = 60, window = "10m" }
 reactions = { max = 300, window = "10m" }
 subscriptions = { max = 200, window = "1h" }
+reports = { max = 20, window = "1h" }
 # Word lists (https://github.com/luminyra/comb) that texts are checked
 # against: "off", "mask" the words with asterisks, or "reject" the text. The
 # files are read again every reload.
@@ -72,6 +76,19 @@ path = "/hooks/ward"
 # These, and app_secrets = { "<app>" = ["whsec_..."] }, reload at once.
 secrets = []
 
+# The API of a web console for the people who operate murmur, under
+# /v1/admin/. Off until app names the ward app that they sign in to, which
+# must not be one of [[apps]]. Give operators one of these roles in it.
+[console]
+app = ""
+admin_roles = ["murmur.admin"]    # may read, take down and settle reports
+viewer_roles = ["murmur.viewer"]  # may read what is for everyone
+# The origins that the console is served from, such as
+# "https://console.example.com".
+cors_origins = []
+# Whose text operators may read: "all", or "reported", which users reported.
+read_posts = "all"
+
 [audiences]
 max_members = 100000
 
@@ -104,7 +121,8 @@ batch = 200
 [retention]
 deleted = "720h"  # the IDs of what was deleted, so that a late retry does not post again
 parts = "24h"     # parts of a replacement of members that wait for the others
-audit = "8760h"   # what backends took down
+reports = "2160h" # settled reports, with the copy of what was reported
+audit = "8760h"   # what backends and operators took down, settled and opened
 
 [http]
 addr = ":8080"

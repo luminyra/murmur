@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+`0002_console.sql` runs at the first start of the new version. It reads the tables of posts and comments once and builds seven indexes on them, during which nobody can read or write either: 2 seconds for a million posts and a million comments on a laptop, and longer for longer texts and slower disks. Start it when few are there. Nothing has to be done by hand, and nothing changes for an app until its operator turns `[console]` or its `reports` on. Replicas of the old version go on working beside the new one; the daily counts lack what they take meanwhile, what they delete is shown without who deleted it, and what they take down leaves its reports open.
+
 ### Changed
 
 - **Breaking:** murmur reads ward's events on the subjects of a ward that puts the app in them, `ward.events.*.*.deleted`, through a new durable consumer. To miss none of its events: replace ward first; wait until ward has sent all it had staged before (`SELECT count(*) FROM event_outbox WHERE sent IS NULL AND dead IS NULL` in ward's database was 0 once since the new ward started); let the old murmur handle what waits on its old durable; and replace murmur then, within the time that ward's stream keeps events, 7 days by default. The new durable begins at the start of the stream. Delete the old ones, whose filters lack the app, afterwards.
@@ -13,6 +15,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- An API for a web console of murmur's operators, `murmur.admin.v1.AdminService` under `/v1/admin/`, off until `[console]` names its ward app: an overview of each app, lists of posts and comments by author, audience, day and state, takedowns with a reason, reports, what one user did, and the audit log. Operators with `murmur.viewer` read what is for everyone, and of the rest who, when and for whom; those with `murmur.admin` also open the rest, take down and settle. Lists hold no text that is not for everyone; an admin who opens such a post, comment or case, or reads the notes of reports about it, is recorded in the audit log. `console.read_posts = "reported"` shows operators the text of what was reported alone.
+- Reports, per app and off by default (`[apps.reports]`): `ReportPost` and `ReportComment` of `FeedService`, with a kind of the app's and a note, once per user while open, and limited by `limits.reports`. Operators settle all open reports of a thing at once; so does the backend by deleting it. Settled ones are kept for `retention.reports`, 90 days by default.
+- Events `report.created` and `report.settled`, and `operator` in the data of `post.deleted` and `comment.deleted`, which is true for what an operator took down; `deletedBy` is `backend` for it, as before. An app whose webhook takes every event gets the new types once its reports are on.
+- `Events.ReportCreated` and `Events.ReportSettled` of the SDK.
 - `Events.AppID` of the SDK: a receiver that serves one app names it, and events of any other are logged and dropped.
 - `data.userId` in every event, under the name that all services' events share: the author of a post or comment, as `authorId`.
 - The README says what is left to the app about the files of posts, with an example.
