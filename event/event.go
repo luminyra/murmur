@@ -104,6 +104,9 @@ type PostData struct {
 	AppID    string `json:"appId"`
 	PostID   string `json:"postId"`
 	AuthorID string `json:"authorId"`
+	// UserID is the AuthorID, under the name that every service's events
+	// share.
+	UserID string `json:"userId"`
 	// Visibility is everyone, audiences or author, and Audiences are the
 	// names of the audiences.
 	Visibility string   `json:"visibility"`
@@ -139,6 +142,9 @@ type CommentData struct {
 	PostID       string `json:"postId"`
 	PostAuthorID string `json:"postAuthorId"`
 	AuthorID     string `json:"authorId"`
+	// UserID is the AuthorID, under the name that every service's events
+	// share.
+	UserID string `json:"userId"`
 	// ReplyTo is the comment it answers, and ReplyToAuthorID that comment's
 	// author; both are empty when it answers the post.
 	ReplyTo         string    `json:"replyTo,omitempty"`

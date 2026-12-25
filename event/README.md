@@ -10,11 +10,11 @@ The module depends on the standard library and dove's event envelope alone, so a
 
 | Type | Data |
 |---|---|
-| `post.created`, `post.deleted` | `PostData`: `postId`, `authorId`, `visibility`, `audiences`, `refs`, `attachments`, `createTime`, and of a deletion `deletedBy` and `reason` |
-| `comment.created`, `comment.deleted` | `CommentData`: `commentId`, `authorId`, `postId`, `postAuthorId`, `replyTo`, `replyToAuthorId`, `createTime`, and of a deletion `deletedBy` and `reason` |
+| `post.created`, `post.deleted` | `PostData`: `postId`, `authorId`, `userId`, `visibility`, `audiences`, `refs`, `attachments`, `createTime`, and of a deletion `deletedBy` and `reason` |
+| `comment.created`, `comment.deleted` | `CommentData`: `commentId`, `authorId`, `userId`, `postId`, `postAuthorId`, `replyTo`, `replyToAuthorId`, `createTime`, and of a deletion `deletedBy` and `reason` |
 | `reaction.added` | `ReactionData`: `postId`, `postAuthorId`, `userId`, `reaction`, `createTime` |
 
-Each data starts with `appId`. None has what anyone wrote: no text, tag, place, title of a ref, or attribute. `reason` is what the app's own backend gave.
+Each data starts with `appId`, and `userId` is whom the event is about: the author, or who reacted. None has what anyone wrote: no text, tag, place, title of a ref, or attribute. `reason` is what the app's own backend gave.
 
 `TypeOf` tells what an event is, `Decode[event.CommentData]` reads it, and their errors on a body that is not an event match `ErrMalformed`. An event may arrive twice with the same ID, and murmur may add types: drop what you have handled, and ignore what you do not know. The [SDK](../sdk) receives the events by webhook or with dove.
 
