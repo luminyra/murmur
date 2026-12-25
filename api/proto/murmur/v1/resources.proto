@@ -122,6 +122,13 @@ message Subscription {
   bool subscribed = 3;
 }
 
+// Report is what a user reported, as they see it.
+message Report {
+  string id = 1;
+  string kind = 2;
+  google.protobuf.Timestamp create_time = 3;
+}
+
 // Outcome is what came of one change that carries a revision.
 enum Outcome {
   // Never sent.

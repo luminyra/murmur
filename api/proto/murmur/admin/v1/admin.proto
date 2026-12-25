@@ -1,0 +1,645 @@
+syntax = "proto3";
+
+package murmur.admin.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "murmur/v1/resources.proto";
+import "trans/v1/access.proto";
+
+option go_package = "github.com/luminyra/murmur/api/gen/go/murmur/admin/v1;adminv1";
+
+// AdminService is the API of murmur's web console, for the people who
+// operate murmur. It is served only when console.app names a ward app. Call
+// it with Authorization: Bearer <the operator's access token of that app>;
+// an app's keys, its users' tokens and a gateway's signed identity do not
+// work here. An operator with one of console.viewer_roles may read, and one
+// with one of console.admin_roles may also take down and settle.
+//
+// What people wrote is shown sparingly. Lists hold the text only of what is
+// for everyone. The rest is for admins alone, who have to open it, one by
+// one, and murmur records who opened what in the audit log, in the
+// transaction that reads it; a viewer gets the same as in the lists. With
+// console.read_posts = "reported", operators get the text of what was
+// reported alone. What an answer leaves out, and why, is in withheld.
+service AdminService {
+  // GetOperator returns who is calling and what they may do.
+  rpc GetOperator(GetOperatorRequest) returns (Operator) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/operator"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListApps lists the apps of murmur's configuration, all of them.
+  rpc ListApps(ListAppsRequest) returns (ListAppsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps"};
+    option (trans.v1.access) = {};
+  }
+
+  // GetOverview returns what was posted in an app in the last 30 days, how
+  // many cases are open and what was taken down last.
+  rpc GetOverview(GetOverviewRequest) returns (Overview) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/overview"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListPosts lists the posts of an app in one state, the newest first.
+  rpc ListPosts(ListPostsRequest) returns (ListPostsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/posts"};
+    option (trans.v1.access) = {};
+  }
+
+  // GetPost opens a post. Of one that is not for everyone, an admin's call
+  // is recorded as post.read, and a viewer's opens nothing.
+  rpc GetPost(GetPostRequest) returns (Post) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/posts/{id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListPostComments opens a page of the comments of a post, the oldest
+  // first. Of a post that is not for everyone, each page that an admin reads
+  // is recorded as post.read_comments, and a viewer's has no texts.
+  rpc ListPostComments(ListPostCommentsRequest) returns (ListPostCommentsResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/posts/{post_id}/comments"};
+    option (trans.v1.access) = {};
+  }
+
+  // TakeDownPost deletes a post, as BackendService.DeletePost does, for a
+  // reason that the event and the audit log carry. It settles the open case
+  // of the post. Taking it down again changes nothing. Admins only.
+  rpc TakeDownPost(TakeDownPostRequest) returns (Post) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/admin/apps/{app_id}/posts/{id}:takeDown"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // ListComments lists the comments of an app in one state, the newest
+  // first.
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/comments"};
+    option (trans.v1.access) = {};
+  }
+
+  // GetComment opens a comment. Of one on a post that is not for everyone,
+  // an admin's call is recorded as comment.read, and a viewer's opens
+  // nothing.
+  rpc GetComment(GetCommentRequest) returns (Comment) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/comments/{id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // TakeDownComment deletes a comment, as TakeDownPost does a post. The
+  // replies to it stay. Admins only.
+  rpc TakeDownComment(TakeDownCommentRequest) returns (Comment) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/admin/apps/{app_id}/comments/{id}:takeDown"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // ListCases lists the open cases of an app, or the settled ones. A case
+  // is a post or a comment with all the reports of it that wait together,
+  // or were settled together. Open ones come by their newest report, and
+  // settled ones by when they were settled, the latest first.
+  rpc ListCases(ListCasesRequest) returns (ListCasesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/cases"};
+    option (trans.v1.access) = {};
+  }
+
+  // GetCase opens a case, with a copy of what was reported as it was then.
+  // Of something that is not for everyone, an admin's call is recorded as
+  // case.read, and a viewer's opens nothing.
+  rpc GetCase(GetCaseRequest) returns (Case) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/cases/{id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListCaseReports lists the reports of a case, the newest first. Their
+  // notes may quote what they are about: of something that is not for
+  // everyone, a viewer gets none, and each page with one that an admin reads
+  // is recorded as case.read_reports.
+  rpc ListCaseReports(ListCaseReportsRequest) returns (ListCaseReportsResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/cases/{case_id}/reports"};
+    option (trans.v1.access) = {};
+  }
+
+  // SettleCase closes every report of an open case: it dismisses them, or
+  // takes down what was reported. Settling a case again the same way changes
+  // nothing, and another way fails with MURMUR_CASE_SETTLED. Admins only.
+  rpc SettleCase(SettleCaseRequest) returns (Case) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/admin/apps/{app_id}/cases/{id}:settle"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
+  // GetUserActivity returns what one user did in an app: counts, and the
+  // latest of each, as the lists have them. It is all empty of someone
+  // murmur never heard of.
+  rpc GetUserActivity(GetUserActivityRequest) returns (UserActivity) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/users/{user_id}/activity"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListUserReports lists the reports that a user made, the newest first.
+  // Those against them are the cases with them as the author. Notes are
+  // withheld as those of ListCaseReports are, and a page with one of
+  // something that is not for everyone is recorded as user.read_reports.
+  rpc ListUserReports(ListUserReportsRequest) returns (ListUserReportsResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/users/{user_id}/reports"};
+    option (trans.v1.access) = {};
+  }
+
+  // ListAuditEvents lists what operators and backends did, the newest
+  // first.
+  rpc ListAuditEvents(ListAuditEventsRequest) returns (ListAuditEventsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/audit"};
+    option (trans.v1.access) = {};
+  }
+}
+
+message GetOperatorRequest {}
+
+// Operator is the person who signed in to the console.
+message Operator {
+  // Their ward user ID, which the audit log records.
+  string user_id = 1;
+  // Their username or email address, when the token carries one.
+  string name = 2;
+  // Whether they may take down and settle, and open what is not for
+  // everyone.
+  bool admin = 3;
+}
+
+message ListAppsRequest {}
+
+message ListAppsResponse {
+  repeated App apps = 1;
+  // console.read_posts is "reported": operators get the text of what was
+  // reported alone.
+  bool reported_only = 2;
+}
+
+// App is one of the apps that murmur serves.
+message App {
+  string app_id = 1;
+  // What the configuration calls it; its ID when that says nothing.
+  string name = 2;
+  // Whether its users may report, and the kinds of report they choose from.
+  bool reports_enabled = 3;
+  repeated string report_kinds = 4;
+}
+
+// Subject is what a report or a record is about.
+enum Subject {
+  SUBJECT_UNSPECIFIED = 0;
+  SUBJECT_POST = 1;
+  SUBJECT_COMMENT = 2;
+}
+
+// State is whether a post or a comment is there.
+enum State {
+  // In a request, taken as LIVE.
+  STATE_UNSPECIFIED = 0;
+  STATE_LIVE = 1;
+  // Deleted by its author or the post's, or because ward deleted the
+  // author. murmur remembers it for retention.deleted, without its content.
+  STATE_DELETED = 2;
+  // Taken down, by an operator or the app's backend, and remembered as long.
+  STATE_TAKEN_DOWN = 3;
+}
+
+// Withheld says why content is left out: the text, the tags, the place, the
+// titles of refs, the attributes and the keys of attachments.
+enum Withheld {
+  // Nothing is left out.
+  WITHHELD_UNSPECIFIED = 0;
+  // It is not for everyone: open it to read it, which is recorded. Only an
+  // admin is told so.
+  WITHHELD_UNTIL_OPENED = 1;
+  // It was never reported, and console.read_posts is "reported".
+  WITHHELD_NOT_REPORTED = 2;
+  // It is deleted, and nothing is kept of it. If it was reported, its case
+  // has a copy.
+  WITHHELD_DELETED = 3;
+  // It is not for everyone, and the caller is a viewer: it needs an admin.
+  WITHHELD_NEEDS_ADMIN = 4;
+}
+
+// Actor is who deleted something.
+enum Actor {
+  // It was deleted before murmur kept that.
+  ACTOR_UNSPECIFIED = 0;
+  ACTOR_AUTHOR = 1;
+  // The author of the post that the comment was on.
+  ACTOR_POST_AUTHOR = 2;
+  ACTOR_BACKEND = 3;
+  ACTOR_OPERATOR = 4;
+  // murmur, after ward deleted the author.
+  ACTOR_USER_DELETED = 5;
+}
+
+// Deletion is how something was deleted.
+message Deletion {
+  google.protobuf.Timestamp time = 1;
+  Actor actor = 2;
+  // That of whoever took it down. Which operator it was is in the audit log.
+  string reason = 3;
+}
+
+message GetOverviewRequest {
+  string app_id = 1;
+}
+
+message Overview {
+  // The last 30 days of UTC, the oldest first and today last.
+  repeated DayCount days = 1;
+  // The open cases, counted up to 10,000, and the reports of those.
+  int64 open_case_count = 2;
+  int64 open_report_count = 3;
+  // The last 10.
+  repeated Takedown takedowns = 4;
+}
+
+// DayCount is what was made on a day, deleted since or not.
+message DayCount {
+  // Such as 2026-12-26.
+  string date = 1;
+  int64 post_count = 2;
+  int64 comment_count = 3;
+}
+
+// Takedown is a post or a comment that was taken down.
+message Takedown {
+  Subject subject = 1;
+  string post_id = 2;
+  // Empty for a post.
+  string comment_id = 3;
+  string author = 4;
+  string reason = 5;
+  google.protobuf.Timestamp time = 6;
+  // OPERATOR or BACKEND.
+  Actor actor = 7;
+  // The operator's ward user ID, or the app whose backend it was.
+  string actor_id = 8;
+}
+
+message ListPostsRequest {
+  string app_id = 1;
+  // At most 100; zero is 20.
+  int32 page_size = 2;
+  // The next_page_token of the page before, of the same filter.
+  string page_token = 3;
+  string author = 4;
+  // The name of an audience that the app has now.
+  string audience = 5;
+  State state = 6;
+  // Made at or after since, and before until.
+  google.protobuf.Timestamp since = 7;
+  google.protobuf.Timestamp until = 8;
+}
+
+message ListPostsResponse {
+  // Texts are cut to 280 characters. A page looks at 5,000 posts at most:
+  // where few of them match, it is short, or empty, and has a token.
+  repeated Post posts = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message GetPostRequest {
+  string app_id = 1;
+  string id = 2;
+}
+
+// Post is a post as an operator sees it.
+message Post {
+  string id = 1;
+  string author = 2;
+  // Its visibility, all its audiences, the kinds and IDs of its refs and the
+  // media types of its attachments are always there; the rest unless
+  // withheld.
+  murmur.v1.PostContent content = 3;
+  Withheld withheld = 4;
+  // The text is longer; opening the post returns all of it.
+  bool text_cut = 5;
+  // The app's public reactions, in the order of its configuration.
+  repeated murmur.v1.ReactionSummary reactions = 6;
+  int64 comment_count = 7;
+  google.protobuf.Timestamp create_time = 8;
+  // The app's backend posted it, as its author.
+  bool by_backend = 9;
+  State state = 10;
+  // Of one that is not LIVE.
+  Deletion deletion = 11;
+  // The open case about it, if there is one, and its number of reports.
+  string open_case_id = 12;
+  int64 open_report_count = 13;
+}
+
+message ListPostCommentsRequest {
+  string app_id = 1;
+  string post_id = 2;
+  // At most 100; zero is 20.
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListPostCommentsResponse {
+  // With their whole texts, unless withheld.
+  repeated Comment comments = 1;
+  string next_page_token = 2;
+}
+
+message TakeDownPostRequest {
+  string app_id = 1;
+  string id = 2;
+  // Why: 1 to 500 characters, which the app gets with the event.
+  string reason = 3;
+}
+
+message ListCommentsRequest {
+  string app_id = 1;
+  // At most 100; zero is 20.
+  int32 page_size = 2;
+  string page_token = 3;
+  string author = 4;
+  // The name of an audience of the posts that the comments are on.
+  string audience = 5;
+  State state = 6;
+  // Made at or after since, and before until.
+  google.protobuf.Timestamp since = 7;
+  google.protobuf.Timestamp until = 8;
+}
+
+message ListCommentsResponse {
+  // As those of ListPostsResponse.
+  repeated Comment comments = 1;
+  string next_page_token = 2;
+}
+
+message GetCommentRequest {
+  string app_id = 1;
+  string id = 2;
+}
+
+// Comment is a comment as an operator sees it.
+message Comment {
+  string id = 1;
+  string post_id = 2;
+  string post_author = 3;
+  string author = 4;
+  // Empty when withheld.
+  string text = 5;
+  Withheld withheld = 6;
+  bool text_cut = 7;
+  // The comment it answers, empty when it answers the post, and that
+  // comment's author.
+  string reply_to = 8;
+  string reply_to_author = 9;
+  int64 reply_count = 10;
+  google.protobuf.Timestamp create_time = 11;
+  bool by_backend = 12;
+  // Who sees it: those of its post.
+  murmur.v1.Visibility visibility = 13;
+  repeated string audiences = 14;
+  State state = 15;
+  Deletion deletion = 16;
+  string open_case_id = 17;
+  int64 open_report_count = 18;
+}
+
+message TakeDownCommentRequest {
+  string app_id = 1;
+  string id = 2;
+  // Why: 1 to 500 characters, which the app gets with the event.
+  string reason = 3;
+}
+
+message ListCasesRequest {
+  string app_id = 1;
+  // At most 100; zero is 20.
+  int32 page_size = 2;
+  string page_token = 3;
+  // The settled ones, in place of the open ones.
+  bool settled = 4;
+  // Those about posts and comments of this user.
+  string author = 5;
+}
+
+message ListCasesResponse {
+  // Texts are cut to 280 characters.
+  repeated Case cases = 1;
+  string next_page_token = 2;
+}
+
+message GetCaseRequest {
+  string app_id = 1;
+  string id = 2;
+}
+
+// Case is a post or a comment that was reported, with its reports. Once it
+// is settled, another report of the same thing opens another case.
+message Case {
+  string id = 1;
+  Subject subject = 2;
+  string post_id = 3;
+  // Empty for a post.
+  string comment_id = 4;
+  // Who wrote what was reported.
+  string author = 5;
+  // A copy of the post, or of the text of the comment, taken with the first
+  // report. The author's deletion does not take it away. Visibility and
+  // audiences are those of the post.
+  murmur.v1.PostContent content = 6;
+  // UNTIL_OPENED, NEEDS_ADMIN, or nothing.
+  Withheld withheld = 7;
+  bool text_cut = 8;
+  // When the post or the comment was made, and whether it is there now.
+  google.protobuf.Timestamp subject_create_time = 9;
+  State subject_state = 10;
+  int64 report_count = 11;
+  // The most frequent first.
+  repeated KindCount kinds = 12;
+  google.protobuf.Timestamp first_report_time = 13;
+  google.protobuf.Timestamp last_report_time = 14;
+  // Of a settled case.
+  Settlement settlement = 15;
+}
+
+// KindCount is how many reports of a case are of a kind.
+message KindCount {
+  string kind = 1;
+  int64 count = 2;
+}
+
+// Resolution is how a case was settled.
+enum Resolution {
+  RESOLUTION_UNSPECIFIED = 0;
+  // Nothing was done about what was reported.
+  RESOLUTION_DISMISSED = 1;
+  // It was taken down, or was deleted already.
+  RESOLUTION_TAKEN_DOWN = 2;
+}
+
+message Settlement {
+  Resolution resolution = 1;
+  google.protobuf.Timestamp time = 2;
+  // OPERATOR, or BACKEND when the app's backend took it down.
+  Actor actor = 3;
+  // The operator's ward user ID, or the app.
+  string actor_id = 4;
+  string reason = 5;
+}
+
+message ListCaseReportsRequest {
+  string app_id = 1;
+  string case_id = 2;
+  // At most 100; zero is 20.
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListCaseReportsResponse {
+  repeated Report reports = 1;
+  string next_page_token = 2;
+}
+
+// Report is what one user said of a post or a comment.
+message Report {
+  string id = 1;
+  string case_id = 2;
+  // Empty once ward deleted them, as the note then is.
+  string reporter = 3;
+  // One of the app's kinds when it was made.
+  string kind = 4;
+  // Empty when it is withheld, or there is none.
+  string note = 5;
+  google.protobuf.Timestamp create_time = 6;
+  Subject subject = 7;
+  string post_id = 8;
+  string comment_id = 9;
+  // Who wrote what was reported.
+  string author = 10;
+  // How its case was settled; UNSPECIFIED while it is open.
+  Resolution resolution = 11;
+  // Why a note that there is is left out, because it is about something that
+  // is not for everyone: NEEDS_ADMIN for a viewer, or UNTIL_OPENED in the
+  // activity of a user, where ListUserReports has it.
+  Withheld note_withheld = 12;
+}
+
+message SettleCaseRequest {
+  string app_id = 1;
+  string id = 2;
+  Resolution resolution = 3;
+  // Why: at most 500 characters, and at least 1 to take down.
+  string reason = 4;
+}
+
+message GetUserActivityRequest {
+  string app_id = 1;
+  string user_id = 2;
+}
+
+message UserActivity {
+  string user_id = 1;
+  // When ward deleted them, if it did and murmur still knows.
+  google.protobuf.Timestamp delete_time = 2;
+  // Each is counted up to 10,000.
+  int64 post_count = 3;
+  int64 comment_count = 4;
+  // Of the last retention.deleted.
+  int64 taken_down_post_count = 5;
+  int64 taken_down_comment_count = 6;
+  // The reports they made, and the cases about what they wrote.
+  int64 report_count = 7;
+  int64 open_case_count = 8;
+  int64 settled_case_count = 9;
+  int64 subscriber_count = 10;
+  int64 subscription_count = 11;
+  // The latest 5 of each, as the lists have them: LIVE posts and comments,
+  // reports they made, without the notes about what is not for everyone, and open cases about what they wrote. The rest is in
+  // ListPosts, ListComments, ListUserReports and ListCases.
+  repeated Post posts = 12;
+  repeated Comment comments = 13;
+  repeated Report reports = 14;
+  repeated Case cases = 15;
+}
+
+message ListUserReportsRequest {
+  string app_id = 1;
+  string user_id = 2;
+  // At most 100; zero is 20.
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListUserReportsResponse {
+  repeated Report reports = 1;
+  string next_page_token = 2;
+}
+
+message ListAuditEventsRequest {
+  // At most 100; zero is 50.
+  int32 page_size = 1;
+  // The next_page_token of the page before, of the same filter.
+  string page_token = 2;
+  // Empty is every app.
+  string app_id = 3;
+  // The ward user ID of an operator, or an app for its backend.
+  string actor_id = 4;
+  // One of those of AuditEvent.
+  string action = 5;
+  // The ID of a post, a comment, a case or a user.
+  string resource_id = 6;
+  google.protobuf.Timestamp since = 7;
+  google.protobuf.Timestamp until = 8;
+}
+
+message ListAuditEventsResponse {
+  repeated AuditEvent events = 1;
+  string next_page_token = 2;
+}
+
+// AuditEvent is one thing that an operator or a backend did.
+message AuditEvent {
+  string id = 1;
+  string app_id = 2;
+  google.protobuf.Timestamp time = 3;
+  // user for an operator, service for the app's backend.
+  string actor_kind = 4;
+  // The operator's ward user ID, or the app.
+  string actor_id = 5;
+  // post.delete, comment.delete, case.settle, post.read, post.read_comments,
+  // comment.read, case.read, case.read_reports or user.read_reports.
+  string action = 6;
+  // post, comment, case or user.
+  string resource_type = 7;
+  string resource_id = 8;
+  string outcome = 9;
+  string reason = 10;
+  // Details, such as the author; never what anyone wrote.
+  map<string, string> attributes = 11;
+  string client_ip = 12;
+}

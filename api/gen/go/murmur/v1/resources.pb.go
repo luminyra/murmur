@@ -841,6 +841,67 @@ func (x *Subscription) GetSubscribed() bool {
 	return false
 }
 
+// Report is what a user reported, as they see it.
+type Report struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Report) Reset() {
+	*x = Report{}
+	mi := &file_murmur_v1_resources_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Report) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Report) ProtoMessage() {}
+
+func (x *Report) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_v1_resources_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Report.ProtoReflect.Descriptor instead.
+func (*Report) Descriptor() ([]byte, []int) {
+	return file_murmur_v1_resources_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *Report) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Report) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *Report) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
 // Audience is a group of users under a name that the app chose.
 type Audience struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -863,7 +924,7 @@ type Audience struct {
 
 func (x *Audience) Reset() {
 	*x = Audience{}
-	mi := &file_murmur_v1_resources_proto_msgTypes[8]
+	mi := &file_murmur_v1_resources_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -875,7 +936,7 @@ func (x *Audience) String() string {
 func (*Audience) ProtoMessage() {}
 
 func (x *Audience) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_v1_resources_proto_msgTypes[8]
+	mi := &file_murmur_v1_resources_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -888,7 +949,7 @@ func (x *Audience) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Audience.ProtoReflect.Descriptor instead.
 func (*Audience) Descriptor() ([]byte, []int) {
-	return file_murmur_v1_resources_proto_rawDescGZIP(), []int{8}
+	return file_murmur_v1_resources_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Audience) GetName() string {
@@ -1007,7 +1068,12 @@ const file_murmur_v1_resources_proto_rawDesc = "" +
 	"createTime\x12\x1e\n" +
 	"\n" +
 	"subscribed\x18\x03 \x01(\bR\n" +
-	"subscribed\"\xf9\x01\n" +
+	"subscribed\"i\n" +
+	"\x06Report\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12;\n" +
+	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"\xf9\x01\n" +
 	"\bAudience\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\tR\x05owner\x12,\n" +
@@ -1049,7 +1115,7 @@ func file_murmur_v1_resources_proto_rawDescGZIP() []byte {
 }
 
 var file_murmur_v1_resources_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_murmur_v1_resources_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_murmur_v1_resources_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_murmur_v1_resources_proto_goTypes = []any{
 	(Visibility)(0),               // 0: murmur.v1.Visibility
 	(Outcome)(0),                  // 1: murmur.v1.Outcome
@@ -1062,26 +1128,28 @@ var file_murmur_v1_resources_proto_goTypes = []any{
 	(*Comment)(nil),               // 8: murmur.v1.Comment
 	(*Person)(nil),                // 9: murmur.v1.Person
 	(*Subscription)(nil),          // 10: murmur.v1.Subscription
-	(*Audience)(nil),              // 11: murmur.v1.Audience
-	nil,                           // 12: murmur.v1.PostContent.AttributesEntry
-	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
+	(*Report)(nil),                // 11: murmur.v1.Report
+	(*Audience)(nil),              // 12: murmur.v1.Audience
+	nil,                           // 13: murmur.v1.PostContent.AttributesEntry
+	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
 }
 var file_murmur_v1_resources_proto_depIdxs = []int32{
 	3,  // 0: murmur.v1.PostContent.attachments:type_name -> murmur.v1.Attachment
 	4,  // 1: murmur.v1.PostContent.refs:type_name -> murmur.v1.Ref
-	12, // 2: murmur.v1.PostContent.attributes:type_name -> murmur.v1.PostContent.AttributesEntry
+	13, // 2: murmur.v1.PostContent.attributes:type_name -> murmur.v1.PostContent.AttributesEntry
 	0,  // 3: murmur.v1.PostContent.visibility:type_name -> murmur.v1.Visibility
 	5,  // 4: murmur.v1.Post.content:type_name -> murmur.v1.PostContent
 	7,  // 5: murmur.v1.Post.reactions:type_name -> murmur.v1.ReactionSummary
-	13, // 6: murmur.v1.Post.create_time:type_name -> google.protobuf.Timestamp
-	13, // 7: murmur.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
-	13, // 8: murmur.v1.Subscription.create_time:type_name -> google.protobuf.Timestamp
-	2,  // 9: murmur.v1.Audience.posting:type_name -> murmur.v1.Posting
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	14, // 6: murmur.v1.Post.create_time:type_name -> google.protobuf.Timestamp
+	14, // 7: murmur.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
+	14, // 8: murmur.v1.Subscription.create_time:type_name -> google.protobuf.Timestamp
+	14, // 9: murmur.v1.Report.create_time:type_name -> google.protobuf.Timestamp
+	2,  // 10: murmur.v1.Audience.posting:type_name -> murmur.v1.Posting
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_murmur_v1_resources_proto_init() }
@@ -1095,7 +1163,7 @@ func file_murmur_v1_resources_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_murmur_v1_resources_proto_rawDesc), len(file_murmur_v1_resources_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

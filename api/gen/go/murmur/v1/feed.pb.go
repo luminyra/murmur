@@ -978,6 +978,243 @@ func (*DeleteCommentResponse) Descriptor() ([]byte, []int) {
 	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{16}
 }
 
+type ReportPostRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	PostId string                 `protobuf:"bytes,1,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	// One of the kinds in the app's configuration, such as spam.
+	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	// What the caller adds: at most 500 characters, or nothing.
+	Note          string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportPostRequest) Reset() {
+	*x = ReportPostRequest{}
+	mi := &file_murmur_v1_feed_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportPostRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportPostRequest) ProtoMessage() {}
+
+func (x *ReportPostRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_v1_feed_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportPostRequest.ProtoReflect.Descriptor instead.
+func (*ReportPostRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ReportPostRequest) GetPostId() string {
+	if x != nil {
+		return x.PostId
+	}
+	return ""
+}
+
+func (x *ReportPostRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ReportPostRequest) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+type ReportPostResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Report *Report                `protobuf:"bytes,1,opt,name=report,proto3" json:"report,omitempty"`
+	// The caller had reported it, and that report, which is returned, is
+	// still open.
+	Duplicate     bool `protobuf:"varint,2,opt,name=duplicate,proto3" json:"duplicate,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportPostResponse) Reset() {
+	*x = ReportPostResponse{}
+	mi := &file_murmur_v1_feed_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportPostResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportPostResponse) ProtoMessage() {}
+
+func (x *ReportPostResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_v1_feed_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportPostResponse.ProtoReflect.Descriptor instead.
+func (*ReportPostResponse) Descriptor() ([]byte, []int) {
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ReportPostResponse) GetReport() *Report {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+func (x *ReportPostResponse) GetDuplicate() bool {
+	if x != nil {
+		return x.Duplicate
+	}
+	return false
+}
+
+type ReportCommentRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	PostId string                 `protobuf:"bytes,1,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	Id     string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// As those of ReportPostRequest.
+	Kind          string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	Note          string `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportCommentRequest) Reset() {
+	*x = ReportCommentRequest{}
+	mi := &file_murmur_v1_feed_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportCommentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportCommentRequest) ProtoMessage() {}
+
+func (x *ReportCommentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_v1_feed_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportCommentRequest.ProtoReflect.Descriptor instead.
+func (*ReportCommentRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ReportCommentRequest) GetPostId() string {
+	if x != nil {
+		return x.PostId
+	}
+	return ""
+}
+
+func (x *ReportCommentRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ReportCommentRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ReportCommentRequest) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+type ReportCommentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Report        *Report                `protobuf:"bytes,1,opt,name=report,proto3" json:"report,omitempty"`
+	Duplicate     bool                   `protobuf:"varint,2,opt,name=duplicate,proto3" json:"duplicate,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportCommentResponse) Reset() {
+	*x = ReportCommentResponse{}
+	mi := &file_murmur_v1_feed_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportCommentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportCommentResponse) ProtoMessage() {}
+
+func (x *ReportCommentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_v1_feed_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportCommentResponse.ProtoReflect.Descriptor instead.
+func (*ReportCommentResponse) Descriptor() ([]byte, []int) {
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ReportCommentResponse) GetReport() *Report {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+func (x *ReportCommentResponse) GetDuplicate() bool {
+	if x != nil {
+		return x.Duplicate
+	}
+	return false
+}
+
 type SubscribeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The author.
@@ -988,7 +1225,7 @@ type SubscribeRequest struct {
 
 func (x *SubscribeRequest) Reset() {
 	*x = SubscribeRequest{}
-	mi := &file_murmur_v1_feed_proto_msgTypes[17]
+	mi := &file_murmur_v1_feed_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1000,7 +1237,7 @@ func (x *SubscribeRequest) String() string {
 func (*SubscribeRequest) ProtoMessage() {}
 
 func (x *SubscribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_v1_feed_proto_msgTypes[17]
+	mi := &file_murmur_v1_feed_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1013,7 +1250,7 @@ func (x *SubscribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeRequest.ProtoReflect.Descriptor instead.
 func (*SubscribeRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{17}
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SubscribeRequest) GetUserId() string {
@@ -1032,7 +1269,7 @@ type UnsubscribeRequest struct {
 
 func (x *UnsubscribeRequest) Reset() {
 	*x = UnsubscribeRequest{}
-	mi := &file_murmur_v1_feed_proto_msgTypes[18]
+	mi := &file_murmur_v1_feed_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1044,7 +1281,7 @@ func (x *UnsubscribeRequest) String() string {
 func (*UnsubscribeRequest) ProtoMessage() {}
 
 func (x *UnsubscribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_v1_feed_proto_msgTypes[18]
+	mi := &file_murmur_v1_feed_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1057,7 +1294,7 @@ func (x *UnsubscribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnsubscribeRequest.ProtoReflect.Descriptor instead.
 func (*UnsubscribeRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{18}
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *UnsubscribeRequest) GetUserId() string {
@@ -1075,7 +1312,7 @@ type UnsubscribeResponse struct {
 
 func (x *UnsubscribeResponse) Reset() {
 	*x = UnsubscribeResponse{}
-	mi := &file_murmur_v1_feed_proto_msgTypes[19]
+	mi := &file_murmur_v1_feed_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1087,7 +1324,7 @@ func (x *UnsubscribeResponse) String() string {
 func (*UnsubscribeResponse) ProtoMessage() {}
 
 func (x *UnsubscribeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_v1_feed_proto_msgTypes[19]
+	mi := &file_murmur_v1_feed_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1100,7 +1337,7 @@ func (x *UnsubscribeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnsubscribeResponse.ProtoReflect.Descriptor instead.
 func (*UnsubscribeResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{19}
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{23}
 }
 
 type ListSubscriptionsRequest struct {
@@ -1114,7 +1351,7 @@ type ListSubscriptionsRequest struct {
 
 func (x *ListSubscriptionsRequest) Reset() {
 	*x = ListSubscriptionsRequest{}
-	mi := &file_murmur_v1_feed_proto_msgTypes[20]
+	mi := &file_murmur_v1_feed_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1126,7 +1363,7 @@ func (x *ListSubscriptionsRequest) String() string {
 func (*ListSubscriptionsRequest) ProtoMessage() {}
 
 func (x *ListSubscriptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_v1_feed_proto_msgTypes[20]
+	mi := &file_murmur_v1_feed_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1139,7 +1376,7 @@ func (x *ListSubscriptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubscriptionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSubscriptionsRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{20}
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListSubscriptionsRequest) GetPageSize() int32 {
@@ -1166,7 +1403,7 @@ type ListSubscriptionsResponse struct {
 
 func (x *ListSubscriptionsResponse) Reset() {
 	*x = ListSubscriptionsResponse{}
-	mi := &file_murmur_v1_feed_proto_msgTypes[21]
+	mi := &file_murmur_v1_feed_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1178,7 +1415,7 @@ func (x *ListSubscriptionsResponse) String() string {
 func (*ListSubscriptionsResponse) ProtoMessage() {}
 
 func (x *ListSubscriptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_v1_feed_proto_msgTypes[21]
+	mi := &file_murmur_v1_feed_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1191,7 +1428,7 @@ func (x *ListSubscriptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubscriptionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSubscriptionsResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{21}
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ListSubscriptionsResponse) GetSubscriptions() []*Subscription {
@@ -1219,7 +1456,7 @@ type ListSubscribersRequest struct {
 
 func (x *ListSubscribersRequest) Reset() {
 	*x = ListSubscribersRequest{}
-	mi := &file_murmur_v1_feed_proto_msgTypes[22]
+	mi := &file_murmur_v1_feed_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1231,7 +1468,7 @@ func (x *ListSubscribersRequest) String() string {
 func (*ListSubscribersRequest) ProtoMessage() {}
 
 func (x *ListSubscribersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_v1_feed_proto_msgTypes[22]
+	mi := &file_murmur_v1_feed_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1244,7 +1481,7 @@ func (x *ListSubscribersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubscribersRequest.ProtoReflect.Descriptor instead.
 func (*ListSubscribersRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{22}
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ListSubscribersRequest) GetPageSize() int32 {
@@ -1271,7 +1508,7 @@ type ListSubscribersResponse struct {
 
 func (x *ListSubscribersResponse) Reset() {
 	*x = ListSubscribersResponse{}
-	mi := &file_murmur_v1_feed_proto_msgTypes[23]
+	mi := &file_murmur_v1_feed_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1283,7 +1520,7 @@ func (x *ListSubscribersResponse) String() string {
 func (*ListSubscribersResponse) ProtoMessage() {}
 
 func (x *ListSubscribersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_v1_feed_proto_msgTypes[23]
+	mi := &file_murmur_v1_feed_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1296,7 +1533,7 @@ func (x *ListSubscribersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubscribersResponse.ProtoReflect.Descriptor instead.
 func (*ListSubscribersResponse) Descriptor() ([]byte, []int) {
-	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{23}
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListSubscribersResponse) GetSubscribers() []*Subscription {
@@ -1322,7 +1559,7 @@ type GetPersonRequest struct {
 
 func (x *GetPersonRequest) Reset() {
 	*x = GetPersonRequest{}
-	mi := &file_murmur_v1_feed_proto_msgTypes[24]
+	mi := &file_murmur_v1_feed_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1334,7 +1571,7 @@ func (x *GetPersonRequest) String() string {
 func (*GetPersonRequest) ProtoMessage() {}
 
 func (x *GetPersonRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_murmur_v1_feed_proto_msgTypes[24]
+	mi := &file_murmur_v1_feed_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1347,7 +1584,7 @@ func (x *GetPersonRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPersonRequest.ProtoReflect.Descriptor instead.
 func (*GetPersonRequest) Descriptor() ([]byte, []int) {
-	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{24}
+	return file_murmur_v1_feed_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetPersonRequest) GetUserId() string {
@@ -1423,7 +1660,22 @@ const file_murmur_v1_feed_proto_rawDesc = "" +
 	"\x14DeleteCommentRequest\x12\x17\n" +
 	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\"\x17\n" +
-	"\x15DeleteCommentResponse\"+\n" +
+	"\x15DeleteCommentResponse\"T\n" +
+	"\x11ReportPostRequest\x12\x17\n" +
+	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +
+	"\x04note\x18\x03 \x01(\tR\x04note\"]\n" +
+	"\x12ReportPostResponse\x12)\n" +
+	"\x06report\x18\x01 \x01(\v2\x11.murmur.v1.ReportR\x06report\x12\x1c\n" +
+	"\tduplicate\x18\x02 \x01(\bR\tduplicate\"g\n" +
+	"\x14ReportCommentRequest\x12\x17\n" +
+	"\apost_id\x18\x01 \x01(\tR\x06postId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x12\n" +
+	"\x04note\x18\x04 \x01(\tR\x04note\"`\n" +
+	"\x15ReportCommentResponse\x12)\n" +
+	"\x06report\x18\x01 \x01(\v2\x11.murmur.v1.ReportR\x06report\x12\x1c\n" +
+	"\tduplicate\x18\x02 \x01(\bR\tduplicate\"+\n" +
 	"\x10SubscribeRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"-\n" +
 	"\x12UnsubscribeRequest\x12\x17\n" +
@@ -1444,7 +1696,7 @@ const file_murmur_v1_feed_proto_rawDesc = "" +
 	"\vsubscribers\x18\x01 \x03(\v2\x17.murmur.v1.SubscriptionR\vsubscribers\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"+\n" +
 	"\x10GetPersonRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId2\xcd\x0e\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId2\xe3\x10\n" +
 	"\vFeedService\x12k\n" +
 	"\n" +
 	"CreatePost\x12\x1c.murmur.v1.CreatePostRequest\x1a\x1d.murmur.v1.CreatePostResponse\" \x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/feed/posts\x90\x02\x02\x12Y\n" +
@@ -1458,7 +1710,10 @@ const file_murmur_v1_feed_proto_rawDesc = "" +
 	"\n" +
 	"AddComment\x12\x1c.murmur.v1.AddCommentRequest\x1a\x1d.murmur.v1.AddCommentResponse\"3\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/feed/posts/{post_id}/comments\x90\x02\x02\x12\x81\x01\n" +
 	"\fListComments\x12\x1e.murmur.v1.ListCommentsRequest\x1a\x1f.murmur.v1.ListCommentsResponse\"0\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02#\x12!/v1/feed/posts/{post_id}/comments\x90\x02\x01\x12\x89\x01\n" +
-	"\rDeleteComment\x12\x1f.murmur.v1.DeleteCommentRequest\x1a .murmur.v1.DeleteCommentResponse\"5\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02(*&/v1/feed/posts/{post_id}/comments/{id}\x90\x02\x02\x12u\n" +
+	"\rDeleteComment\x12\x1f.murmur.v1.DeleteCommentRequest\x1a .murmur.v1.DeleteCommentResponse\"5\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02(*&/v1/feed/posts/{post_id}/comments/{id}\x90\x02\x02\x12}\n" +
+	"\n" +
+	"ReportPost\x12\x1c.murmur.v1.ReportPostRequest\x1a\x1d.murmur.v1.ReportPostResponse\"2\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02%:\x01*\" /v1/feed/posts/{post_id}/reports\x90\x02\x02\x12\x94\x01\n" +
+	"\rReportComment\x12\x1f.murmur.v1.ReportCommentRequest\x1a .murmur.v1.ReportCommentResponse\"@\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x023:\x01*\"./v1/feed/posts/{post_id}/comments/{id}/reports\x90\x02\x02\x12u\n" +
 	"\tSubscribe\x12\x1b.murmur.v1.SubscribeRequest\x1a\x17.murmur.v1.Subscription\"2\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02%:\x01*\x1a /v1/feed/subscriptions/{user_id}\x90\x02\x02\x12}\n" +
 	"\vUnsubscribe\x12\x1d.murmur.v1.UnsubscribeRequest\x1a\x1e.murmur.v1.UnsubscribeResponse\"/\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\"* /v1/feed/subscriptions/{user_id}\x90\x02\x02\x12\x85\x01\n" +
 	"\x11ListSubscriptions\x12#.murmur.v1.ListSubscriptionsRequest\x1a$.murmur.v1.ListSubscriptionsResponse\"%\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/feed/subscriptions\x90\x02\x01\x12}\n" +
@@ -1477,7 +1732,7 @@ func file_murmur_v1_feed_proto_rawDescGZIP() []byte {
 	return file_murmur_v1_feed_proto_rawDescData
 }
 
-var file_murmur_v1_feed_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_murmur_v1_feed_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_murmur_v1_feed_proto_goTypes = []any{
 	(*CreatePostRequest)(nil),         // 0: murmur.v1.CreatePostRequest
 	(*CreatePostResponse)(nil),        // 1: murmur.v1.CreatePostResponse
@@ -1496,64 +1751,75 @@ var file_murmur_v1_feed_proto_goTypes = []any{
 	(*ListCommentsResponse)(nil),      // 14: murmur.v1.ListCommentsResponse
 	(*DeleteCommentRequest)(nil),      // 15: murmur.v1.DeleteCommentRequest
 	(*DeleteCommentResponse)(nil),     // 16: murmur.v1.DeleteCommentResponse
-	(*SubscribeRequest)(nil),          // 17: murmur.v1.SubscribeRequest
-	(*UnsubscribeRequest)(nil),        // 18: murmur.v1.UnsubscribeRequest
-	(*UnsubscribeResponse)(nil),       // 19: murmur.v1.UnsubscribeResponse
-	(*ListSubscriptionsRequest)(nil),  // 20: murmur.v1.ListSubscriptionsRequest
-	(*ListSubscriptionsResponse)(nil), // 21: murmur.v1.ListSubscriptionsResponse
-	(*ListSubscribersRequest)(nil),    // 22: murmur.v1.ListSubscribersRequest
-	(*ListSubscribersResponse)(nil),   // 23: murmur.v1.ListSubscribersResponse
-	(*GetPersonRequest)(nil),          // 24: murmur.v1.GetPersonRequest
-	(*PostContent)(nil),               // 25: murmur.v1.PostContent
-	(*Post)(nil),                      // 26: murmur.v1.Post
-	(*Comment)(nil),                   // 27: murmur.v1.Comment
-	(*Subscription)(nil),              // 28: murmur.v1.Subscription
-	(*ReactionSummary)(nil),           // 29: murmur.v1.ReactionSummary
-	(*Person)(nil),                    // 30: murmur.v1.Person
+	(*ReportPostRequest)(nil),         // 17: murmur.v1.ReportPostRequest
+	(*ReportPostResponse)(nil),        // 18: murmur.v1.ReportPostResponse
+	(*ReportCommentRequest)(nil),      // 19: murmur.v1.ReportCommentRequest
+	(*ReportCommentResponse)(nil),     // 20: murmur.v1.ReportCommentResponse
+	(*SubscribeRequest)(nil),          // 21: murmur.v1.SubscribeRequest
+	(*UnsubscribeRequest)(nil),        // 22: murmur.v1.UnsubscribeRequest
+	(*UnsubscribeResponse)(nil),       // 23: murmur.v1.UnsubscribeResponse
+	(*ListSubscriptionsRequest)(nil),  // 24: murmur.v1.ListSubscriptionsRequest
+	(*ListSubscriptionsResponse)(nil), // 25: murmur.v1.ListSubscriptionsResponse
+	(*ListSubscribersRequest)(nil),    // 26: murmur.v1.ListSubscribersRequest
+	(*ListSubscribersResponse)(nil),   // 27: murmur.v1.ListSubscribersResponse
+	(*GetPersonRequest)(nil),          // 28: murmur.v1.GetPersonRequest
+	(*PostContent)(nil),               // 29: murmur.v1.PostContent
+	(*Post)(nil),                      // 30: murmur.v1.Post
+	(*Comment)(nil),                   // 31: murmur.v1.Comment
+	(*Report)(nil),                    // 32: murmur.v1.Report
+	(*Subscription)(nil),              // 33: murmur.v1.Subscription
+	(*ReactionSummary)(nil),           // 34: murmur.v1.ReactionSummary
+	(*Person)(nil),                    // 35: murmur.v1.Person
 }
 var file_murmur_v1_feed_proto_depIdxs = []int32{
-	25, // 0: murmur.v1.CreatePostRequest.content:type_name -> murmur.v1.PostContent
-	26, // 1: murmur.v1.CreatePostResponse.post:type_name -> murmur.v1.Post
-	26, // 2: murmur.v1.ListPostsResponse.posts:type_name -> murmur.v1.Post
-	27, // 3: murmur.v1.AddCommentResponse.comment:type_name -> murmur.v1.Comment
-	27, // 4: murmur.v1.ListCommentsResponse.comments:type_name -> murmur.v1.Comment
-	28, // 5: murmur.v1.ListSubscriptionsResponse.subscriptions:type_name -> murmur.v1.Subscription
-	28, // 6: murmur.v1.ListSubscribersResponse.subscribers:type_name -> murmur.v1.Subscription
-	0,  // 7: murmur.v1.FeedService.CreatePost:input_type -> murmur.v1.CreatePostRequest
-	2,  // 8: murmur.v1.FeedService.GetPost:input_type -> murmur.v1.GetPostRequest
-	3,  // 9: murmur.v1.FeedService.ListPosts:input_type -> murmur.v1.ListPostsRequest
-	5,  // 10: murmur.v1.FeedService.DeletePost:input_type -> murmur.v1.DeletePostRequest
-	7,  // 11: murmur.v1.FeedService.AddReaction:input_type -> murmur.v1.AddReactionRequest
-	8,  // 12: murmur.v1.FeedService.RemoveReaction:input_type -> murmur.v1.RemoveReactionRequest
-	9,  // 13: murmur.v1.FeedService.ListReactions:input_type -> murmur.v1.ListReactionsRequest
-	11, // 14: murmur.v1.FeedService.AddComment:input_type -> murmur.v1.AddCommentRequest
-	13, // 15: murmur.v1.FeedService.ListComments:input_type -> murmur.v1.ListCommentsRequest
-	15, // 16: murmur.v1.FeedService.DeleteComment:input_type -> murmur.v1.DeleteCommentRequest
-	17, // 17: murmur.v1.FeedService.Subscribe:input_type -> murmur.v1.SubscribeRequest
-	18, // 18: murmur.v1.FeedService.Unsubscribe:input_type -> murmur.v1.UnsubscribeRequest
-	20, // 19: murmur.v1.FeedService.ListSubscriptions:input_type -> murmur.v1.ListSubscriptionsRequest
-	22, // 20: murmur.v1.FeedService.ListSubscribers:input_type -> murmur.v1.ListSubscribersRequest
-	24, // 21: murmur.v1.FeedService.GetPerson:input_type -> murmur.v1.GetPersonRequest
-	1,  // 22: murmur.v1.FeedService.CreatePost:output_type -> murmur.v1.CreatePostResponse
-	26, // 23: murmur.v1.FeedService.GetPost:output_type -> murmur.v1.Post
-	4,  // 24: murmur.v1.FeedService.ListPosts:output_type -> murmur.v1.ListPostsResponse
-	6,  // 25: murmur.v1.FeedService.DeletePost:output_type -> murmur.v1.DeletePostResponse
-	29, // 26: murmur.v1.FeedService.AddReaction:output_type -> murmur.v1.ReactionSummary
-	29, // 27: murmur.v1.FeedService.RemoveReaction:output_type -> murmur.v1.ReactionSummary
-	10, // 28: murmur.v1.FeedService.ListReactions:output_type -> murmur.v1.ListReactionsResponse
-	12, // 29: murmur.v1.FeedService.AddComment:output_type -> murmur.v1.AddCommentResponse
-	14, // 30: murmur.v1.FeedService.ListComments:output_type -> murmur.v1.ListCommentsResponse
-	16, // 31: murmur.v1.FeedService.DeleteComment:output_type -> murmur.v1.DeleteCommentResponse
-	28, // 32: murmur.v1.FeedService.Subscribe:output_type -> murmur.v1.Subscription
-	19, // 33: murmur.v1.FeedService.Unsubscribe:output_type -> murmur.v1.UnsubscribeResponse
-	21, // 34: murmur.v1.FeedService.ListSubscriptions:output_type -> murmur.v1.ListSubscriptionsResponse
-	23, // 35: murmur.v1.FeedService.ListSubscribers:output_type -> murmur.v1.ListSubscribersResponse
-	30, // 36: murmur.v1.FeedService.GetPerson:output_type -> murmur.v1.Person
-	22, // [22:37] is the sub-list for method output_type
-	7,  // [7:22] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	29, // 0: murmur.v1.CreatePostRequest.content:type_name -> murmur.v1.PostContent
+	30, // 1: murmur.v1.CreatePostResponse.post:type_name -> murmur.v1.Post
+	30, // 2: murmur.v1.ListPostsResponse.posts:type_name -> murmur.v1.Post
+	31, // 3: murmur.v1.AddCommentResponse.comment:type_name -> murmur.v1.Comment
+	31, // 4: murmur.v1.ListCommentsResponse.comments:type_name -> murmur.v1.Comment
+	32, // 5: murmur.v1.ReportPostResponse.report:type_name -> murmur.v1.Report
+	32, // 6: murmur.v1.ReportCommentResponse.report:type_name -> murmur.v1.Report
+	33, // 7: murmur.v1.ListSubscriptionsResponse.subscriptions:type_name -> murmur.v1.Subscription
+	33, // 8: murmur.v1.ListSubscribersResponse.subscribers:type_name -> murmur.v1.Subscription
+	0,  // 9: murmur.v1.FeedService.CreatePost:input_type -> murmur.v1.CreatePostRequest
+	2,  // 10: murmur.v1.FeedService.GetPost:input_type -> murmur.v1.GetPostRequest
+	3,  // 11: murmur.v1.FeedService.ListPosts:input_type -> murmur.v1.ListPostsRequest
+	5,  // 12: murmur.v1.FeedService.DeletePost:input_type -> murmur.v1.DeletePostRequest
+	7,  // 13: murmur.v1.FeedService.AddReaction:input_type -> murmur.v1.AddReactionRequest
+	8,  // 14: murmur.v1.FeedService.RemoveReaction:input_type -> murmur.v1.RemoveReactionRequest
+	9,  // 15: murmur.v1.FeedService.ListReactions:input_type -> murmur.v1.ListReactionsRequest
+	11, // 16: murmur.v1.FeedService.AddComment:input_type -> murmur.v1.AddCommentRequest
+	13, // 17: murmur.v1.FeedService.ListComments:input_type -> murmur.v1.ListCommentsRequest
+	15, // 18: murmur.v1.FeedService.DeleteComment:input_type -> murmur.v1.DeleteCommentRequest
+	17, // 19: murmur.v1.FeedService.ReportPost:input_type -> murmur.v1.ReportPostRequest
+	19, // 20: murmur.v1.FeedService.ReportComment:input_type -> murmur.v1.ReportCommentRequest
+	21, // 21: murmur.v1.FeedService.Subscribe:input_type -> murmur.v1.SubscribeRequest
+	22, // 22: murmur.v1.FeedService.Unsubscribe:input_type -> murmur.v1.UnsubscribeRequest
+	24, // 23: murmur.v1.FeedService.ListSubscriptions:input_type -> murmur.v1.ListSubscriptionsRequest
+	26, // 24: murmur.v1.FeedService.ListSubscribers:input_type -> murmur.v1.ListSubscribersRequest
+	28, // 25: murmur.v1.FeedService.GetPerson:input_type -> murmur.v1.GetPersonRequest
+	1,  // 26: murmur.v1.FeedService.CreatePost:output_type -> murmur.v1.CreatePostResponse
+	30, // 27: murmur.v1.FeedService.GetPost:output_type -> murmur.v1.Post
+	4,  // 28: murmur.v1.FeedService.ListPosts:output_type -> murmur.v1.ListPostsResponse
+	6,  // 29: murmur.v1.FeedService.DeletePost:output_type -> murmur.v1.DeletePostResponse
+	34, // 30: murmur.v1.FeedService.AddReaction:output_type -> murmur.v1.ReactionSummary
+	34, // 31: murmur.v1.FeedService.RemoveReaction:output_type -> murmur.v1.ReactionSummary
+	10, // 32: murmur.v1.FeedService.ListReactions:output_type -> murmur.v1.ListReactionsResponse
+	12, // 33: murmur.v1.FeedService.AddComment:output_type -> murmur.v1.AddCommentResponse
+	14, // 34: murmur.v1.FeedService.ListComments:output_type -> murmur.v1.ListCommentsResponse
+	16, // 35: murmur.v1.FeedService.DeleteComment:output_type -> murmur.v1.DeleteCommentResponse
+	18, // 36: murmur.v1.FeedService.ReportPost:output_type -> murmur.v1.ReportPostResponse
+	20, // 37: murmur.v1.FeedService.ReportComment:output_type -> murmur.v1.ReportCommentResponse
+	33, // 38: murmur.v1.FeedService.Subscribe:output_type -> murmur.v1.Subscription
+	23, // 39: murmur.v1.FeedService.Unsubscribe:output_type -> murmur.v1.UnsubscribeResponse
+	25, // 40: murmur.v1.FeedService.ListSubscriptions:output_type -> murmur.v1.ListSubscriptionsResponse
+	27, // 41: murmur.v1.FeedService.ListSubscribers:output_type -> murmur.v1.ListSubscribersResponse
+	35, // 42: murmur.v1.FeedService.GetPerson:output_type -> murmur.v1.Person
+	26, // [26:43] is the sub-list for method output_type
+	9,  // [9:26] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_murmur_v1_feed_proto_init() }
@@ -1568,7 +1834,7 @@ func file_murmur_v1_feed_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_murmur_v1_feed_proto_rawDesc), len(file_murmur_v1_feed_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
