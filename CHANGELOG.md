@@ -17,6 +17,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `data.userId` in every event, under the name that all services' events share: the author of a post or comment, as `authorId`.
 - The README says what is left to the app about the files of posts, with an example.
 
+### Security
+
+- An error about the configuration no longer quotes a value that is malformed or lacks its quotation marks, which may be a secret, and one about `nats.url` does not quote the address, which may hold a password.
+
 ## [0.1.0] - 2026-12-24
 
 Released as `v0.1.0`.
