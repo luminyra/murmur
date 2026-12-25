@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	dovenats "github.com/luminyra/dove/nats"
 	"github.com/luminyra/hail"
 	"github.com/luminyra/murmur/event"
 	"github.com/luminyra/murmur/internal/adapter/filter"
@@ -75,6 +76,9 @@ func (c *Config) Validate() error {
 	}
 	p.Check("database", c.Database.Validate())
 	p.Check("events", c.Events.validate())
+	if c.usesNATS() {
+		p.Check("", veto.Field("nats.url", c.NATS.URL, veto.Required, dovenats.CheckURL))
+	}
 	if open := cmp.Or(c.Database.MaxOpenConns, 20); c.Events.Enabled && open > 0 && open <= c.Events.Concurrency {
 		p.Addf("database.max_open_conns", "must be above events.concurrency")
 	}
