@@ -500,8 +500,14 @@ func TestImport(t *testing.T) {
 		if err := os.WriteFile(old, []byte(text), 0o600); err != nil {
 			t.Fatal(err)
 		}
+		// A collector that is away holds no command back.
+		o := e.options()
+		o.Lookup = func(name string) (string, bool) {
+			value, ok := map[string]string{"MURMUR_TELEMETRY_OTLP_ENDPOINT": "127.0.0.1:1", "MURMUR_TELEMETRY_OTLP_INSECURE": "true"}[name]
+			return value, ok
+		}
 		var out strings.Builder
-		err := murmur.Import(context.Background(), append([]string{old, "-config", e.config}, args...), e.options(), &out)
+		err := murmur.Import(context.Background(), append([]string{old, "-config", e.config}, args...), o, &out)
 		return out.String(), err
 	}
 	const key = "murmur_sk_0123456789abcdef0123456789abcdef"
