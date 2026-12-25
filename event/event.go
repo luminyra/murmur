@@ -1,6 +1,6 @@
 // Package event is what murmur tells other services: the events it publishes
 // to NATS JetStream and posts to an app's webhook endpoint, of posts,
-// comments and reactions. They name everyone an app may want to notify, and
+// comments, reactions and reports. They name everyone an app may want to notify, and
 // never carry what anyone wrote.
 //
 // It is a module of its own that imports the standard library and dove's
@@ -38,10 +38,16 @@ const (
 	// a post; not of one set again after it was taken back. Its data is
 	// ReactionData.
 	ReactionAdded Type = "reaction.added"
+	// ReportCreated tells that a user reported a post or a comment, in an
+	// app whose reports are on. Its data is ReportData.
+	ReportCreated Type = "report.created"
+	// ReportSettled tells that all open reports of a post or a comment were
+	// settled, once for all of them. Its data is SettledData.
+	ReportSettled Type = "report.settled"
 )
 
 // Types lists every type murmur sends.
-var Types = []Type{PostCreated, PostDeleted, CommentCreated, CommentDeleted, ReactionAdded}
+var Types = []Type{PostCreated, PostDeleted, CommentCreated, CommentDeleted, ReactionAdded, ReportCreated, ReportSettled}
 
 // DefaultSubjectPrefix comes before the app and the type in the NATS subject
 // of an event, when murmur's events.subject_prefix is not set.
@@ -93,7 +99,8 @@ const (
 	ByAuthor Actor = "author"
 	// ByPostAuthor is the author of the post that the comment was on.
 	ByPostAuthor Actor = "post_author"
-	// ByBackend is the app's backend, which gave a reason.
+	// ByBackend is the app's backend, or, where Operator says so, one of
+	// murmur's operators. Either gave a reason.
 	ByBackend Actor = "backend"
 	// ByUserDeleted is murmur itself, after ward deleted the author.
 	ByUserDeleted Actor = "user_deleted"
@@ -121,6 +128,9 @@ type PostData struct {
 	// what the backend gave as its reason.
 	DeletedBy Actor  `json:"deletedBy,omitempty"`
 	Reason    string `json:"reason,omitempty"`
+	// Operator says that one of murmur's operators took it down, not the
+	// app's backend, which DeletedBy names for both.
+	Operator bool `json:"operator,omitempty"`
 }
 
 // Ref is something outside murmur that a post is about.
@@ -150,9 +160,11 @@ type CommentData struct {
 	ReplyTo         string    `json:"replyTo,omitempty"`
 	ReplyToAuthorID string    `json:"replyToAuthorId,omitempty"`
 	CreateTime      time.Time `json:"createTime"`
-	// DeletedBy and Reason are those of comment.deleted.
+	// DeletedBy, Reason and Operator are those of comment.deleted, as in
+	// PostData.
 	DeletedBy Actor  `json:"deletedBy,omitempty"`
 	Reason    string `json:"reason,omitempty"`
+	Operator  bool   `json:"operator,omitempty"`
 }
 
 // ReactionData is a reaction that a user set on a post for the first time.
@@ -164,6 +176,62 @@ type ReactionData struct {
 	// Reaction is its name in the app's configuration, such as like.
 	Reaction   string    `json:"reaction"`
 	CreateTime time.Time `json:"createTime"`
+}
+
+// ReportData is a report that a user made of a post or a comment.
+type ReportData struct {
+	AppID string `json:"appId"`
+	// CaseID names all reports of the same thing that are open together, and
+	// is that of the report.settled that closes them.
+	CaseID   string `json:"caseId"`
+	ReportID string `json:"reportId"`
+	// UserID is who reported.
+	UserID string `json:"userId"`
+	// PostID is the post that was reported, or that the comment CommentID,
+	// which was, is on.
+	PostID    string `json:"postId"`
+	CommentID string `json:"commentId,omitempty"`
+	// AuthorID is who wrote what was reported.
+	AuthorID string `json:"authorId"`
+	// Kind is one of the app's configuration, such as spam.
+	Kind       string    `json:"kind"`
+	CreateTime time.Time `json:"createTime"`
+}
+
+// Resolution says how reports were settled.
+type Resolution string
+
+// The resolutions.
+const (
+	// Dismissed is an operator's: nothing was done.
+	Dismissed Resolution = "dismissed"
+	// TakenDown is that what was reported is gone: an operator or the app's
+	// backend took it down, or an operator found the reports right after its
+	// author had deleted it.
+	TakenDown Resolution = "taken_down"
+	// UserDeleted is murmur's own, after ward deleted the author.
+	UserDeleted Resolution = "user_deleted"
+)
+
+// SettledData is the reports of a post or a comment that were settled.
+type SettledData struct {
+	AppID string `json:"appId"`
+	// CaseID is that of the report.created of each.
+	CaseID    string `json:"caseId"`
+	PostID    string `json:"postId"`
+	CommentID string `json:"commentId,omitempty"`
+	AuthorID  string `json:"authorId"`
+	// UserID is the AuthorID, under the name that every service's events
+	// share.
+	UserID     string     `json:"userId"`
+	Resolution Resolution `json:"resolution"`
+	// Reason is that of whoever settled them, and Operator says that it was
+	// one of murmur's operators.
+	Reason   string `json:"reason,omitempty"`
+	Operator bool   `json:"operator,omitempty"`
+	// ReportCount is how many reports there were.
+	ReportCount int64     `json:"reportCount"`
+	SettleTime  time.Time `json:"settleTime"`
 }
 
 // ErrMalformed marks a body that is not an event, which no retry can handle:
