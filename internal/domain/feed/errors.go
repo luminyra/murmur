@@ -31,6 +31,8 @@ var (
 	// ErrAppInUse to delete one of which something is kept.
 	ErrAppExists = sentinel("MURMUR_APP_EXISTS", "murmur serves the app already.")
 	ErrAppInUse  = sentinel("MURMUR_APP_IN_USE", "The app has posts, audiences or users here. Turn it off instead.")
+	// ErrAppGone refuses to begin something in an app that was deleted.
+	ErrAppGone = sentinel("MURMUR_UNKNOWN_APP", "murmur does not serve the app.")
 	// ErrAppUnusable refuses what is of an app whose settings cannot be read,
 	// for the caller to try again.
 	ErrAppUnusable = sentinel("MURMUR_APP_UNUSABLE", "The settings of the app cannot be read, so murmur cannot serve it now. Try again later.")

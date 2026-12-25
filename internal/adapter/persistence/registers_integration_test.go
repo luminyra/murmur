@@ -32,6 +32,9 @@ func (s served) Has(id string) bool { _, ok := s[id]; return ok }
 func open(t *testing.T) (*cask.DB, *feeds.Service) {
 	t.Helper()
 	db := casktest.Open(t, "MURMUR_TEST_DATABASE_URL", migrations.FS)
+	if _, err := db.Pool().ExecContext(t.Context(), "INSERT INTO apps (app_id, enabled, settings, revision, created_at, updated_at) SELECT a, true, '{}', 1, now(), now() FROM unnest(ARRAY[$1, 'users', 'blog']) a", app); err != nil {
+		t.Fatal(err)
+	}
 	return db, &feeds.Service{
 		Store: persistence.New(db), Apps: served{app: {Reactions: []feeds.Reaction{{Name: "like"}}}, "users": {UserSubscriptions: true}},
 		MaxMembers: 100_000, MaxSubscriptions: 2_000,

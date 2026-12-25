@@ -31,6 +31,9 @@ func (s *Store) Audience(ctx context.Context, app, name string) (feed.Audience, 
 
 // LockAudiences implements feeds.RegisterStore.
 func (s *Store) LockAudiences(ctx context.Context, app string, names []string) (map[string]*feed.Audience, error) {
+	if err := s.served(ctx, app); err != nil {
+		return nil, err
+	}
 	if _, err := s.exec(ctx, "INSERT INTO audiences (app_id, name) SELECT $1, n FROM unnest($2::text[]) n ORDER BY n COLLATE \"C\" ON CONFLICT DO NOTHING", app, names); err != nil {
 		return nil, err
 	}
@@ -155,6 +158,9 @@ func (s *Store) LockPairs(ctx context.Context, app string, pairs []feeds.Pair) (
 	for i, p := range pairs {
 		a[i], b[i] = p.A, p.B
 	}
+	if err := s.served(ctx, app); err != nil {
+		return nil, err
+	}
 	if _, err := s.exec(ctx, `INSERT INTO hidden_pairs (app_id, user_id, peer_id, hidden, revision)
 		SELECT $1, a, b, false, 0 FROM unnest($2::text[], $3::text[]) x (a, b) ORDER BY a COLLATE "C", b COLLATE "C" ON CONFLICT DO NOTHING`, app, a, b); err != nil {
 		return nil, err
@@ -192,6 +198,9 @@ func (s *Store) SetPairs(ctx context.Context, app string, states map[feeds.Pair]
 
 // LockPeople implements feeds.RegisterStore.
 func (s *Store) LockPeople(ctx context.Context, app string, users []string) (map[string]feeds.Standing, error) {
+	if err := s.served(ctx, app); err != nil {
+		return nil, err
+	}
 	if _, err := s.exec(ctx, "INSERT INTO people (app_id, user_id) SELECT $1, u FROM unnest($2::text[]) u ORDER BY u COLLATE \"C\" ON CONFLICT DO NOTHING", app, users); err != nil {
 		return nil, err
 	}

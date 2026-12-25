@@ -24,6 +24,8 @@ import (
 	"github.com/luminyra/murmur/internal/murmur"
 	murmursdk "github.com/luminyra/murmur/sdk"
 	"github.com/luminyra/seal/safe"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 const (
@@ -193,6 +195,9 @@ func TestAppSettings(t *testing.T) {
 	}
 	_, err = d.env.ListPosts(d.as("ann"), &murmurv1.ListPostsRequest{})
 	d.expect("a user of an app that is off", err, "MURMUR_UNKNOWN_APP")
+	if code := status.Code(err); code != codes.PermissionDenied {
+		t.Errorf("a user of an app that is off: %v", code)
+	}
 	must[*adminv1.ListPostsResponse](t)(d.ListPosts(d.viewer, &adminv1.ListPostsRequest{AppId: shop}))
 	must[*adminv1.AppSettings](t)(d.update(shop, func(r *adminv1.UpdateAppRequest) { r.Enabled = true }))
 	if got := post(d.shop, "9"); got != "" {
@@ -511,6 +516,36 @@ func TestMovedSecrets(t *testing.T) {
 	}
 }
 
+// Without rules, a change is refused, and does not turn all of them off.
+func TestUpdateNeedsRules(t *testing.T) {
+	d := openDesk(t, settings{})
+	was := d.app(shop)
+	_, err := d.UpdateApp(d.setter, &adminv1.UpdateAppRequest{AppId: shop, Revision: was.GetRevision(), Enabled: true})
+	d.expect("a change without rules", err, invalid)
+	if now := d.app(shop); now.GetRevision() != was.GetRevision() || len(now.GetRules().GetReactions()) != len(was.GetRules().GetReactions()) {
+		t.Errorf("after it: %v", now)
+	}
+}
+
+// Nothing begins in an app that was deleted a moment ago, as a replica that has
+// not heard of it yet would have it: nobody would ever delete it.
+func TestAppGone(t *testing.T) {
+	d := openDesk(t, settings{})
+	// Without a new revision, this murmur does not look again.
+	if _, err := d.db.ExecContext(t.Context(), "DELETE FROM apps WHERE app_id = $1", blog); err != nil {
+		t.Fatal(err)
+	}
+	_, _, post := d.blog.PostAs(t.Context(), "ann", "1", murmursdk.Everyone("x"))
+	_, audience := d.blog.Backend.PutAudience(t.Context(), &murmurv1.PutAudienceRequest{Name: "team", Revision: 1, Posting: murmurv1.Posting_POSTING_MEMBERS})
+	_, pairs := d.blog.Backend.SetHiddenPairs(t.Context(), &murmurv1.SetHiddenPairsRequest{Pairs: []*murmurv1.HiddenPair{{UserId: "ann", PeerId: "bo", Hidden: true, Revision: 1}}})
+	for what, err := range map[string]error{"a post": post, "an audience": audience, "a hidden pair": pairs} {
+		d.expect(what, err, "MURMUR_UNKNOWN_APP")
+	}
+	if n := d.count("SELECT (SELECT count(*) FROM posts WHERE app_id = $1) + (SELECT count(*) FROM audiences WHERE app_id = $1) + (SELECT count(*) FROM hidden_pairs WHERE app_id = $1)", blog); n != 0 {
+		t.Errorf("%d rows of an app that is gone", n)
+	}
+}
+
 // Of those who save at the same time, one does, and the others are told.
 func TestSettingsAtOnce(t *testing.T) {
 	d := openDesk(t, settings{})
@@ -580,6 +615,7 @@ func TestRotateSecrets(t *testing.T) {
 func TestImport(t *testing.T) {
 	e := start(t)
 	dir := t.TempDir()
+	vars := map[string]string{} // of the environment.
 	run := func(text string, args ...string) (string, error) {
 		t.Helper()
 		old := filepath.Join(dir, "old.toml")
@@ -589,6 +625,9 @@ func TestImport(t *testing.T) {
 		// A collector that is away holds no command back.
 		o := e.options()
 		o.Lookup = func(name string) (string, bool) {
+			if value, ok := vars[name]; ok {
+				return value, ok
+			}
 			value, ok := map[string]string{"MURMUR_TELEMETRY_OTLP_ENDPOINT": "127.0.0.1:1", "MURMUR_TELEMETRY_OTLP_INSECURE": "true"}[name]
 			return value, ok
 		}
@@ -650,6 +689,19 @@ news = "sk_news"
 	}
 	if n := e.count("SELECT count(*) FROM apps"); n != 0 || strings.Contains(out, key) || strings.Contains(out, "sk_news") {
 		t.Errorf("looking wrote %d apps, or shows a key", n)
+	}
+	// The file may refer to the environment, which murmur replaced too.
+	hidden := strings.Replace(good, key, "${BACKEND_KEY}", 1)
+	if _, err := run(hidden, "-yes"); err == nil || !strings.Contains(err.Error(), "BACKEND_KEY") {
+		t.Errorf("a reference to nothing: %v", err)
+	}
+	vars["BACKEND_KEY"], vars["MURMUR_WEBHOOKS_ALLOW_PRIVATE_NETWORKS"] = key, "perhaps"
+	if _, err := run(hidden); err == nil || !strings.Contains(err.Error(), "MURMUR_WEBHOOKS_ALLOW_PRIVATE_NETWORKS") || strings.Contains(err.Error(), "perhaps") {
+		t.Errorf("a variable that cannot be read: %v", err)
+	}
+	vars["MURMUR_WEBHOOKS_ALLOW_PRIVATE_NETWORKS"] = "true"
+	if out, err := run(strings.Replace(hidden, "allow_private_networks = true", "", 1)); err != nil || !strings.Contains(out, "keys       1") || !strings.Contains(out, "allow_networks") {
+		t.Errorf("with variables: %v\n%s", err, out)
 	}
 	if out, err = run(good, "-yes"); err != nil || !strings.Contains(out, "imported 1 apps") {
 		t.Fatalf("%v\n%s", err, out)

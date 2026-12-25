@@ -268,7 +268,7 @@ Which apps of ward murmur serves, and how, is in the database. Operators change 
 | Of an app | Calls | What it is |
 |---|---|---|
 | Itself | `CreateApp`, `UpdateApp`, `DeleteApp` | Its ID at ward, and whether it is on. murmur asks ward for its name and icon |
-| Rules | `UpdateApp` | `machines`: whether ward's machines may use the feed. `userSubscriptions`: whether users subscribe themselves, rather than the backend. `attachmentPrefix`, such as `{author}/`. Up to 10 `reactions`. `reportsEnabled` with up to 30 `reportKinds`. `limits` of posts, comments, reactions, subscriptions and reports |
+| Rules | `UpdateApp` | All of them at once: an update without `rules` is refused, and what is left out of them is turned off or gets its default. `machines`: whether ward's machines may use the feed. `userSubscriptions`: whether users subscribe themselves, rather than the backend. `attachmentPrefix`, such as `{author}/`. Up to 10 `reactions`. `reportsEnabled` with up to 30 `reportKinds`. `limits` of posts, comments, reactions, subscriptions and reports |
 | Keys | `CreateAppKey`, `RevokeAppKey` | Up to 20 `murmur_sk_` keys of its backends. murmur keeps the SHA-256 of each; the key is in the answer that makes it, and nowhere after |
 | Webhook | `SaveWebhook`, `DeleteWebhook` | Where its [events](#events) go. The setting `events`, such as `post.created, comment.*`, or all without it; the secrets `url`, `secret` (`whsec_…`) and `previous_secret`, which signs too while the receiver moves from it |
 | Word list | `SaveWordList` | Its words, a line each in [comb](https://github.com/luminyra/comb)'s format, up to 1 MiB, and what happens to a text with one: `OFF`, `MASK` or `REJECT` |
