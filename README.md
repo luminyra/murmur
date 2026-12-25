@@ -158,12 +158,21 @@ Go on sending changes as they happen meanwhile. What is older than what murmur h
 | `refs` | 10 things a post is about: a `kind`, an `id` and a `title` for clients that do not know the kind |
 | `attributes` | 16 short strings of your own |
 
-- **Attachments.** Upload files elsewhere, such as to [crate](https://github.com/luminyra/crate), and post their keys. With `attachment_prefix = "{author}/"`, a user posts only files whose keys start with their own ID. Whoever may see the post learns the keys; whether that opens the files is up to the store.
+- **Attachments.** Upload files elsewhere, such as to [crate](https://github.com/luminyra/crate), and post their keys. With `attachment_prefix = "{author}/"`, a user posts only files whose keys start with their own ID. Whoever may see the post learns the keys; whether that opens the files is up to the store. See [files of posts](#files-of-posts).
 - **Attributes** of a user's post are what their client said. For ones that you rely on, let your backend post in the user's name.
 - **Request IDs.** The same `request_id` of the same author returns the first post, with `duplicate`. IDs of users and of backends are apart. After a post is deleted, a late retry fails with `MURMUR_NOT_FOUND` rather than post it again, for `retention.deleted`.
 - **A post cannot be edited.** Comments, reactions, and the decision of whoever reviewed it were about the text as it was, and events carry no text by which you could tell that it changed. Delete it and post again.
 - **Posting as anyone.** `BackendService.CreatePost` takes any author ID, also one that is no ward user, such as an official account, and any audience.
 - **Deleting.** An author deletes their posts, and the backend any, for a reason. The content is gone at once; the comments and reactions follow in the background.
+
+### Files of posts
+
+murmur stores keys and asks nobody about them: not whether the file is there, nor whose it is. `attachment_prefix` keeps users to keys of their own, but not to files that exist. And murmur deletes no files. Both are for your app, which knows where its files are and what else uses them:
+
+- To be sure of the files, let your backend make the posts: it checks the keys with the store, then calls `CreatePost` in the user's place (`murmur.ForUser` in the SDK). Give users no route to `POST /v1/feed/posts` or, over gRPC, to `CreatePost`.
+- On `post.deleted`, which has the post's `attachments`, delete the files that no other post has. The event comes whoever deleted the post, and also when ward deleted its author; it may come twice.
+
+[An example](https://github.com/luminyra/quay/blob/main/examples/chain/cmd/app/posts.go) does both with [crate](https://github.com/luminyra/crate), for files in several posts, posts that are replaced to change them, and events that come twice or late. [How it works](https://github.com/luminyra/quay/tree/main/examples/chain#files-in-posts).
 
 ## Comments
 
