@@ -22,7 +22,7 @@ import murmur "github.com/luminyra/murmur/sdk"
 | Post and comment as anyone | `Client.PostAs` with `Everyone` or `ToAudiences`, `Client.CommentAs` |
 | Read and take down any post or comment | `Client.Post`, `Client.Comment`, `Client.DeletePost`, `Client.DeleteComment` |
 | See and do what a user may | `Client.Feed` with a context from `ForUser` |
-| Receive events | `Events` with `Webhook` (HTTP, Standard Webhooks signatures) or `Events.Dove`, `NewConsumer`, `Subjects` (NATS) |
+| Receive events | `Events` with `Webhook` (HTTP, Standard Webhooks signatures) or `Events.Dove`, `NewConsumer`, `Subjects` (NATS). An app names itself in `Events.AppID`, and over NATS reads [the consumer made for it](https://github.com/luminyra/dove#let-an-app-read-its-own-events-alone) |
 
 The event types are in [`github.com/luminyra/murmur/event`](../event).
 

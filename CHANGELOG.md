@@ -8,11 +8,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **Breaking:** murmur reads ward's events on the subjects of a ward that puts the app in them, `ward.events.*.*.deleted`, through a new durable consumer. Let the old murmur handle what waits, then replace ward and murmur, and delete the old durables, whose filters lack the app.
+- **Breaking:** murmur reads ward's events on the subjects of a ward that puts the app in them, `ward.events.*.*.deleted`, through a new durable consumer. To miss none of its events: replace ward first; wait until ward has sent all it had staged before (`SELECT count(*) FROM event_outbox WHERE sent IS NULL AND dead IS NULL` in ward's database was 0 once since the new ward started); let the old murmur handle what waits on its old durable; and replace murmur then, within the time that ward's stream keeps events, 7 days by default. The new durable begins at the start of the stream. Delete the old ones, whose filters lack the app, afterwards.
 - An app ID may have a dot with events on: the app is one token of the subject, with such a byte as `%XX`.
 
 ### Added
 
+- `Events.AppID` of the SDK: a receiver that serves one app names it, and events of any other are logged and dropped.
 - `data.userId` in every event, under the name that all services' events share: the author of a post or comment, as `authorId`.
 
 ## [0.1.0] - 2026-12-24
