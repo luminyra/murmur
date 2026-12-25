@@ -882,7 +882,8 @@ type ReactionKind struct {
 	// What clients call it, in lower snake case, such as like.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Whether only the user who set it sees it. It has no count and no event.
-	// Making a private one public shows everyone who has set it before.
+	// Making a private one public holds for what is set from then on: what was
+	// set before stays known to its user alone, and is not counted.
 	Private       bool `protobuf:"varint,2,opt,name=private,proto3" json:"private,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

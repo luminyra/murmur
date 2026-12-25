@@ -213,7 +213,7 @@ func (s *Store) Reactors(ctx context.Context, u feeds.User, postID, reaction str
 	}, reactorsPage, u.App, u.ID, postID, reaction, at, id, limit)
 }
 
-var reactorsPage = `SELECT r.user_id, r.created_at FROM reactions r WHERE r.app_id = $1 AND r.post_id = $3 AND r.reaction = $4 AND r.active
+var reactorsPage = `SELECT r.user_id, r.created_at FROM reactions r WHERE r.app_id = $1 AND r.post_id = $3 AND r.reaction = $4 AND r.active AND NOT r.private
 	AND (r.created_at, r.user_id) < ($5, $6) AND ` + apart("r.user_id") + ` ORDER BY r.created_at DESC, r.user_id DESC LIMIT $7`
 
 // Subscribed implements feeds.Reader.

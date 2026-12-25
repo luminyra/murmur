@@ -93,7 +93,7 @@ type Standing struct {
 type Post struct {
 	feeds.PostView
 	Standing
-	// Counts are the numbers of its reactions, private ones too, by name.
+	// Counts are the numbers of its reactions that others may know of, by name.
 	Counts map[string]int64
 }
 

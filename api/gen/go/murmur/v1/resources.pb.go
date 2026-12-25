@@ -535,7 +535,8 @@ type ReactionSummary struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the reaction in the app's configuration, such as like.
 	Reaction string `protobuf:"bytes,1,opt,name=reaction,proto3" json:"reaction,omitempty"`
-	// How many users have it on the post; always 0 of a private reaction.
+	// How many users have it on the post; always 0 of a private reaction, and
+	// without those who set it while it was private.
 	Count int64 `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`
 	// The caller has it on the post.
 	Mine          bool `protobuf:"varint,3,opt,name=mine,proto3" json:"mine,omitempty"`

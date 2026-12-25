@@ -225,6 +225,92 @@ func TestAppSettings(t *testing.T) {
 	}
 }
 
+// A reaction that was set while its kind was private stays known to its user
+// alone when the kind becomes public, until they set it anew.
+func TestPrivateReactionMadePublic(t *testing.T) {
+	d := openDesk(t, settings{})
+	post := d.post("ann", murmursdk.Everyone("text"))
+	kind := func(private bool) {
+		t.Helper()
+		must[*adminv1.AppSettings](t)(d.update(shop, func(r *adminv1.UpdateAppRequest) {
+			for _, x := range r.Rules.Reactions {
+				if x.Name == "keep" {
+					x.Private = private
+				}
+			}
+		}))
+	}
+	set := func(who string) int64 {
+		t.Helper()
+		return must[*murmurv1.ReactionSummary](t)(d.AddReaction(d.as(who), &murmurv1.AddReactionRequest{PostId: post, Reaction: "keep"})).GetCount()
+	}
+	takeBack := func(who string) int64 {
+		t.Helper()
+		return must[*murmurv1.ReactionSummary](t)(d.RemoveReaction(d.as(who), &murmurv1.RemoveReactionRequest{PostId: post, Reaction: "keep"})).GetCount()
+	}
+	// seen checks who is listed, for a user and for the backend, the count, and
+	// whether bo sees theirs.
+	seen := func(what string, want ...string) {
+		t.Helper()
+		who := must[*murmurv1.ListReactionsResponse](t)(d.env.ListReactions(d.as("ann"), &murmurv1.ListReactionsRequest{PostId: post, Reaction: "keep"})).GetUserIds()
+		slices.Sort(who)
+		if !slices.Equal(who, want) {
+			t.Errorf("%s: %v, want %v", what, who, want)
+		}
+		for _, r := range must[*murmurv1.Post](t)(d.env.GetPost(d.as("bo"), &murmurv1.GetPostRequest{Id: post})).GetReactions() {
+			if r.GetReaction() == "keep" && (r.GetCount() != int64(len(want)) || !r.GetMine()) {
+				t.Errorf("%s: bo sees %v, want %d", what, r, len(want))
+			}
+		}
+		for _, r := range must[*adminv1.Post](t)(d.GetPost(d.viewer, &adminv1.GetPostRequest{AppId: shop, Id: post})).GetReactions() {
+			if r.GetReaction() == "keep" && r.GetCount() != int64(len(want)) {
+				t.Errorf("%s: an operator sees %v, want %d", what, r, len(want))
+			}
+		}
+	}
+	set("bo")
+	set("cy")
+	set("di")
+	takeBack("di")
+	kind(false)
+	seen("made public")
+	if n := set("bo"); n != 0 {
+		t.Errorf("setting what is set again made it public: %d", n)
+	}
+	if n := set("ed"); n != 1 {
+		t.Errorf("one that is set now: %d", n)
+	}
+	seen("set since", "ed")
+	if n := set("di"); n != 2 { // di took theirs back before.
+		t.Errorf("one that is set anew: %d", n)
+	}
+	if n := takeBack("cy"); n != 2 {
+		t.Errorf("a private one that is taken back: %d", n)
+	}
+	if n := set("cy"); n != 3 {
+		t.Errorf("and set anew: %d", n)
+	}
+	seen("set anew", "cy", "di", "ed")
+	d.eventually("the events of what is public", func() bool {
+		told := 0
+		for _, x := range d.hook.all() {
+			if x.typ == "reaction.added" && strings.Contains(x.body, post) {
+				told++
+				if strings.Contains(x.body, `"bo"`) {
+					t.Error("an event tells of bo")
+				}
+			}
+		}
+		return told == 3
+	})
+	// What was set while it was public is hidden with the kind, and back with it.
+	kind(true)
+	_, err := d.ListReactions(d.as("ann"), &murmurv1.ListReactionsRequest{PostId: post, Reaction: "keep"})
+	d.expect("a private kind", err, "MURMUR_PRIVATE_REACTION")
+	kind(false)
+	seen("public again", "cy", "di", "ed")
+}
+
 // The webhook of an app moves, is turned off and deleted while murmur runs, and
 // its secrets are never shown.
 func TestWebhookSettings(t *testing.T) {

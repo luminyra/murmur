@@ -37,7 +37,7 @@ func (h setReaction) Handle(ctx context.Context, c SetReaction) (ReactionView, e
 		return ReactionView{}, err
 	}
 	now := s.now()
-	count, first, err := s.Store.SetReaction(ctx, c.User, p, c.Reaction, c.Active, now)
+	count, first, err := s.Store.SetReaction(ctx, c.User, p, kind, c.Active, now)
 	if err != nil {
 		return ReactionView{}, err
 	}
