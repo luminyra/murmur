@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/luminyra/obs/oteldove"
+	"go.opentelemetry.io/otel/metric"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -44,10 +46,18 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-// natsConn is the NATS connection, which the container closes.
-type natsConn struct{ *natsgo.Conn }
+// natsConn is the NATS connection, which the container closes, with the
+// gauge that records whether it is up.
+type natsConn struct {
+	*natsgo.Conn
+	gauge metric.Registration
+}
 
-func (c natsConn) Close() error { c.Conn.Close(); return nil }
+func (c natsConn) Close() error {
+	err := c.gauge.Unregister()
+	c.Conn.Close()
+	return err
+}
 
 // wordLists are the word lists of the apps whose filter is on, by app ID.
 type wordLists map[string]*comb.Live
@@ -95,11 +105,20 @@ func registerAdapters(c *ioc.Container) {
 		return wake.New(store, wake.Options{})
 	})
 	c.Provide(func(c *ioc.Container) (natsConn, error) {
-		nc, err := dovenats.Connect(c.Need[Config]().NATS, dovenats.ConnectOptions{Name: "murmur", Logger: c.Need[*slog.Logger]()})
+		// NATS may come later, and go: the outbox keeps murmur's events, the
+		// stream keeps ward's, and all else goes on without it. So it is a
+		// metric and lines in the log, not a condition of being ready, which
+		// would take murmur out of discovery over it.
+		nc, err := dovenats.Connect(c.Need[Config]().NATS, dovenats.ConnectOptions{Name: "murmur", Logger: c.Need[*slog.Logger](), Retry: true})
 		if err != nil {
 			return natsConn{}, fmt.Errorf("nats: %w", err)
 		}
-		return natsConn{nc}, nil
+		gauge, err := oteldove.ObserveConnection(c.Need[*telemetry.Instruments](), "nats", nc)
+		if err != nil {
+			nc.Close()
+			return natsConn{}, fmt.Errorf("nats: %w", err)
+		}
+		return natsConn{Conn: nc, gauge: gauge}, nil
 	})
 	c.Provide(func(c *ioc.Container) (jetstream.JetStream, error) {
 		js, err := jetstream.New(c.Need[natsConn]().Conn)

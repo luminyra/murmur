@@ -14,12 +14,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -72,10 +74,41 @@ func (l *logBuffer) String() string {
 	return l.b.String()
 }
 
-// startNATS runs a NATS server with JetStream for the test.
-func startNATS(t testing.TB) string {
+// natsServer is a NATS server with JetStream, on an address and with a store
+// that stay the same when it is stopped and started again.
+type natsServer struct {
+	port int
+	dir  string
+	s    *server.Server
+}
+
+// newNATS returns a server for the test that has not started. Its port is
+// below those that systems give to clients and to listeners on port 0: while
+// nothing listens on it, one of those might take it.
+func newNATS(t testing.TB) *natsServer {
 	t.Helper()
-	s, err := server.NewServer(&server.Options{Host: "127.0.0.1", Port: -1, JetStream: true, StoreDir: t.TempDir(), NoLog: true, NoSigs: true})
+	for range 100 {
+		port := 20000 + rand.IntN(10000)
+		l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+		if err != nil {
+			continue
+		}
+		if err := l.Close(); err != nil {
+			t.Fatal(err)
+		}
+		n := &natsServer{port: port, dir: t.TempDir()}
+		t.Cleanup(n.stop)
+		return n
+	}
+	t.Fatal("no free port")
+	return nil
+}
+
+func (n *natsServer) url() string { return "nats://127.0.0.1:" + strconv.Itoa(n.port) }
+
+func (n *natsServer) start(t testing.TB) {
+	t.Helper()
+	s, err := server.NewServer(&server.Options{Host: "127.0.0.1", Port: n.port, JetStream: true, StoreDir: n.dir, NoLog: true, NoSigs: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,8 +116,15 @@ func startNATS(t testing.TB) string {
 	if !s.ReadyForConnections(10 * time.Second) {
 		t.Fatal("NATS did not start")
 	}
-	t.Cleanup(func() { s.Shutdown(); s.WaitForShutdown() })
-	return s.ClientURL()
+	n.s = s
+}
+
+func (n *natsServer) stop() {
+	if n.s != nil {
+		n.s.Shutdown()
+		n.s.WaitForShutdown()
+		n.s = nil
+	}
 }
 
 // told is an event as someone received it.
@@ -167,7 +207,15 @@ func start(t testing.TB) *env {
 
 func startWith(t testing.TB, with settings) *env {
 	t.Helper()
-	natsURL := startNATS(t)
+	nats := newNATS(t)
+	nats.start(t)
+	return startOn(t, nats, with)
+}
+
+// startOn is startWith on a NATS server that need not have started.
+func startOn(t testing.TB, nats *natsServer, with settings) *env {
+	t.Helper()
+	natsURL := nats.url()
 	key, err := seal.GenerateKey("EdDSA")
 	if err != nil {
 		t.Fatal(err)
@@ -197,7 +245,7 @@ func startWith(t testing.TB, with settings) *env {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = e.db.Close() })
-	nc, err := natsgo.Connect(natsURL)
+	nc, err := natsgo.Connect(natsURL, natsgo.RetryOnFailedConnect(true), natsgo.MaxReconnects(-1), natsgo.ReconnectWait(100*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -481,7 +529,8 @@ func (e *env) call(method, path string, headers map[string]string, body any) (in
 
 func (e *env) eventually(what string, ok func() bool) {
 	e.t.Helper()
-	for deadline := time.Now().Add(20 * time.Second); !ok(); time.Sleep(20 * time.Millisecond) {
+	// murmur subscribes and publishes again within half a minute of an outage.
+	for deadline := time.Now().Add(45 * time.Second); !ok(); time.Sleep(20 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			e.t.Fatalf("timed out: %s", what)
 		}

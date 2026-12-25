@@ -128,15 +128,6 @@ func registerService(c *ioc.Container) {
 			srv.Serve("webhooks", dispatcher),
 			srv.Worker("jobs", newJobs(c).run),
 		)
-		if cfg.usesNATS() {
-			nc := c.Need[natsConn]()
-			lifecycle.Check("nats", func(context.Context) error {
-				if !nc.IsConnected() {
-					return errors.New("not connected to NATS")
-				}
-				return nil
-			})
-		}
 		if cfg.Events.Enabled {
 			lifecycle.Add(srv.Serve("events", newRelay(c)))
 		}

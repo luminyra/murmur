@@ -417,6 +417,8 @@ murmur reads the configuration again on `SIGHUP`, and when the Consul key change
 
 murmur keeps everything in PostgreSQL and migrates it at its start. Run as many replicas as you like: request IDs, counts, limits and revisions hold across them. `/livez`, `/readyz` and `/metrics` are on `internal.addr`, which clients must not reach.
 
+NATS may be away, also when murmur starts: murmur connects in the background and stays ready, its events wait in the database, and ward's wait in their stream. The log says `not connected to NATS yet`, `connected to NATS`, `disconnected from NATS` and `reconnected to NATS`, and `messaging.client.connected` (in Prometheus `messaging_client_connected{messaging_system="nats"}`) is 1 or 0: alert on it.
+
 | Metric | Labels | What it counts |
 |---|---|---|
 | `murmur_events_total` | `app`, `type` | Posts and comments made and deleted, first reactions, reports and settled cases |
