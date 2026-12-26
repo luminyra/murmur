@@ -417,11 +417,6 @@
     "toQueue": "去处理 {{app}} 的举报",
     "nothing": "这个用户没有发过内容，也没有举报记录。"
   },
-  "unsaved": {
-    "title": "不保存就离开？",
-    "description": "你在这一页的修改将会丢失。",
-    "leave": "离开"
-  },
   "changed": {
     "title": "刚才有人修改了这项设置。",
     "description": "你的修改没有保存，填写的内容还在。",

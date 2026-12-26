@@ -1,28 +1,16 @@
-import { ConfirmDialog } from "@luminyra/console/confirm-dialog";
-import { useBlocker } from "@tanstack/react-router";
+import { Unsaved as Asks } from "@luminyra/console/unsaved";
 import { createContext, type ReactNode, useContext, useEffect, useId, useRef } from "react";
-import { useTranslation } from "react-i18next";
 
 const UnsavedContext = createContext<Set<string>>(new Set());
 
 // Unsaved asks before a page is left on which something was typed and not
 // saved. Its forms say so by useUnsaved.
 export function Unsaved({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
   const typed = useRef(new Set<string>());
-  const leaving = useBlocker({ shouldBlockFn: ({ current, next }) => typed.current.size > 0 && current.pathname !== next.pathname, enableBeforeUnload: () => typed.current.size > 0, withResolver: true });
   return (
     <UnsavedContext value={typed.current}>
       {children}
-      <ConfirmDialog
-        open={leaving.status === "blocked"}
-        onOpenChange={(open) => !open && leaving.reset?.()}
-        title={t("unsaved.title")}
-        description={t("unsaved.description")}
-        confirmLabel={t("unsaved.leave")}
-        done={null}
-        onConfirm={async () => leaving.proceed?.()}
-      />
+      <Asks dirty={() => typed.current.size > 0} />
     </UnsavedContext>
   );
 }

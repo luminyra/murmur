@@ -74,11 +74,16 @@ async function audit(page: Page): Promise<string[]> {
       runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"],
       rules: { "target-size": { enabled: false }, region: { enabled: !document.querySelector("[role=menu],[role=listbox],[data-sonner-toast]") } },
     });
-    return violations.flatMap((v: { id: string; nodes: { target: string[]; failureSummary: string }[] }) => v.nodes.map((n) => `${v.id} ${n.target}: ${n.failureSummary.split("\n")[1]}`));
+    // Scrolled out of sight in a dialog, a link to a page, whose address begins
+    // with a hash, is taken for a skip link.
+    const route = (v: { id: string }, n: { html: string }) => v.id === "skip-link" && /href="[^"]*#\//.test(n.html);
+    return violations.flatMap((v: { id: string; nodes: { target: string[]; html: string; failureSummary: string }[] }) => v.nodes.filter((n) => !route(v, n)).map((n) => `${v.id} ${n.target}: ${n.failureSummary.split("\n")[1]}`));
   });
 }
 
 async function sound({ page, problems }: { page: Page; problems: string[] }) {
+  // An address of a record opens it over its list.
+  if (/#\/(?:apps\/[^/]+\/)?(users|reports|posts|comments|settings)\/[^/?]/.test(page.url())) await page.locator("[data-slot=record]").waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off the side");
   assert.equal(await page.locator("h1").count(), 1, "one h1");
   assert.deepEqual(await audit(page), []);
@@ -143,9 +148,9 @@ describe("what is not for everyone", { concurrency: 3 }, () => {
     await history.getByText("Read reporters' notes").first().waitFor();
     // Neither coming back to the window nor going away and back reads it again.
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await page.getByRole("navigation").getByRole("link", { name: "Posts" }).first().click();
-    await page.getByRole("heading", { name: "Posts", level: 1 }).waitFor();
-    await page.goBack();
+    await page.keyboard.press("Escape");
+    await copy.waitFor({ state: "detached" });
+    await page.goForward();
     await copy.getByText("行，那我把地址发给老陈他们").waitFor();
     await page.waitForLoadState("networkidle");
     assert.deepEqual(calls.filter((c) => c.includes(own)).sort(), [`GET ${own}`, `GET ${own}/reports`]);
@@ -252,7 +257,7 @@ describe("what an administrator does", () => {
     await page.getByRole("button", { name: "Open it" }).click();
     await page.getByRole("button", { name: "Take down" }).focus();
     await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog");
+    const dialog = page.locator("[role=dialog][data-nested]");
     await dialog.getByText("The post disappears for everyone. This cannot be undone.").waitFor();
     await dialog.getByText("All 11 reports are closed.").waitFor();
     assert.deepEqual(await audit(page), []);
@@ -264,7 +269,7 @@ describe("what an administrator does", () => {
     await dialog.waitFor({ state: "hidden" });
     await page.getByRole("complementary", { name: "Outcome" }).getByText("Reason: advertising, rule 3").waitFor();
     assert.equal(await page.getByRole("button", { name: "Take down" }).count(), 0);
-    assert.equal(await page.getByRole("navigation").getByLabel("5 cases are waiting").count(), 1);
+    assert.equal(await page.locator("nav, [role=navigation]").getByLabel("5 cases are waiting").count(), 1);
     // The copy stays, and the post is gone.
     await page.getByText("【内部渠道】").waitFor();
     await page.getByRole("link", { name: "Go to the post" }).click();
@@ -329,9 +334,10 @@ describe("the settings of an app", { concurrency: 3 }, () => {
 
   test("are changed with the role for them alone, which takes nothing down", async () => {
     const { page, close } = await open(`${app}/reports/${id("cas", "advert")}`, {}, "setter");
-    await page.getByRole("heading", { level: 1 }).waitFor();
+    await page.locator("[data-slot=record] h2").first().waitFor();
     await page.waitForLoadState("networkidle");
     assert.equal(await page.getByRole("button", { name: "Take down" }).count(), 0);
+    await page.keyboard.press("Escape");
     await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
     await part(page, "Reactions").getByRole("button", { name: "Add" }).waitFor();
     await close();

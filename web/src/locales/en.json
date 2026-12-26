@@ -434,11 +434,6 @@
     "toQueue": "Go to the reports of {{app}}",
     "nothing": "This user has neither posted nor reported anything."
   },
-  "unsaved": {
-    "title": "Leave without saving?",
-    "description": "What you changed on this page is lost.",
-    "leave": "Leave"
-  },
   "changed": {
     "title": "Somebody else changed this meanwhile.",
     "description": "Nothing of yours was saved, and what you typed is still here.",
