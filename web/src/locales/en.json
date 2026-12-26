@@ -30,12 +30,14 @@
       "reports": "Reports",
       "posts": "Posts",
       "comments": "Comments",
+      "settings": "Settings",
       "audit": "Audit log"
     }
   },
   "roles": {
     "admin": "Administrator",
-    "viewer": "Read-only"
+    "viewer": "Read-only",
+    "settings": "App settings"
   },
   "login": {
     "title": "Sign in to murmur",
@@ -44,7 +46,7 @@
   },
   "noAccess": {
     "title": "You have no access",
-    "description": "You are signed in, but this account may not use murmur's console. Ask an operator of ward to give it the murmur.viewer or murmur.admin role in the console's app, or sign out and use another account.",
+    "description": "You are signed in, but this account may not use murmur's console. Ask an operator of ward to give it the role murmur.viewer, murmur.admin or murmur.settings in the console's app, or sign out and use another account.",
     "signOut": "Sign out"
   },
   "finder": {
@@ -61,7 +63,9 @@
   "start": {
     "description": "murmur shows one app at a time.",
     "pick": "Pick an app",
-    "none": "murmur serves no app yet. An operator with the role murmur.settings can add one."
+    "none": "murmur serves no app yet. Add the first app of ward whose users should post.",
+    "noneTitle": "No app yet",
+    "noneReader": "murmur serves no app yet. Somebody with the role murmur.settings can add the first one."
   },
   "subjects": {
     "post": "Post",
@@ -119,7 +123,8 @@
     "like": "Likes",
     "love": "Loves",
     "want": "Want to read",
-    "laugh": "Laughs"
+    "laugh": "Laughs",
+    "save": "Saved"
   },
   "refs": {
     "book": "A book",
@@ -153,7 +158,7 @@
     "allDown": "Posts taken down",
     "noDown": "Nothing has been taken down.",
     "setup": "How it is set up",
-    "setupHint": "Set for this app and for murmur. It cannot be changed here.",
+    "setupHint": "The reasons to report are a setting of this app. What you may read is set for all of murmur.",
     "reporting": "Reports for",
     "off": "Reporting is off",
     "reading": "Text you see",
@@ -162,7 +167,9 @@
     "readReported": "Reported things only",
     "you": "You may",
     "mayChange": "Take down and settle",
-    "mayRead": "Read only"
+    "mayRead": "Read only",
+    "toSettings": "Settings of the app",
+    "maySet": "Change app settings"
   },
   "cases": {
     "one": "Case",
@@ -220,7 +227,8 @@
     "wasDismissed": "Dismissed by",
     "wasDown": "Taken down by",
     "off": "Users of this app cannot report anything.",
-    "offHint": "An operator with the role murmur.settings can turn it on."
+    "offHint": "Somebody with the role murmur.settings can turn it on.",
+    "offTurnOn": "You can turn it on."
   },
   "opening": {
     "title": "Not opened yet",
@@ -393,9 +401,10 @@
     "off": "This app is turned off.",
     "offHint": "Its users can neither read nor post until it is turned on again. What was written stays, and you can go on working here.",
     "stopped": "murmur is not serving this app.",
-    "stoppedHint": "Its settings cannot be used. Somebody with the role murmur.settings has to save them again.",
+    "stoppedHint": "Its settings cannot be used until somebody with the role murmur.settings saves them again.",
     "problem": "The settings of this app were not taken over.",
-    "problemHint": "murmur goes on with those from before. Somebody with the role murmur.settings has to save them again."
+    "problemHint": "murmur goes on with those from before. Somebody with the role murmur.settings has to save them again.",
+    "toSettings": "Go to the settings"
   },
   "settings": {
     "machines": "agents",
@@ -425,6 +434,295 @@
     "toQueue": "Go to the reports of {{app}}",
     "nothing": "This user has neither posted nor reported anything."
   },
+  "unsaved": {
+    "title": "Leave without saving?",
+    "description": "What you changed on this page is lost.",
+    "leave": "Leave"
+  },
+  "changed": {
+    "title": "Somebody else changed this meanwhile.",
+    "description": "Nothing of yours was saved, and what you typed is still here.",
+    "load": "Load the newest",
+    "keep": "Keep mine and go on"
+  },
+  "appSettings": {
+    "description": "What the users of this app may do, what is checked, and how its backend and murmur reach each other.",
+    "readOnly": "You can look at these settings. Changing them needs the role murmur.settings.",
+    "id": "App ID",
+    "status": "Posts and comments",
+    "statusHint": "While an app is turned off, its users can neither read nor post, and its backend is refused.",
+    "on": "On",
+    "unserved": "Not served now",
+    "off": "Turned off",
+    "yes": "Yes",
+    "no": "No",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "turnOffTitle": "Turn off {{name}}?",
+    "turnOffConfirm": "Within about a second its users can neither read nor post, and its backend is refused. Its webhook hears of nothing that happens meanwhile, not even later. What was written stays, and you can turn the app on again.",
+    "turnedOn": "The app is on",
+    "turnedOff": "The app is off",
+    "changed": "changed",
+    "askTitle": "Save these changes?",
+    "problem": "The settings of this app cannot be read.",
+    "stopped": "murmur does not serve the app until they are saved again: its users can neither read nor post.",
+    "kept": "Those from before, which you see here, are still in use. Save them again before murmur restarts, and before you change anything.",
+    "repair": "Save the settings again",
+    "repairTitle": "Save the settings again?",
+    "repairKept": "What is stored is replaced with the settings that are in use now.",
+    "repairEmpty": "The app is served again, but without reactions and reporting, and with the usual limits. Set these up again afterwards. Reactions that users set before are back once you add them under the same names.",
+    "repaired": "The settings are in use again"
+  },
+  "reactionRules": {
+    "title": "Reactions",
+    "description": "What users can answer a post with by one press, in the order in which posts show them. At most {{max}}.",
+    "none": "None: users cannot react to posts.",
+    "private": "Private",
+    "public": "Everyone sees it",
+    "privateOf": "{{name}}: only the user who set it sees it",
+    "up": "Move {{name}} up",
+    "down": "Move {{name}} down",
+    "remove": "Remove {{name}}",
+    "new": "New reaction",
+    "newHint": "The name that the app uses for it, such as like. A private one is seen only by the user who set it, such as a bookmark: it has no count, and nobody hears of it.",
+    "twice": "There is a reaction of this name.",
+    "full": "An app has at most {{max}} reactions.",
+    "gone": "No longer shown on any post: {{names}}. Nobody can set it any more. What users set is kept, and is back if you add it again under the same name.",
+    "opened": "Made public: {{names}}. This holds for what users set from now on. What they set before stays visible to themselves alone, and is not counted.",
+    "hidden": "Made private: {{names}}. The counts and who set it disappear for everyone. Each user still sees their own."
+  },
+  "reportRules": {
+    "title": "Reporting",
+    "description": "What users report waits for you on the page Reports.",
+    "on": "Users can report posts and comments",
+    "onHint": "Turning this off leaves the reports that there are.",
+    "kinds": "Reasons to choose from",
+    "kindsHint": "By the names that the app uses, such as spam. Reports made before keep their reason.",
+    "none": "None",
+    "required": "Add at least one reason, or turn reporting off.",
+    "tooMany": "At most {{max}} reasons.",
+    "bad": "Not a name that can be used: {{names}}. Use lower-case letters, digits and underscores, starting with a letter, up to 32."
+  },
+  "takingPart": {
+    "title": "Who takes part",
+    "description": "Besides users, who always read, post and comment themselves.",
+    "machines": "Agents may post and read",
+    "machinesHint": "The app's machines at ward, such as its agents, then use everything here as users do.",
+    "subscriptions": "Users choose whom they follow",
+    "subscriptionsHint": "Otherwise the app's backend decides it for them, and users cannot change it themselves. Whom they follow now stays when you change this."
+  },
+  "filePath": {
+    "title": "Files of posts",
+    "description": "Keeps users to files of their own: a post with a file that is stored anywhere else is refused. Holds for new posts of users, not for those of the app's backend.",
+    "label": "Where their files must be",
+    "any": "Anywhere",
+    "anyHint": "Empty: users can attach any file. With {author}/ the files must be in a folder named after the user's ID.",
+    "example": "{author} stands for the user's ID. Taken, for example: {{path}}"
+  },
+  "limitRules": {
+    "title": "Limits",
+    "description": "How often one user can do something. Who is over a limit is asked to try again later. The app's backend has no limits.",
+    "posts": "Posts",
+    "comments": "Comments",
+    "reactions": "Reactions",
+    "subscriptions": "Following someone",
+    "reports": "Reports",
+    "on": "Limit: {{name}}",
+    "most": "At most",
+    "within": "Within",
+    "unit": "unit of time",
+    "units": {
+      "second": "seconds",
+      "minute": "minutes",
+      "hour": "hours",
+      "day": "days"
+    },
+    "none": "No limit",
+    "said": "At most {{max}} within {{time}}",
+    "joint": ". ",
+    "noReports": "Reporting is off now",
+    "noSubscriptions": "The backend decides who follows whom now",
+    "noReactions": "There are no reactions now",
+    "bad": {
+      "max": "Give a whole number from 1 on, or turn the limit off.",
+      "every": "Give a whole number from 1 on for the time.",
+      "tooLong": "At most 31 days."
+    }
+  },
+  "wordList": {
+    "title": "Word list",
+    "description": "Words that posts, comments, places and titles are checked for. It holds for what is posted from now on.",
+    "settings": "Words and what they do",
+    "edit": "Edit the word list",
+    "open": "Look at the word list",
+    "empty": "No words: nothing is checked.",
+    "now": {
+      "WORD_LIST_MODE_OFF": "Turned off: nothing is checked",
+      "WORD_LIST_MODE_MASK": "Words are replaced with asterisks",
+      "WORD_LIST_MODE_REJECT": "Texts with one of the words are refused"
+    },
+    "mode": "A text with one of the words",
+    "modes": {
+      "WORD_LIST_MODE_OFF": "Is left alone",
+      "WORD_LIST_MODE_MASK": "Is masked",
+      "WORD_LIST_MODE_REJECT": "Is refused"
+    },
+    "hints": {
+      "WORD_LIST_MODE_OFF": "Nothing is checked. The words stay here for later.",
+      "WORD_LIST_MODE_MASK": "It is posted with asterisks in place of the words. A tag with one of them is refused.",
+      "WORD_LIST_MODE_REJECT": "It is not posted, and the user is told that it has words that are not allowed."
+    },
+    "words": "Words",
+    "count_one": "{{n}} word",
+    "count_other": "{{n}} words",
+    "allowed_one": "{{n}} exception",
+    "allowed_other": "{{n}} exceptions",
+    "size": "{{size}} of at most {{max}}",
+    "format": "One word or phrase to a line. Upper and lower case are the same, and spaces or signs between the letters do not hide a word.\nA line that starts with # is a note. Under a line [allow] come exceptions: longer words that are fine although they have a listed one in them. Any other line in brackets, such as [ads], is a heading.",
+    "find": "Find in the list",
+    "found": "Line {{line}}",
+    "notFound": "Not in the list",
+    "toLine": "Go to line {{line}}",
+    "onLine": "Line {{line}}: {{problem}}",
+    "emptied": "No word is left in the list. murmur keeps no copy of the words that were there.",
+    "problem": "The stored word list cannot be used.",
+    "problemHint": "murmur goes on with the one from before. If it has none, every new post and comment is refused. Save the list again: if a line is wrong, you are told which."
+  },
+  "webhook": {
+    "title": "Webhook",
+    "description": "murmur tells the app's backend here what happens: new and deleted posts and comments, reactions and reports. It never sends what anyone wrote.",
+    "absent": "Not set up: the backend hears of nothing this way.",
+    "problem": "The webhook as it is stored cannot be used.",
+    "problemHint": "murmur goes on with the one from before. If it has none, events wait until this is saved again.",
+    "problemSecrets": "murmur cannot open the stored address and secrets any more. Enter them again. Until then it goes on with those from before or, if it has none, events wait.",
+    "url": "Address",
+    "secret": "Signing secret",
+    "previous_secret": "Previous signing secret",
+    "events": "What it hears of",
+    "hints": {
+      "url": "Must be reachable from the internet. It is stored as a secret, as it may have one in it.",
+      "secret": "The backend checks with it that a request is from murmur. Copy it there before you save: it is not shown again.",
+      "previous_secret": "Signs too, so that nothing is refused while the backend moves to the new one. Remove it afterwards."
+    },
+    "optional": "optional",
+    "saved": "Saved, {{hint}}",
+    "removed": "Is removed when you save.",
+    "restore": "Undo",
+    "replace": "Replace",
+    "keep": "Keep the saved one",
+    "generate": "Generate",
+    "replaceOf": "Replace: {{name}}",
+    "removeOf": "Remove: {{name}}",
+    "all": "Everything",
+    "some": "Only some",
+    "allHint": "Also what later versions of murmur tell of.",
+    "others": "Also set, and kept: {{names}}",
+    "types": {
+      "post_created": "A new post",
+      "post_deleted": "A post was deleted",
+      "comment_created": "A new comment",
+      "comment_deleted": "A comment was deleted",
+      "reaction_added": "A new public reaction",
+      "report_created": "Something was reported",
+      "report_settled": "Reports were settled"
+    },
+    "first": "Set up and turn on",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "turnedOn": "The webhook is on",
+    "turnedOff": "The webhook is off",
+    "turnOffTitle": "Turn off the webhook?",
+    "turnOffConfirm": "The backend hears of nothing that happens while it is off, not even later. Its settings stay.",
+    "delete": "Delete",
+    "deleteTitle": "Delete the webhook?",
+    "deleteConfirm": "What still waits to be sent is dropped. The address and the secrets are deleted and have to be entered again. To stop for now, turn it off.",
+    "deleted": "The webhook was deleted",
+    "mistakes": {
+      "required": "Fill this in.",
+      "url": "Write a whole address that starts with https:// or http://.",
+      "signing": "Must be a secret that starts with whsec_, of at least 16 bytes. Generate one if in doubt.",
+      "pick": "Pick at least one, or everything."
+    },
+    "risks": {
+      "newSecret": "From now on requests are signed with the new secret alone: a backend that still has the old one refuses them. If you know the old one, enter it as the previous secret to give the backend time.",
+      "previousGone": "Requests are no longer signed with the previous secret: a backend that still checks with it refuses them."
+    }
+  },
+  "wardKey": {
+    "title": "ward key",
+    "description": "One of the app's keys at ward. With it, whoever runs murmur can have it ask ward which users were deleted without murmur hearing of it, and delete what they wrote here too. One that only reads, starting with rk_, is enough.",
+    "saved": "Saved, {{hint}}",
+    "none": "Not set",
+    "set": "Set key",
+    "replace": "Replace",
+    "remove": "Remove",
+    "removed": "The key was removed",
+    "removeTitle": "Remove the ward key?",
+    "removeConfirm": "murmur can no longer ask ward who was deleted. What ward tells by itself still arrives.",
+    "label": "Secret key",
+    "checked": "murmur asks ward whether it is one of this app before it saves it.",
+    "problem": "The stored key cannot be used.",
+    "problemHint": "Set it again."
+  },
+  "appKeys": {
+    "title": "Keys for backends",
+    "description": "Backends of the app call murmur with one. Whoever has it can post as any user and delete any post. murmur does not keep the key itself.",
+    "full": "The app has {{max}} keys, which is as many as it may have. Revoke one that is no longer used to make another.",
+    "name": "Name",
+    "nameHint": "What uses it, such as shop-api.",
+    "new": "New key",
+    "none": "No keys yet: no backend of the app can call murmur.",
+    "made": "The key {{name}} is ready",
+    "madeHint": "Give it to the backend as its key for murmur.",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke {{name}}",
+    "revokeTitle": "Revoke {{name}}?",
+    "revokeConfirm": "Whatever uses this key can no longer call murmur within about a second. This cannot be undone.",
+    "revoked": "The key was revoked"
+  },
+  "addApp": {
+    "title": "Add app",
+    "description": "murmur then serves this app of ward. Its name and icon come from ward. You set up its reactions and reporting next.",
+    "idHint": "Copy it from the app's page at ward.",
+    "done": "The app was added"
+  },
+  "deleteApp": {
+    "title": "Delete app",
+    "description": "Only an app that was never used can be deleted. Turn off any other.",
+    "ask": "Delete {{name}} from murmur?",
+    "confirm": "Its rules, word list, webhook and keys in murmur are deleted. This cannot be undone. The app at ward stays.",
+    "type": "Type the app ID to confirm",
+    "wrong": "This is not the ID of this app.",
+    "done": "The app was deleted"
+  },
+  "invalid": {
+    "codeName": "Use lower-case letters, digits and underscores, starting with a letter, up to 32.",
+    "appId": "Enter the app's ID at ward, without spaces or slashes.",
+    "operatorsApp": "Operators sign in to this app, so murmur cannot serve it: its backend could make anyone an operator.",
+    "noSuchApp": "ward has no app with this ID. Copy it from the app's page at ward.",
+    "repairFirst": "The settings of this app cannot be read. Save them again first.",
+    "filePath": "Up to 256 characters, without spaces, and with no braces but those of {author}.",
+    "reactions": "One of the reactions is not right. The exact message says which.",
+    "reportKinds": "One of the reasons is not right. The exact message says which.",
+    "limits": "One of the limits is not right. The exact message says which.",
+    "keyName": "Use 1 to 64 characters.",
+    "tooManyKeys": "The app has 20 keys already. Revoke one that is no longer used.",
+    "wardKeyForm": "This is no secret key of ward: those start with rk_ or sk_.",
+    "wardKeyOther": "ward does not know this as a key of this app. Is it of another app, or revoked?",
+    "url": "Write a whole address that starts with https:// or http://.",
+    "internalAddress": "This address is in an internal network, which murmur does not call. Whoever runs murmur can allow the network in its configuration.",
+    "signingSecret": "Must be a secret that starts with whsec_, of at least 16 bytes.",
+    "secretAgain": "murmur cannot open what was saved here any more. Enter it again.",
+    "events": "murmur does not know one of these events. The exact message says more.",
+    "wordsSize": "The list is too long: at most 1 MB.",
+    "wordsNone": "Add a word, or have texts left alone.",
+    "wordsEmpty": "“{{word}}” has no letter or digit that could be found.",
+    "line": "Line {{line}} cannot be read.",
+    "lineText": "Line {{line}} has characters that cannot be read. Type it again.",
+    "lineHeading": "Line {{line}}: a heading that starts with [ has to end with ].",
+    "lineColumns": "Line {{line}} has more than one tab. Write one word to a line.",
+    "lineAllowed": "Line {{line}}: an exception under [allow] has no category. Remove what follows the tab."
+  },
   "errors": {
     "unreachable": "murmur cannot be reached. Check your connection and try again: nothing is done twice.",
     "MURMUR_UNAUTHENTICATED": "Your session has ended. Sign in again.",
@@ -438,6 +736,10 @@
     "MURMUR_RATE_LIMITED": "Too many requests. Wait a moment and try again.",
     "server": "murmur ran into an error. Try again; if it stays, look in its log.",
     "busy": "Too many requests. Wait a moment and try again.",
-    "request": "murmur did not accept this. The exact message says why."
+    "request": "murmur did not accept this. The exact message says why.",
+    "MURMUR_SETTINGS_CHANGED": "Somebody else changed this meanwhile, so nothing was saved. Try again: you now see how it is.",
+    "MURMUR_APP_EXISTS": "murmur serves this app already.",
+    "MURMUR_APP_IN_USE": "This app has been used: there are posts, audiences or users of it here. Turn it off instead.",
+    "MURMUR_WARD_UNAVAILABLE": "ward did not answer, so this could not be checked, and nothing was saved. Try again."
   }
 }

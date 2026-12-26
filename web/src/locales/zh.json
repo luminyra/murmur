@@ -30,12 +30,14 @@
       "reports": "举报",
       "posts": "帖子",
       "comments": "评论",
+      "settings": "设置",
       "audit": "审计日志"
     }
   },
   "roles": {
     "admin": "管理员",
-    "viewer": "只读"
+    "viewer": "只读",
+    "settings": "应用设置"
   },
   "login": {
     "title": "登录 murmur",
@@ -44,7 +46,7 @@
   },
   "noAccess": {
     "title": "没有权限",
-    "description": "你已登录，但这个账号不能使用 murmur 的控制台。请让 ward 的管理员在控制台的应用里给它 murmur.viewer 或 murmur.admin 角色，或者退出后换一个账号。",
+    "description": "你已登录，但这个账号不能使用 murmur 的控制台。请让 ward 的管理员在控制台的应用里给它 murmur.viewer、murmur.admin 或 murmur.settings 角色，或者退出后换一个账号。",
     "signOut": "退出登录"
   },
   "finder": {
@@ -61,7 +63,9 @@
   "start": {
     "description": "murmur 一次只看一个应用。",
     "pick": "选择应用",
-    "none": "murmur 还没有服务任何应用。有 murmur.settings 角色的人可以添加。"
+    "none": "murmur 还没有服务任何应用。请添加第一个需要发帖功能的 ward 应用。",
+    "noneTitle": "还没有应用",
+    "noneReader": "murmur 还没有服务任何应用。有 murmur.settings 角色的人可以添加第一个。"
   },
   "subjects": {
     "post": "帖子",
@@ -119,7 +123,8 @@
     "like": "赞",
     "love": "喜欢",
     "want": "想读",
-    "laugh": "笑"
+    "laugh": "笑",
+    "save": "收藏"
   },
   "refs": {
     "book": "一本书",
@@ -152,7 +157,7 @@
     "allDown": "下架的帖子",
     "noDown": "还没有下架过内容。",
     "setup": "当前设置",
-    "setupHint": "由这个应用和 murmur 的设置决定，不能在这里修改。",
+    "setupHint": "举报原因是这个应用的设置。能看哪些文字，由整个 murmur 统一规定。",
     "reporting": "举报原因",
     "off": "没有开启举报",
     "reading": "能看的文字",
@@ -161,7 +166,9 @@
     "readReported": "只有被举报的内容",
     "you": "你可以",
     "mayChange": "下架、处理举报",
-    "mayRead": "只能查看"
+    "mayRead": "只能查看",
+    "toSettings": "应用设置",
+    "maySet": "修改应用设置"
   },
   "cases": {
     "one": "举报详情",
@@ -213,7 +220,8 @@
     "wasDismissed": "驳回人：",
     "wasDown": "下架人：",
     "off": "这个应用没有开启举报。",
-    "offHint": "有 murmur.settings 角色的人可以为它开启。"
+    "offHint": "有 murmur.settings 角色的人可以开启。",
+    "offTurnOn": "你可以开启它。"
   },
   "opening": {
     "title": "还没有打开",
@@ -366,7 +374,7 @@
       "app_ward_key": "设置应用的 ward 密钥",
       "app_delete": "删除应用",
       "key_create": "创建密钥",
-      "key_revoke": "撤销密钥",
+      "key_revoke": "吊销密钥",
       "webhook_save": "修改 Webhook",
       "webhook_delete": "删除 Webhook",
       "filter_save": "修改词库",
@@ -379,7 +387,8 @@
     "stopped": "murmur 现在没有为这个应用提供服务。",
     "stoppedHint": "它的设置无法使用，需要有 murmur.settings 角色的人重新保存。",
     "problem": "这个应用的新设置没有生效。",
-    "problemHint": "murmur 仍在使用之前的设置，需要有 murmur.settings 角色的人重新保存。"
+    "problemHint": "murmur 仍在使用之前的设置，需要有 murmur.settings 角色的人重新保存。",
+    "toSettings": "前往设置"
   },
   "settings": {
     "machines": "智能体",
@@ -408,6 +417,293 @@
     "toQueue": "去处理 {{app}} 的举报",
     "nothing": "这个用户没有发过内容，也没有举报记录。"
   },
+  "unsaved": {
+    "title": "不保存就离开？",
+    "description": "你在这一页的修改将会丢失。",
+    "leave": "离开"
+  },
+  "changed": {
+    "title": "刚才有人修改了这项设置。",
+    "description": "你的修改没有保存，填写的内容还在。",
+    "load": "载入最新内容",
+    "keep": "保留我的，继续编辑"
+  },
+  "appSettings": {
+    "description": "这个应用的用户能做什么、内容怎么检查，以及应用后端和 murmur 怎么互相调用。",
+    "readOnly": "你可以查看这些设置，修改需要 murmur.settings 角色。",
+    "id": "应用 ID",
+    "status": "帖子和评论",
+    "statusHint": "停用期间，用户不能看也不能发，应用后端的调用会被拒绝。",
+    "on": "已启用",
+    "unserved": "暂停服务",
+    "off": "已停用",
+    "yes": "是",
+    "no": "否",
+    "turnOn": "启用",
+    "turnOff": "停用",
+    "turnOffTitle": "停用 {{name}}？",
+    "turnOffConfirm": "约 1 秒后，用户不能看也不能发，应用后端的调用会被拒绝。这期间发生的事不会通知 Webhook，之后也不会补发。已有的内容会保留，可以随时重新启用。",
+    "turnedOn": "应用已启用",
+    "turnedOff": "应用已停用",
+    "changed": "修改于",
+    "askTitle": "保存这些修改？",
+    "problem": "这个应用的设置读不出来。",
+    "stopped": "重新保存之前，murmur 不为它提供服务，用户不能看也不能发。",
+    "kept": "murmur 仍在使用之前的设置，也就是下面显示的这些。请先重新保存，再做其他修改，并且要赶在 murmur 重启之前。",
+    "repair": "重新保存设置",
+    "repairTitle": "重新保存设置？",
+    "repairKept": "存储的内容会替换成现在正在使用的设置。",
+    "repairEmpty": "应用会恢复服务，但没有表态，也没有开启举报，频率限制为默认值，请随后重新设置。用同样的名称加回表态后，用户以前的表态会恢复显示。",
+    "repaired": "设置已恢复使用"
+  },
+  "reactionRules": {
+    "title": "表态",
+    "description": "用户点一下就能对帖子做出的回应，按这里的顺序显示。最多 {{max}} 种。",
+    "none": "没有表态，用户不能对帖子表态。",
+    "private": "仅自己可见",
+    "public": "所有人可见",
+    "privateOf": "{{name}}：仅自己可见",
+    "up": "上移 {{name}}",
+    "down": "下移 {{name}}",
+    "remove": "移除 {{name}}",
+    "new": "新的表态",
+    "newHint": "填写应用使用的名称，例如 like。「仅自己可见」的表态适合收藏之类的用途：不计数，别人也不会知道。",
+    "twice": "已有同名的表态。",
+    "full": "一个应用最多有 {{max}} 种表态。",
+    "gone": "「{{names}}」不再显示，也不能再使用。用户以前的表态会保留，用同样的名称加回来就会恢复。",
+    "opened": "「{{names}}」改为所有人可见，只对以后的表态有效。以前的表态仍然只有用户自己能看到，也不计数。",
+    "hidden": "「{{names}}」改为仅自己可见，别人不再看到数量和是谁表态的，用户仍能看到自己的。"
+  },
+  "reportRules": {
+    "title": "举报",
+    "description": "用户的举报会出现在「举报」页面，等你处理。",
+    "on": "用户可以举报帖子和评论",
+    "onHint": "关闭后，已有的举报会保留。",
+    "kinds": "可选的举报原因",
+    "kindsHint": "填写应用使用的名称，例如 spam。以前的举报保留原来的原因。",
+    "none": "没有",
+    "required": "请至少添加一个原因，或者关闭举报。",
+    "tooMany": "最多 {{max}} 个原因。",
+    "bad": "这些名称不能用：{{names}}。请用小写字母、数字和下划线，以字母开头，最多 32 个字符。"
+  },
+  "takingPart": {
+    "title": "谁可以参与",
+    "description": "用户本来就可以浏览、发帖和评论，这里设置其他情况。",
+    "machines": "智能体可以浏览和发帖",
+    "machinesHint": "开启后，这个应用在 ward 的智能体等机器账号可以和用户一样使用这里的功能。",
+    "subscriptions": "用户自己决定关注谁",
+    "subscriptionsHint": "关闭时由应用后端决定，用户不能自己修改。切换后，现有的关注会保留。"
+  },
+  "filePath": {
+    "title": "帖子的附件",
+    "description": "让用户只能使用自己的文件：附件存放在其他位置的帖子会被拒绝。对用户之后发的帖子有效，应用后端代发的不受限制。",
+    "label": "附件必须存放的位置",
+    "any": "任何位置",
+    "anyHint": "留空表示可以附上任何文件。填写 {author}/ 表示文件必须在以用户 ID 命名的文件夹里。",
+    "example": "{author} 代表用户的 ID。可以使用的文件例如：{{path}}"
+  },
+  "limitRules": {
+    "title": "频率限制",
+    "description": "一个用户多久能做几次。超出后会提示稍后再试。应用后端不受限制。",
+    "posts": "发帖",
+    "comments": "评论",
+    "reactions": "表态",
+    "subscriptions": "关注",
+    "reports": "举报",
+    "on": "限制{{name}}",
+    "most": "最多次数",
+    "within": "时间",
+    "unit": "时间单位",
+    "units": {
+      "second": "秒",
+      "minute": "分钟",
+      "hour": "小时",
+      "day": "天"
+    },
+    "none": "不限制",
+    "said": "{{time}}内最多 {{max}} 次",
+    "joint": "。",
+    "noReports": "目前没有开启举报",
+    "noSubscriptions": "目前由后端决定关注",
+    "noReactions": "目前没有表态",
+    "bad": {
+      "max": "请填写不小于 1 的整数，或者关闭这项限制。",
+      "every": "时间请填写不小于 1 的整数。",
+      "tooLong": "时间最长 31 天。"
+    }
+  },
+  "wordList": {
+    "title": "词库",
+    "description": "检查帖子、评论、地点和标题里有没有这些词，对之后发布的内容有效。",
+    "settings": "词语和处理方式",
+    "edit": "编辑词库",
+    "open": "查看词库",
+    "empty": "没有词语，不做检查。",
+    "now": {
+      "WORD_LIST_MODE_OFF": "已关闭，不做检查",
+      "WORD_LIST_MODE_MASK": "把词语替换成星号",
+      "WORD_LIST_MODE_REJECT": "拒绝含有这些词的内容"
+    },
+    "mode": "内容里有这些词时",
+    "modes": {
+      "WORD_LIST_MODE_OFF": "不处理",
+      "WORD_LIST_MODE_MASK": "打码",
+      "WORD_LIST_MODE_REJECT": "拒绝发布"
+    },
+    "hints": {
+      "WORD_LIST_MODE_OFF": "不做检查，词语会留在这里备用。",
+      "WORD_LIST_MODE_MASK": "照常发布，词语替换成星号。标签里有这些词时仍会拒绝。",
+      "WORD_LIST_MODE_REJECT": "不能发布，并告诉用户其中有不允许的词语。"
+    },
+    "words": "词语",
+    "count_other": "{{n}} 个词",
+    "allowed_other": "{{n}} 个例外",
+    "size": "{{size}}，最多 {{max}}",
+    "format": "每行一个词或短语。不区分大小写，在字之间加空格或符号也能识别。\n以 # 开头的行是备注。[allow] 这一行下面写例外：虽然包含词库里的词，但允许使用的更长的词。其他用方括号括起来的行是小标题，例如 [ads]。",
+    "find": "在词库中查找",
+    "found": "第 {{line}} 行",
+    "notFound": "词库里没有",
+    "toLine": "跳到第 {{line}} 行",
+    "onLine": "第 {{line}} 行：{{problem}}",
+    "emptied": "词库里不再有词语。原来的词语没有备份，无法找回。",
+    "problem": "存储的词库无法使用。",
+    "problemHint": "murmur 仍在使用之前的词库；如果没有，所有新帖子和评论都会被拒绝。请重新保存，有问题的行会提示出来。"
+  },
+  "webhook": {
+    "title": "Webhook",
+    "description": "murmur 把发生的事通知到应用后端：帖子和评论的发布与删除、表态、举报。通知里不包含任何人写的内容。",
+    "absent": "还没有设置，应用后端不会收到通知。",
+    "problem": "存储的 Webhook 设置无法使用。",
+    "problemHint": "murmur 仍在使用之前的设置；如果没有，通知会等到重新保存后再发送。",
+    "problemSecrets": "murmur 无法再读取保存的地址和密钥，请重新填写。在此之前仍使用原来的设置；如果没有，通知会等待发送。",
+    "url": "接收地址",
+    "secret": "签名密钥",
+    "previous_secret": "上一个签名密钥",
+    "events": "通知哪些事",
+    "hints": {
+      "url": "必须能从公网访问。地址里可能含有密钥，所以会加密保存。",
+      "secret": "应用后端用它确认请求来自 murmur。保存前请先复制到后端，之后不再显示。",
+      "previous_secret": "更换密钥期间同时用它签名，避免后端拒收。后端换好后请移除。"
+    },
+    "optional": "选填",
+    "saved": "已保存 {{hint}}",
+    "removed": "保存后移除。",
+    "restore": "撤销",
+    "replace": "更换",
+    "keep": "保留原来的",
+    "generate": "生成",
+    "replaceOf": "更换{{name}}",
+    "removeOf": "移除{{name}}",
+    "all": "全部",
+    "some": "只选一部分",
+    "allHint": "也包括 murmur 以后新增的通知。",
+    "others": "另外还设置了，会保留：{{names}}",
+    "types": {
+      "post_created": "有新帖子",
+      "post_deleted": "帖子被删除",
+      "comment_created": "有新评论",
+      "comment_deleted": "评论被删除",
+      "reaction_added": "有新的公开表态",
+      "report_created": "有内容被举报",
+      "report_settled": "举报已处理"
+    },
+    "first": "保存并启用",
+    "turnOn": "启用",
+    "turnOff": "停用",
+    "turnedOn": "Webhook 已启用",
+    "turnedOff": "Webhook 已停用",
+    "turnOffTitle": "停用 Webhook？",
+    "turnOffConfirm": "停用期间发生的事不会通知应用后端，之后也不会补发。设置会保留。",
+    "delete": "删除",
+    "deleteTitle": "删除 Webhook？",
+    "deleteConfirm": "等待发送的通知会丢弃，地址和密钥会删除，再用时需要重新填写。只是暂时不用，停用即可。",
+    "deleted": "Webhook 已删除",
+    "mistakes": {
+      "required": "请填写。",
+      "url": "请填写以 https:// 或 http:// 开头的完整地址。",
+      "signing": "必须是以 whsec_ 开头、至少 16 字节的密钥，不确定时可以点「生成」。",
+      "pick": "请至少选择一项，或者选「全部」。"
+    },
+    "risks": {
+      "newSecret": "之后只用新密钥签名，仍在使用旧密钥的后端会拒收。如果你知道旧密钥，可以填到「上一个签名密钥」，给后端留出更换的时间。",
+      "previousGone": "不再用上一个密钥签名，仍在用它校验的后端会拒收。"
+    }
+  },
+  "wardKey": {
+    "title": "ward 密钥",
+    "description": "这个应用在 ward 的密钥。如果 murmur 漏掉了用户注销的通知，运行 murmur 的人可以让它用这个密钥向 ward 查询，把这些用户写的内容也删除。用 rk_ 开头的只读密钥就够。",
+    "saved": "已保存 {{hint}}",
+    "none": "未设置",
+    "set": "设置密钥",
+    "replace": "更换",
+    "remove": "移除",
+    "removed": "密钥已移除",
+    "removeTitle": "移除 ward 密钥？",
+    "removeConfirm": "murmur 不能再向 ward 查询哪些用户已注销。ward 主动发来的通知不受影响。",
+    "label": "密钥",
+    "checked": "保存前会向 ward 核对它是否属于这个应用。",
+    "problem": "保存的密钥无法使用。",
+    "problemHint": "请重新设置。"
+  },
+  "appKeys": {
+    "title": "后端密钥",
+    "description": "应用后端用它调用 murmur。拿到密钥就能以任何用户的身份发帖，也能删除任何帖子。murmur 不保存密钥原文。",
+    "full": "这个应用已有 {{max}} 个密钥，达到上限。要创建新的，请先吊销不再使用的。",
+    "name": "名称",
+    "nameHint": "写明用途，例如 shop-api。",
+    "new": "创建密钥",
+    "none": "还没有密钥，应用后端不能调用 murmur。",
+    "made": "密钥 {{name}} 已创建",
+    "madeHint": "请把它配置到应用后端。",
+    "revoke": "吊销",
+    "revokeOf": "吊销 {{name}}",
+    "revokeTitle": "吊销 {{name}}？",
+    "revokeConfirm": "使用这个密钥的程序约 1 秒后将无法调用 murmur，不能恢复。",
+    "revoked": "密钥已吊销"
+  },
+  "addApp": {
+    "title": "添加应用",
+    "description": "添加后，murmur 开始为 ward 中的这个应用服务，名称和图标来自 ward。接下来可以设置表态和举报。",
+    "idHint": "在 ward 的应用页面复制。",
+    "done": "应用已添加"
+  },
+  "deleteApp": {
+    "title": "删除应用",
+    "description": "只有从未使用过的应用才能删除，其他的请停用。",
+    "ask": "从 murmur 中删除 {{name}}？",
+    "confirm": "它在 murmur 中的设置、词库、Webhook 和密钥都会删除，不能恢复。ward 中的应用不受影响。",
+    "type": "输入应用 ID 以确认",
+    "wrong": "这不是这个应用的 ID。",
+    "done": "应用已删除"
+  },
+  "invalid": {
+    "codeName": "请用小写字母、数字和下划线，以字母开头，最多 32 个字符。",
+    "appId": "请填写应用在 ward 的 ID，不含空格和斜杠。",
+    "operatorsApp": "运营人员用这个应用登录，murmur 不能为它服务，否则它的后端可以把任何人变成运营人员。",
+    "noSuchApp": "ward 里没有这个 ID 的应用，请从 ward 的应用页面复制。",
+    "repairFirst": "这个应用的设置读不出来，请先重新保存。",
+    "filePath": "最多 256 个字符，不能有空格，除 {author} 外不能有花括号。",
+    "reactions": "有一个表态不正确，原始信息里有说明。",
+    "reportKinds": "有一个举报原因不正确，原始信息里有说明。",
+    "limits": "有一项频率限制不正确，原始信息里有说明。",
+    "keyName": "请填写 1 到 64 个字符。",
+    "tooManyKeys": "这个应用已有 20 个密钥，请先吊销不再使用的。",
+    "wardKeyForm": "这不是 ward 的密钥，ward 的密钥以 rk_ 或 sk_ 开头。",
+    "wardKeyOther": "ward 不认为它是这个应用的密钥，可能属于别的应用，或者已经吊销。",
+    "url": "请填写以 https:// 或 http:// 开头的完整地址。",
+    "internalAddress": "这个地址在内部网络里，murmur 不会访问。运行 murmur 的人可以在配置里允许这个网络。",
+    "signingSecret": "必须是以 whsec_ 开头、至少 16 字节的密钥。",
+    "secretAgain": "murmur 无法再读取这里保存的内容，请重新填写。",
+    "events": "其中有 murmur 不认识的事件，原始信息里有说明。",
+    "wordsSize": "词库太大，最多 1 MB。",
+    "wordsNone": "请添加词语，或者改为「不处理」。",
+    "wordsEmpty": "「{{word}}」里没有可以识别的文字或数字。",
+    "line": "第 {{line}} 行无法识别。",
+    "lineText": "第 {{line}} 行有无法识别的字符，请重新输入。",
+    "lineHeading": "第 {{line}} 行：以 [ 开头的小标题必须以 ] 结尾。",
+    "lineColumns": "第 {{line}} 行有多个制表符，请每行只写一个词。",
+    "lineAllowed": "第 {{line}} 行：[allow] 下面的例外不能带分类，请删除制表符后面的内容。"
+  },
   "errors": {
     "unreachable": "连接不上 murmur。请检查网络后重试，不会重复处理。",
     "MURMUR_UNAUTHENTICATED": "登录已过期，请重新登录。",
@@ -421,6 +717,10 @@
     "MURMUR_RATE_LIMITED": "请求太频繁，请稍后再试。",
     "server": "murmur 出错了。请重试；如果一直这样，请查看它的日志。",
     "busy": "请求太频繁，请稍后再试。",
-    "request": "murmur 没有接受这个请求，原始信息里有说明。"
+    "request": "murmur 没有接受这个请求，原始信息里有说明。",
+    "MURMUR_SETTINGS_CHANGED": "刚才有人修改了这项设置，所以没有保存。页面已更新，请重试。",
+    "MURMUR_APP_EXISTS": "murmur 已经在为这个应用服务。",
+    "MURMUR_APP_IN_USE": "这个应用已经使用过，这里有它的帖子、可见人群或用户，请改为停用。",
+    "MURMUR_WARD_UNAVAILABLE": "ward 没有响应，无法核对，所以没有保存。请重试。"
   }
 }

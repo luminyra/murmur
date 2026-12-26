@@ -2,7 +2,7 @@ import type { Cursor } from "@luminyra/console/data-table/data-table";
 import { readPart } from "@luminyra/console/lib/pages";
 import { infiniteQueryOptions, queryOptions, useInfiniteQuery } from "@tanstack/react-query";
 
-import { api, type AuditEvent, type Case, type Comment, type Overview, pathOf, type Post, type Query, type Report, type UserActivity, type Visibility } from "@/lib/api";
+import { api, type AppKey, type AppSettings, type AuditEvent, type Case, type Comment, type Overview, pathOf, type Post, type Query, type Report, type UserActivity, type Visibility, type WebhookSettings, type WordList } from "@/lib/api";
 import { qk } from "@/lib/query-keys";
 import { queue, queueSize } from "@/lib/queue";
 
@@ -40,6 +40,13 @@ export function usePages<T>(options: ReturnType<typeof pages<T>>, enabled = true
     loading: q.isPending,
   };
 }
+
+export const appSettingsQuery = (app: string) => queryOptions({ queryKey: qk.appSettings(app), queryFn: () => api.get<AppSettings>(pathOf(app, [])) });
+export const appKeysQuery = (app: string) => queryOptions({ queryKey: qk.appKeys(app), queryFn: () => api.get<{ keys: AppKey[] }>(pathOf(app, ["keys"])).then((r) => r.keys) });
+export const webhookQuery = (app: string) => queryOptions({ queryKey: qk.webhook(app), queryFn: () => api.get<WebhookSettings>(pathOf(app, ["webhook"])) });
+// A word list may have 1 MB, which is not read again each time that somebody
+// looks at the window. A save of an old one is refused.
+export const wordListQuery = (app: string) => queryOptions({ queryKey: qk.wordList(app), queryFn: () => api.get<WordList>(pathOf(app, ["wordList"])), staleTime: 60_000, refetchOnWindowFocus: false });
 
 export const overviewQuery = (app: string) => queryOptions({ queryKey: qk.overview(app), queryFn: () => api.get<Overview>(pathOf(app, ["overview"])), staleTime: 30_000 });
 export const queueQuery = (app: string) =>
