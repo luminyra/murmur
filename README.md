@@ -254,7 +254,7 @@ The people who operate murmur work in its web console, [`web/`](web): a static s
 | Settings | Everything of an [app](#apps): whether it is on, its reactions, reporting, limits and other rules, its word list, webhook, ward key and keys. An operator with `murmur.settings` changes it, adds apps and deletes them; everyone else reads it |
 | Audit log | Who opened, took down, settled and set up what, of all apps |
 
-[web/README.md](web/README.md) says how to build and deploy it and what its app at ward needs. [bridge](https://github.com/luminyra/bridge) shows the same pages beside those of the other services.
+[web/README.md](web/README.md) says how to build and deploy it and what its app at ward needs. [deck](https://github.com/luminyra/deck) shows the same pages beside those of the other services.
 
 `AdminService`, under `/v1/admin/`, is the API that the console calls. It is off until the configuration names the ward app that operators sign in to:
 

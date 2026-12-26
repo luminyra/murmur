@@ -30,7 +30,7 @@ const apps: App[] = [
   { appId: notes, name: "Fieldnotes", iconUrl: "", reportsEnabled: false, reportKinds: [], enabled: true, problem: "", stopped: false },
 ];
 
-// The people of bridge's made-up ward come first, and all are the same at every
+// The people of deck's made-up ward come first, and all are the same at every
 // start.
 const uid = (n: number) => `01a2a202-8db2-72e1-b280-${(0x2527dc3780 + n * 7919).toString(16).padStart(12, "0")}`;
 const [yan, marguerite, , night, seller, sharp, tea, moss, atlas, rain, lamp, fern] = Array.from({ length: 12 }, (_, i) => uid(i));
@@ -589,7 +589,7 @@ async function read(req: IncomingMessage) {
 }
 
 // api is murmur's AdminService alone. A state other than the usual is in the
-// address, as /look-error/v1/admin/apps. bridge's preview has it too.
+// address, as /look-error/v1/admin/apps. deck's preview has it too.
 export const api: Connect.NextHandleFunction = async (req, res, next) => {
   const url = new URL(req.url ?? "/", "http://look");
   const [, state, path] = /^(?:\/look-(\w+))?\/v1\/admin(\/.*)$/.exec(url.pathname) ?? [];
