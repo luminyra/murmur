@@ -3,19 +3,23 @@ import { serverURL } from "@luminyra/console/lib/server";
 import { SessionOver, type WardProvider } from "@luminyra/console/lib/ward";
 import type { Connection } from "@luminyra/console/embed";
 
-import { problem } from "./problem";
+import { problem, told } from "./problem";
 import { i18n } from "./text";
 import { ward } from "./ward";
 
 // ApiError is a refusal of murmur's: its HTTP status, its reason, such as
 // MURMUR_CASE_SETTLED, and what the console says of it; detail is murmur's own
-// words, in English.
+// words, in English. Of something that was entered, field is which it is, and
+// line or word what is wrong in a text.
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
     readonly detail = "",
+    readonly field = "",
+    readonly line = 0,
+    readonly word = "",
   ) {
     super(message);
   }
@@ -91,6 +95,8 @@ async function reach(url: URL, init: RequestInit): Promise<Response> {
 function refusal(status: number, text: string): ApiError {
   const { message, reason } = problem(text);
   const detail = message || String(status);
+  const entered = reason === "MURMUR_INVALID_ARGUMENT" || reason === "MURMUR_INTERNAL_ADDRESS" ? told(detail) : undefined;
+  if (entered?.key) return new ApiError(status, reason, i18n.t(`invalid.${entered.key}`, { line: entered.line, word: entered.word }), detail, entered.field, entered.line, entered.word);
   const known = reason && i18n.exists(`errors.${reason}`) ? `errors.${reason}` : i18n.language?.startsWith("zh") ? (status >= 500 ? "errors.server" : status === 429 ? "errors.busy" : "errors.request") : "";
   return new ApiError(status, reason, known ? i18n.t(known as "errors.MURMUR_NOT_FOUND") : detail, detail);
 }
@@ -98,6 +104,8 @@ function refusal(status: number, text: string): ApiError {
 export const api = {
   get: <T>(path: string, query?: Query) => request<T>("GET", path, { query }),
   post: <T>(path: string, body: unknown = {}) => request<T>("POST", path, { body }),
+  put: <T>(path: string, body: unknown) => request<T>("PUT", path, { body }),
+  del: (path: string) => request<unknown>("DELETE", path),
 };
 
 const enc = encodeURIComponent;
@@ -110,13 +118,16 @@ export const pathOf = (app: string, parts: string[], verb = "") => ["apps", app,
 // which every page needs to name what it shows.
 export async function me(): Promise<Me> {
   const [who, { apps, reportedOnly }] = await Promise.all([api.get<Operator>("operator"), api.get<{ apps: App[]; reportedOnly: boolean }>("apps")]);
-  return { id: who.userId, name: who.name, admin: who.admin, apps, reportedOnly };
+  return { id: who.userId, name: who.name, admin: who.admin, settings: who.settings, apps, reportedOnly };
 }
 
 export interface Me {
   id: string;
   name: string;
+  // They may take down and settle, and open what is not for everyone.
   admin: boolean;
+  // They may change the settings of apps. Neither includes the other.
+  settings: boolean;
   apps: App[];
   // Operators read the text of what was reported alone.
   reportedOnly: boolean;
@@ -129,7 +140,6 @@ export interface Operator {
   userId: string;
   name: string;
   admin: boolean;
-  // They may change the settings of apps, of which this console has no page.
   settings: boolean;
 }
 
@@ -145,6 +155,70 @@ export interface App {
   // that the app is not served because of it.
   problem: string;
   stopped: boolean;
+}
+
+// AppSettings is how murmur serves an app. A save gives back the revision that
+// was read, and all of the rules: what is left out is turned off.
+export interface AppSettings {
+  app: App;
+  revision: string;
+  rules: AppRules;
+  wardKeyHint: string;
+  wardKeyProblem: string;
+  createTime: string | null;
+  updateTime: string | null;
+}
+
+export interface AppRules {
+  machines: boolean;
+  userSubscriptions: boolean;
+  attachmentPrefix: string;
+  reactions: ReactionKind[];
+  reportsEnabled: boolean;
+  reportKinds: string[];
+  limits: Limits;
+}
+
+export interface ReactionKind {
+  name: string;
+  private: boolean;
+}
+
+export type Limits = Record<"posts" | "comments" | "reactions" | "subscriptions" | "reports", Rate>;
+
+// Rate is how much one user may do in a while; a max of 0 is no limit.
+export interface Rate {
+  max: number;
+  windowSeconds: string;
+}
+
+export interface AppKey {
+  keyId: string;
+  name: string;
+  hint: string;
+  createTime: string;
+  createdBy: string;
+}
+
+// WebhookSettings is where the events of an app go. One that is not set up has
+// the revision 0. Of its secrets there are only hints.
+export interface WebhookSettings {
+  enabled: boolean;
+  revision: string;
+  settings: Record<string, string>;
+  secretHints: Record<string, string>;
+  problem: string;
+  updateTime: string | null;
+}
+
+export type WordListMode = "WORD_LIST_MODE_OFF" | "WORD_LIST_MODE_MASK" | "WORD_LIST_MODE_REJECT";
+
+export interface WordList {
+  mode: WordListMode;
+  words: string;
+  revision: string;
+  problem: string;
+  updateTime: string | null;
 }
 
 export type Subject = "SUBJECT_POST" | "SUBJECT_COMMENT";
