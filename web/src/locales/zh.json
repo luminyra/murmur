@@ -22,7 +22,7 @@
     "apps": "应用",
     "switchApp": "当前应用：{{name}}，切换",
     "groups": {
-      "app": "应用",
+      "app": "当前应用",
       "records": "记录"
     },
     "pages": {
@@ -30,7 +30,7 @@
       "reports": "举报",
       "posts": "帖子",
       "comments": "评论",
-      "settings": "设置",
+      "settings": "应用设置",
       "audit": "审计日志"
     }
   },
@@ -369,7 +369,7 @@
       "case_read": "打开举报内容",
       "case_read_reports": "查看举报附言",
       "user_read_reports": "查看用户提交的举报",
-      "app_create": "添加应用",
+      "app_create": "开通应用",
       "app_update": "修改应用",
       "app_ward_key": "设置应用的 ward 密钥",
       "app_delete": "删除应用",
@@ -657,8 +657,8 @@
     "revoked": "密钥已吊销"
   },
   "addApp": {
-    "title": "添加应用",
-    "description": "添加后，murmur 开始为 ward 中的这个应用服务，名称和图标来自 ward。接下来可以设置表态和举报。",
+    "title": "开通应用",
+    "description": "开通后，murmur 开始为 ward 中的这个应用服务，名称和图标来自 ward。接下来可以设置表态和举报。",
     "idHint": "在 ward 的应用页面复制。",
     "done": "应用已添加"
   },

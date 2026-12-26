@@ -338,7 +338,7 @@ describe("the settings of an app", { concurrency: 3 }, () => {
     await page.waitForLoadState("networkidle");
     assert.equal(await page.getByRole("button", { name: "Take down" }).count(), 0);
     await page.keyboard.press("Escape");
-    await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "App settings" }).click();
     await part(page, "Reactions").getByRole("button", { name: "Add" }).waitFor();
     await close();
   });
@@ -494,15 +494,15 @@ describe("the settings of an app", { concurrency: 3 }, () => {
   test("an app is added by its ID, and deleted by typing it", async () => {
     const { page, problems, close } = await open(app, {}, "adding");
     await page.getByRole("button", { name: "App: 山隅书店. Switch" }).click();
-    await page.getByRole("menuitem", { name: "Add app" }).click();
+    await page.getByRole("menuitem", { name: "Set up app" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("App ID").fill("nothing");
-    await dialog.getByRole("button", { name: "Add" }).click();
+    await dialog.getByRole("button", { name: "Set up app" }).click();
     await dialog.getByText("ward has no app with this ID.").waitFor();
     assert.deepEqual(await audit(page), []);
     const made = "01a2a202-1111-7222-8333-444455556666";
     await dialog.getByLabel("App ID").fill(made);
-    await dialog.getByRole("button", { name: "Add" }).click();
+    await dialog.getByRole("button", { name: "Set up app" }).click();
     await page.waitForURL(new RegExp(`${made}/settings$`));
     await part(page, "Reactions").getByText("None: users cannot react to posts.").waitFor();
     await page.getByRole("button", { name: "Delete app" }).click();
@@ -531,7 +531,7 @@ describe("the settings of an app", { concurrency: 3 }, () => {
 
   test("a murmur without an app offers to add the first", async () => {
     const { page, close } = await open("", {}, "none");
-    await page.getByRole("main").getByRole("button", { name: "Add app" }).click();
+    await page.getByRole("main").getByRole("button", { name: "Set up app" }).click();
     await page.getByRole("dialog").getByLabel("App ID").waitFor();
     await close();
   });

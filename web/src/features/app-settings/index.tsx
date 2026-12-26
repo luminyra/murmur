@@ -87,9 +87,11 @@ function Shown({ settings: s }: { settings: AppSettings }) {
       <Settings>
         <Words of={s} />
         <Webhook of={s} />
-        <WardKey of={s} />
       </Settings>
       <Keys app={id} />
+      <Settings>
+        <WardKey of={s} />
+      </Settings>
       {me.settings && <Delete of={s} />}
     </>
   );

@@ -29,7 +29,7 @@ export function AddApp({ appId = "", onClose }: { appId?: string; onClose: () =>
       onOpenChange={(open) => !open && onClose()}
       title={t("addApp.title")}
       description={t("addApp.description")}
-      submitLabel={t("common.add")}
+      submitLabel={t("addApp.title")}
       done={t("addApp.done")}
       onSubmit={async (v) => {
         const { app } = await api.post<AppSettings>("apps", v);

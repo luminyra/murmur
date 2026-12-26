@@ -22,7 +22,7 @@
     "apps": "Apps",
     "switchApp": "App: {{name}}. Switch",
     "groups": {
-      "app": "App",
+      "app": "Current app",
       "records": "Records"
     },
     "pages": {
@@ -30,7 +30,7 @@
       "reports": "Reports",
       "posts": "Posts",
       "comments": "Comments",
-      "settings": "Settings",
+      "settings": "App settings",
       "audit": "Audit log"
     }
   },
@@ -385,7 +385,7 @@
       "case_read": "Opened a reported thing",
       "case_read_reports": "Read reporters' notes",
       "user_read_reports": "Read a user's reports",
-      "app_create": "Added an app",
+      "app_create": "Set up an app",
       "app_update": "Changed an app",
       "app_ward_key": "Set an app's ward key",
       "app_delete": "Deleted an app",
@@ -676,10 +676,10 @@
     "revoked": "The key was revoked"
   },
   "addApp": {
-    "title": "Add app",
+    "title": "Set up app",
     "description": "murmur then serves this app of ward. Its name and icon come from ward. You set up its reactions and reporting next.",
     "idHint": "Copy it from the app's page at ward.",
-    "done": "The app was added"
+    "done": "The app was set up"
   },
   "deleteApp": {
     "title": "Delete app",
