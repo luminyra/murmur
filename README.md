@@ -14,7 +14,7 @@ murmur is the feed service of the Luminyra platform: posts, comments, reactions 
 - **Once.** A post or a comment carries a request ID, so that a retry makes no second one, on any replica.
 - **Safety.** Word lists per app that mask or refuse, and reload; rate limits per user, shared by the replicas; takedowns with a reason, in an audit trail.
 - **Reports**, for the apps that want them: users report posts and comments, and operators settle all reports of a thing at once.
-- **An operators' API** for a web console, off by default: what was posted, reported and taken down, with a record of who opened what is not for everyone.
+- **A console for operators.** [`web/`](web) is a static site where people who sign in at ward go through reports, posts and comments and take down what breaks the rules, with a record of who opened what is not for everyone. Its API is off by default.
 - **Events.** Posts, comments, first reactions and reports go to NATS JetStream and to your webhook, with the IDs of everyone you may want to notify, and never with what anyone wrote.
 - **Apps kept apart.** Nothing of one app reaches another, also when they share ward's users.
 - **Clean goodbyes.** When ward deletes a user, murmur deletes what they left, in the background.
@@ -243,7 +243,19 @@ To review posts before many see them, consume `post.created`, read each post, an
 
 ## Operators
 
-`AdminService`, under `/v1/admin/`, is the API of a web console for the people who operate murmur. It is off until the configuration names the ward app that they sign in to:
+The people who operate murmur work in its web console, [`web/`](web): a static site in English and Simplified Chinese, built and deployed apart from murmur. For one app at a time it shows:
+
+| Page | What it has |
+|---|---|
+| Overview | The open reports that have waited longest, posts and comments per day of the last 30 days, and what was taken down lately |
+| Reports | A queue of what was reported, each post or comment once, and what was settled. A case has the content as it was when reported, who reported it and why, and the author's record. **Dismiss** it, or **take down** what it is about |
+| Posts, comments | By author, audience, state and day. A post has its audience, reactions, comments and open case. **Take down** |
+| A user | Their latest posts and comments, what of theirs was taken down, and the reports about them and by them |
+| Audit log | Who opened, took down, settled and set up what, of all apps |
+
+It has no page for the settings of [apps](#apps), which are changed through the API. [web/README.md](web/README.md) says how to build and deploy it and what its app at ward needs. [bridge](https://github.com/luminyra/bridge) shows the same pages beside those of the other services.
+
+`AdminService`, under `/v1/admin/`, is the API that the console calls. It is off until the configuration names the ward app that operators sign in to:
 
 ```toml
 [console]
@@ -526,7 +538,7 @@ Measured on that data with PostgreSQL 17 on a laptop, warm, for a first page of 
 - Counts include what a reader may not see: comments and reactions of someone hidden from them.
 - Someone who comments at the very moment they are hidden from the author may still get it in. It is hidden with the pair.
 - With `events.enabled = false` and no webhook, nothing tells of files to delete.
-- The [operators' API](#operators) has no web console yet.
+- The [console](web) learns only by opening a post, a comment or a case for whom it is, unless a list had it: from a link of elsewhere it asks before it opens, also what is for everyone. It lists open cases by their newest report, as the API does.
 - With `[identity]`, murmur's listeners ask for a client certificate, which a browser has not: a console then needs a gateway in front of `/v1/admin/`.
 - Operators see that something was deleted, by whom and why, for `retention.deleted`, and what the audit log says of it for `retention.audit`.
 - A case shows the first report's copy; reports do not hide a post before someone decides.
@@ -542,6 +554,7 @@ make lint         # golangci-lint with .golangci.yml
 make generate     # Regenerate the API bindings with buf
 make run          # Run murmur with deploy/murmur.local.toml, or CONFIG=<file>
 make image        # The murmur:dev image, built from the workspace root
+make web-check    # Lint, type check, test and build the web console, with Node 24 and pnpm
 ```
 
 `make integration` starts PostgreSQL with Compose, unless `MURMUR_TEST_DATABASE_URL` names one. `MURMUR_TEST_PLANS=1` logs the plans of the lists.
