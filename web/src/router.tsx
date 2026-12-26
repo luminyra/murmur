@@ -40,6 +40,8 @@ const routeTree = root.addChildren([
   createRoute({ getParentRoute, path: "/apps/$app/comments", validateSearch: written, component: lazyRouteComponent(() => import("@/features/comments"), "Comments") }),
   createRoute({ getParentRoute, path: "/apps/$app/comments/$comment", component: lazyRouteComponent(() => import("@/features/comments/comment-detail"), "CommentDetail") }),
   createRoute({ getParentRoute, path: "/apps/$app/users/$user", component: lazyRouteComponent(() => import("@/features/users/user-detail"), "UserDetail") }),
+  createRoute({ getParentRoute, path: "/apps/$app/settings", component: lazyRouteComponent(() => import("@/features/app-settings"), "AppSettingsPage") }),
+  createRoute({ getParentRoute, path: "/apps/$app/settings/words", component: lazyRouteComponent(() => import("@/features/app-settings/words"), "WordListPage") }),
   createRoute({
     getParentRoute,
     path: "/audit",

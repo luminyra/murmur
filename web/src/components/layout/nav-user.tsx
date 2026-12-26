@@ -8,6 +8,6 @@ import { useSession } from "@/context/session";
 export function NavUser() {
   const { t } = useTranslation();
   const { me, config, signOut } = useSession();
-  const role = t(me.admin ? "roles.admin" : "roles.viewer");
+  const role = [me.admin && t("roles.admin"), me.settings && t("roles.settings")].filter(Boolean).join(t("common.comma")) || t("roles.viewer");
   return <UserMenu who={{ name: me.name || me.id, line: role, details: [role, new URL(config.issuer).host] }} onSignOut={signOut} />;
 }
