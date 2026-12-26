@@ -130,14 +130,14 @@ function Down({ app, takedowns }: { app: string; takedowns?: Takedown[] }) {
 
 const reasonLink = "line-clamp-2 rounded-sm font-medium outline-ring [overflow-wrap:anywhere] hover:text-brand-ink focus-visible:outline-2";
 
-// Setup is what the configuration of murmur says of reports and of reading.
+// Setup is what users may report, what an operator reads and what they may do.
 function Setup({ app }: { app: string }) {
   const { t } = useTranslation();
   const { me } = useSession();
   const { reportsEnabled, reportKinds } = useApp(app);
   const words = useWords();
   return (
-    <Section title={t("overview.setup")}>
+    <Section title={t("overview.setup")} action={<Link to="/apps/$app/settings" params={{ app }} className={moreLink}>{t("overview.toSettings")}</Link>}>
       <div className="flex items-center gap-4">
         <Picture />
         <p className="text-xs text-pretty text-muted-foreground">{t("overview.setupHint")}</p>
@@ -146,7 +146,7 @@ function Setup({ app }: { app: string }) {
         items={[
           [t("overview.reporting"), reportsEnabled ? reportKinds.map(words.kind).join(t("common.comma")) : t("overview.off")],
           [t("overview.reading"), t(me.reportedOnly ? "overview.readReported" : me.admin ? "overview.readAll" : "overview.readPublic")],
-          [t("overview.you"), t(me.admin ? "overview.mayChange" : "overview.mayRead")],
+          [t("overview.you"), [me.admin && t("overview.mayChange"), me.settings && t("overview.maySet")].filter(Boolean).join(" · ") || t("overview.mayRead")],
         ]}
       />
     </Section>

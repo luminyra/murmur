@@ -1,15 +1,18 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Connect, Plugin } from "vite";
 
-import type { Actor, App, AuditEvent, Case, Comment, DayCount, Deletion, Operator, Overview, Post, PostContent, Report, Resolution, State, Subject, Takedown, UserActivity, Visibility, Withheld } from "../src/lib/api.ts";
+import type { Actor, App, AppKey, AppRules, AppSettings, AuditEvent, Case, Comment, DayCount, Deletion, Operator, Overview, Post, PostContent, Report, Resolution, State, Subject, Takedown, UserActivity, Visibility, WebhookSettings, Withheld, WordList } from "../src/lib/api.ts";
 
 // mock answers as murmur's AdminService does, with made-up data, for looking at
-// the console without a murmur or a ward. What is opened, taken down and
-// settled counts until it stops. The cookie "look" shows the console's other
-// states: empty, error, slow, denied, viewer, who may only read, reported, a
+// the console without a murmur or a ward. What is opened, taken down, settled
+// and set counts until it stops. The cookie "look" shows the console's other
+// states: empty, error, slow, denied, viewer, who may only read, moderator, who
+// may not change settings, setter, who may change nothing else, reported, a
 // murmur that shows the text of reported things alone, flaky, one that refuses
-// every change, or off, one where the first app is turned off and the settings
-// of the second cannot be used.
+// every change, off, one where the first app is turned off and the settings
+// of the second cannot be used, broken, one that goes on with the settings from
+// before, or none, one without an app. Each state has settings of its own, and
+// so has any other word: it is the usual state, for a test that changes them.
 
 const day = 24;
 const start = Date.now();
@@ -32,7 +35,7 @@ const apps: App[] = [
 const uid = (n: number) => `01a2a202-8db2-72e1-b280-${(0x2527dc3780 + n * 7919).toString(16).padStart(12, "0")}`;
 const [yan, marguerite, , night, seller, sharp, tea, moss, atlas, rain, lamp, fern] = Array.from({ length: 12 }, (_, i) => uid(i));
 const crowd = Array.from({ length: 24 }, (_, i) => uid(20 + i));
-const me: Operator = { userId: uid(90), name: "林夏", admin: true, settings: false };
+const me: Operator = { userId: uid(90), name: "林夏", admin: true, settings: true };
 const colleague = uid(91);
 
 let seed = 11;
@@ -220,12 +223,183 @@ field.forEach(([text, tag], i) => {
   comment(p, atlas, 5 + i * 41, "Lovely. Could you add where exactly?");
 });
 
+// --- how the apps are set up ---
+
+interface Stored {
+  settings: AppSettings;
+  keys: AppKey[];
+  webhook: WebhookSettings;
+  words: WordList;
+}
+interface Setup {
+  revision: number;
+  apps: Map<string, Stored>;
+}
+
+const rate = (max: number, seconds: number) => ({ max, windowSeconds: String(seconds) });
+const usualLimits = () => ({ posts: rate(30, 3600), comments: rate(60, 600), reactions: rate(300, 600), subscriptions: rate(200, 3600), reports: rate(20, 3600) });
+const noRules = (): AppRules => ({ machines: false, userSubscriptions: false, attachmentPrefix: "", reactions: [], reportsEnabled: false, reportKinds: [], limits: usualLimits() });
+const noWebhook = (): WebhookSettings => ({ enabled: false, revision: "0", settings: {}, secretHints: {}, problem: "", updateTime: null });
+const noWords = (): WordList => ({ mode: "WORD_LIST_MODE_OFF", words: "", revision: "0", problem: "", updateTime: null });
+const stored = (app: App, rules: Partial<AppRules> = {}, more: Partial<Stored> = {}): Stored => ({
+  settings: { app: { ...app }, revision: "4", rules: { ...noRules(), reportsEnabled: app.reportsEnabled, reportKinds: app.reportKinds, ...rules }, wardKeyHint: "", wardKeyProblem: "", createTime: at(330), updateTime: at(200) },
+  keys: [], webhook: noWebhook(), words: noWords(), ...more,
+});
+
+const unusable = "The stored settings are not valid for this version of murmur. Save them again.";
+const sealed = "The secrets cannot be opened with the keys of [secrets] in murmur's configuration. Enter them again.";
+const wordList = "# 广告\n[ads]\n代写\n刷单\n加微信\n内部渠道\n\n# 辱骂\n[abuse]\n废物\n滚出去\n\n[allow]\n废物利用\n";
+
+function setupOf(state: string): Setup {
+  const first = stored(
+    { ...apps[0], enabled: state !== "off", problem: state === "broken" ? unusable : "" },
+    { userSubscriptions: true, attachmentPrefix: "{author}/", reactions: [{ name: "like", private: false }, { name: "want", private: false }, { name: "save", private: true }], limits: { ...usualLimits(), reactions: rate(0, 600) } },
+    {
+      keys: [
+        { keyId: "01a2a202-9a10-7c11-8d02-1f2e3d4c5b6a", name: "backend", hint: "••••K7QX", createTime: at(330), createdBy: "import" },
+        { keyId: "01a2a202-9a10-7c11-8d02-1f2e3d4c5b6b", name: "社区后台", hint: "••••M2PD", createTime: at(52), createdBy: colleague },
+      ],
+      webhook: { enabled: state !== "off", revision: "3", settings: { events: "post.*, comment.*, report.created" }, secretHints: { previous_secret: "••••9aQ=", secret: "••••Zk4=", url: "https://api.example.com/••••" }, problem: state === "broken" ? sealed : "", updateTime: at(120) },
+      words: { mode: "WORD_LIST_MODE_MASK", words: wordList, revision: "2", problem: state === "broken" ? "The stored settings are not valid for this version of murmur. Save them again." : "", updateTime: at(201) },
+    },
+  );
+  Object.assign(first.settings, { wardKeyHint: "••••7f3a", wardKeyProblem: state === "broken" ? sealed : "" });
+  const second = stored(apps[1], { reactions: [{ name: "like", private: false }] });
+  if (state === "off") {
+    Object.assign(second.settings.app, { problem: unusable, stopped: true });
+    second.settings.rules = { ...noRules(), limits: { posts: rate(0, 0), comments: rate(0, 0), reactions: rate(0, 0), subscriptions: rate(0, 0), reports: rate(0, 0) } };
+  }
+  return { revision: 10, apps: new Map(state === "none" ? [] : [[shop, first], [notes, second]]) };
+}
+const setups = new Map<string, Setup>();
+const setup = (state: string) => setups.get(state) ?? setups.set(state, setupOf(state)).get(state)!;
+
+const invalid = (detail: string) => new Refusal(400, "MURMUR_INVALID_ARGUMENT", detail);
+const changedSince = () => new Refusal(409, "MURMUR_SETTINGS_CHANGED", "The settings were changed meanwhile. Read them again.");
+const hint = (secret: string) => (secret.includes("://") ? `${new URL(secret).origin}/••••` : `••••${secret.slice(-4)}`);
+const id128 = () => crypto.randomUUID();
+
+// wrongWord is the first thing that is wrong with a word list, as murmur says
+// it.
+function wrongWord(text: string): string {
+  let allow = false;
+  for (const [i, raw] of text.split("\n").entries()) {
+    const line = raw.trim();
+    const at = `words: syntax error: line ${i + 1}: `;
+    if (!line || line[0] === "#") continue;
+    if (line[0] === "[") {
+      if (!line.endsWith("]")) return `${at}section header without ]`;
+      allow = line.slice(1, -1).trim() === "allow";
+    } else if (line.split("\t").length > 2) return `${at}more than two columns`;
+    else if (allow && line.includes("\t")) return `${at}allowed word with a category`;
+    else if (!/[\p{L}\p{N}]/u.test(line)) return `words: word is empty after normalization: ${JSON.stringify(line.split("\t")[0])}`;
+  }
+  return "";
+}
+
+type Body = Record<string, unknown> & { appId?: string; revision?: string; enabled?: boolean; rules?: Partial<AppRules>; key?: string; name?: string; settings?: Record<string, string>; secrets?: Record<string, string>; keepSecrets?: string[]; mode?: WordList["mode"]; words?: string };
+
+// settingsAnswer is what murmur answers about the apps, their keys, webhooks and
+// word lists; undefined for anything else.
+function settingsAnswer(r: Reader, state: string, method: string, path: string, body: Body): unknown {
+  const all = setup(state);
+  const now = () => new Date().toISOString();
+  const by = (app: string, action: string, type: string, id: string, attributes: Record<string, string> = {}) => record((start - Date.now()) / 3_600_000, me.userId, action, type, id, { appId: app, attributes });
+  const next = () => String(++all.revision);
+  if (method !== "GET" && !r.settings) throw new Refusal(403, "MURMUR_FORBIDDEN", "Changing settings needs one of the console's settings roles, which you do not have.");
+  if (path === "/apps") {
+    const app = body.appId ?? "";
+    if (app === "look") throw invalid("app_id: is the app that operators sign in to, which murmur cannot serve: its backend could make its users operators");
+    if (all.apps.has(app)) throw new Refusal(409, "MURMUR_APP_EXISTS", "murmur serves the app already.");
+    if (!/^[0-9a-f-]{36}$/.test(app)) throw invalid("app_id: is of no app that ward has");
+    const made = stored({ appId: app, name: app, iconUrl: "", reportsEnabled: false, reportKinds: [], enabled: true, problem: "", stopped: false });
+    Object.assign(made.settings, { revision: next(), createTime: now(), updateTime: now() });
+    all.apps.set(app, made);
+    by(app, "app.create", "app", app);
+    return made.settings;
+  }
+  const [, app, verb, part, key] = /^\/apps\/([^/:]+)(?::(setWardKey))?(?:\/(keys|webhook|wordList))?(?:\/([^/]+))?$/.exec(path) ?? [];
+  const x = all.apps.get(app);
+  if (!x) return undefined;
+  const { settings: s } = x;
+  if (verb) {
+    const given = (body.key ?? "").trim();
+    if (s.app.problem) throw invalid("app_id: is of an app whose settings cannot be read; save them anew first");
+    if (given && !/^[rs]k_/.test(given)) throw invalid("key: must be one of the app's secret keys at ward, which start with rk_ or sk_");
+    if (given.includes("other")) throw invalid("key: is not one that ward takes as a secret key of the app");
+    by(app, "app.ward_key", "app", app, { set: String(!!given) });
+    return Object.assign(s, { wardKeyHint: given && hint(given), wardKeyProblem: "", revision: next(), updateTime: now() });
+  }
+  if (!part) {
+    if (method === "GET") return s;
+    if (method === "DELETE") {
+      if (posts.some((p) => p.app === app)) throw new Refusal(400, "MURMUR_APP_IN_USE", "The app has posts, audiences or users here. Turn it off instead.");
+      all.apps.delete(app);
+      by(app, "app.delete", "app", app);
+      return {};
+    }
+    if (body.revision !== s.revision) throw changedSince();
+    if (!body.rules) throw invalid("rules: must be given, all of them: those that are left out are turned off");
+    // What is left out is turned off, or as by default.
+    const rules = { ...noRules(), ...body.rules };
+    const names = { machines: "machines", userSubscriptions: "user_subscriptions", attachmentPrefix: "attachment_prefix", reactions: "reactions", reportsEnabled: "reports_enabled", reportKinds: "report_kinds" } as const;
+    const fields = [...Object.entries(names).filter(([k]) => JSON.stringify(rules[k as keyof AppRules]) !== JSON.stringify(s.rules[k as keyof AppRules])).map(([, n]) => n), ...Object.entries(rules.limits).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(s.rules.limits[k as "posts"])).map(([k]) => `limits.${k}`), ...(!!body.enabled !== s.app.enabled ? ["enabled"] : [])];
+    by(app, "app.update", "app", app, { fields: fields.join(", "), enabled: String(!!body.enabled) });
+    Object.assign(s.app, { enabled: !!body.enabled, reportsEnabled: rules.reportsEnabled, reportKinds: rules.reportKinds, problem: "", stopped: false });
+    return Object.assign(s, { rules, revision: next(), updateTime: now() });
+  }
+  if (part === "keys") {
+    if (method === "GET") return { keys: x.keys };
+    if (method === "DELETE") {
+      const gone = x.keys.find((k) => k.keyId === key);
+      if (!gone) return undefined;
+      x.keys = x.keys.filter((k) => k !== gone);
+      by(app, "key.revoke", "key", gone.keyId, { name: gone.name });
+      return {};
+    }
+    if (x.keys.length >= 20) throw invalid("name: is of one too many: the app has 20 keys, so revoke one that is no longer used");
+    const secret = `murmur_sk_LOOK${id128().replaceAll("-", "").toUpperCase()}`;
+    const made: AppKey = { keyId: id128(), name: body.name ?? "", hint: hint(secret), createTime: now(), createdBy: me.userId };
+    x.keys = [...x.keys, made];
+    by(app, "key.create", "key", made.keyId, { name: made.name });
+    return { key: made, secret };
+  }
+  if (part === "webhook") {
+    const w = x.webhook;
+    if (method === "GET") return w;
+    if (method === "DELETE") {
+      if (w.revision === "0") return undefined;
+      x.webhook = noWebhook();
+      by(app, "webhook.delete", "webhook", app);
+      return {};
+    }
+    if (body.revision !== w.revision) throw changedSince();
+    const { settings = {}, secrets = {}, keepSecrets = [] } = body;
+    if (keepSecrets.length && w.problem) throw invalid(`${keepSecrets[0]}: The stored secrets cannot be opened any more. Enter them again.`);
+    if (/^https?:\/\/(localhost|10\.|127\.|192\.168\.)/.test(secrets.url ?? "")) throw new Refusal(400, "MURMUR_INTERNAL_ADDRESS", "url: is an address in an internal network, which murmur does not call unless webhooks.allow_networks in its configuration lists it");
+    x.webhook = { enabled: !!body.enabled, revision: next(), settings, secretHints: Object.fromEntries([...keepSecrets.map((n) => [n, w.secretHints[n]]), ...Object.entries(secrets).map(([n, v]) => [n, hint(v)])]), problem: "", updateTime: now() };
+    by(app, "webhook.save", "webhook", app, { fields: [...Object.keys(settings), ...Object.keys(secrets)].join(", "), enabled: String(x.webhook.enabled) });
+    return x.webhook;
+  }
+  const { words } = x;
+  if (method === "GET") return words;
+  if (body.revision !== words.revision) throw changedSince();
+  const text = body.words ?? "";
+  if (Buffer.byteLength(text) > 1 << 20) throw invalid("words: must be text of at most 1 MiB");
+  if (wrongWord(text)) throw invalid(wrongWord(text));
+  if (body.mode !== "WORD_LIST_MODE_OFF" && !/^\s*[^#[\s]/m.test(text)) throw invalid("words: must have a word when the filter is on");
+  x.words = { mode: body.mode!, words: text, revision: next(), problem: "", updateTime: now() };
+  by(app, "filter.save", "filter", app, { fields: "mode, words", mode: body.mode!.slice(15).toLowerCase() });
+  return x.words;
+}
+
 // --- answers, as murmur words them ---
 
 interface Reader {
   admin: boolean;
+  settings: boolean;
   reportedOnly: boolean;
-  off: boolean;
+  known: App[];
 }
 
 const stateOf = (x: { deletion?: Deletion }): State => (!x.deletion ? "STATE_LIVE" : ["ACTOR_OPERATOR", "ACTOR_BACKEND"].includes(x.deletion.actor) ? "STATE_TAKEN_DOWN" : "STATE_DELETED");
@@ -337,15 +511,15 @@ class Refusal extends Error {
 }
 
 function answer(r: Reader, path: string, q: URLSearchParams, body?: { reason?: string; resolution?: Resolution }): unknown {
-  if (path === "/operator") return { ...me, admin: r.admin };
-  if (path === "/apps") return { apps: r.off ? [{ ...apps[0], enabled: false }, { ...apps[1], problem: "The stored settings are not valid for this version of murmur. Save them again.", stopped: true }] : apps, reportedOnly: r.reportedOnly };
+  if (path === "/operator") return { ...me, admin: r.admin, settings: r.settings };
+  if (path === "/apps") return { apps: r.known, reportedOnly: r.reportedOnly };
   if (path === "/audit") {
     const same = { app_id: "appId", actor_id: "actorId", action: "action", resource_id: "resourceId" } as const;
     const found = newest(audit).filter((e) => Object.entries(same).every(([k, of]) => !q.get(k) || e[of] === q.get(k)) && (!q.get("since") || e.time >= q.get("since")!) && (!q.get("until") || e.time < q.get("until")!));
     return page("events", found, q);
   }
   const [, app, list, id, verb, inner] = /^\/apps\/([^/]+)\/([a-z]+)(?:\/([^/:]+)(?::([a-zA-Z]+)|\/([a-z]+))?)?$/.exec(path) ?? [];
-  if (!apps.some((a) => a.appId === app)) return undefined;
+  if (!r.known.some((a) => a.appId === app)) return undefined;
   if (body && !r.admin) throw new Refusal(403, "MURMUR_FORBIDDEN", "the caller may not do this");
   if (verb && !body?.reason?.trim() && body?.resolution !== "RESOLUTION_DISMISSED") throw new Refusal(400, "MURMUR_INVALID_ARGUMENT", "reason: is required");
   if (list === "overview") return overview(app);
@@ -421,13 +595,16 @@ export const api: Connect.NextHandleFunction = async (req, res, next) => {
   const [, state, path] = /^(?:\/look-(\w+))?\/v1\/admin(\/.*)$/.exec(url.pathname) ?? [];
   if (!path) return next();
   if (state === "denied") return refuse(res, 403, "MURMUR_FORBIDDEN", "the caller has no role in the console");
-  const who = path === "/operator" || path === "/apps";
+  const method = req.method ?? "GET";
+  const who = path === "/operator" || (path === "/apps" && method === "GET");
   if (state === "slow" && !who) return;
   if (state === "error" && !who) return refuse(res, 500, "MURMUR_INTERNAL", "internal error");
   try {
-    const body = req.method === "POST" ? await read(req) : undefined;
-    if (body && state === "flaky") return refuse(res, 503, "MURMUR_UNAVAILABLE", "try again");
-    const found = answer({ admin: state !== "viewer", reportedOnly: state === "reported", off: state === "off" }, decodeURIComponent(path), url.searchParams, body);
+    const body = method === "POST" || method === "PUT" ? await read(req) : undefined;
+    if (method !== "GET" && state === "flaky") return refuse(res, 503, "MURMUR_UNAVAILABLE", "try again");
+    const reader: Reader = { admin: !["viewer", "setter"].includes(state), settings: !["viewer", "moderator"].includes(state), reportedOnly: state === "reported", known: [...setup(state ?? "").apps.values()].map((x) => x.settings.app) };
+    const asked = decodeURIComponent(path);
+    const found = !who && /^\/apps(\/[^/]+(\/(keys|webhook|wordList)(\/.*)?)?)?$/.test(asked) ? settingsAnswer(reader, state ?? "", method, asked, body ?? {}) : answer(reader, asked, url.searchParams, body);
     if (found === undefined) return refuse(res, 404, "MURMUR_NOT_FOUND", "Not found.");
     json(res, state === "empty" && !who ? empty(found as object) : found);
   } catch (e) {

@@ -56,7 +56,7 @@ export function Reports() {
   return (
     <>
       <PageHeader title={t("nav.pages.reports")} description={`${t("cases.description")} ${t(settled ? "cases.settledFirst" : "cases.openFirst")}`} />
-      {!reportsEnabled && <ReportsOff />}
+      {!reportsEnabled && <ReportsOff app={app} />}
       <Card className="gap-0 py-0">
         <Filters
           active={active}

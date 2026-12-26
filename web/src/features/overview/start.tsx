@@ -7,6 +7,8 @@ import { Link, Navigate } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { useSession } from "@/context/session";
+import { AddAppButton } from "@/features/app-settings/add-app";
 import { markOf, useApps } from "@/hooks/use-apps";
 import { useCurrentApp } from "@/hooks/use-current-app";
 import { int } from "@/lib/format";
@@ -16,6 +18,7 @@ import { overviewQuery } from "@/lib/queries";
 // app one is chosen first, as each page is of one.
 export function Start() {
   const { t } = useTranslation();
+  const { me } = useSession();
   const apps = useApps();
   const current = useCurrentApp();
   const asked = useQueries({ queries: apps.map((a) => ({ ...overviewQuery(a.appId), enabled: !current })) });
@@ -23,9 +26,12 @@ export function Start() {
   return (
     <>
       <PageHeader title={t("nav.pages.overview")} description={t("start.description")} />
-      <Section flush title={t("start.pick")}>
+      <Section flush title={t(apps.length ? "start.pick" : "start.noneTitle")} action={apps.length > 0 && me.settings && <AddAppButton size="sm" variant="ghost" />}>
         {!apps.length ? (
-          <EmptyState>{t("start.none")}</EmptyState>
+          <div className="flex flex-col items-center pb-10">
+            <EmptyState className="pb-5">{t(me.settings ? "start.none" : "start.noneReader")}</EmptyState>
+            <AddAppButton />
+          </div>
         ) : (
           <List>
             {apps.map((a, i) => (
