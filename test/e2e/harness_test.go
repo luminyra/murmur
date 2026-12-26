@@ -41,6 +41,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -548,6 +549,15 @@ func reason(err error) string {
 		}
 	}
 	return err.Error()
+}
+
+// refused checks that a call with a token from before its user was deleted
+// fails: the token is refused, or its user, whichever murmur heard of first.
+func (e *env) refused(what string, err error) {
+	e.t.Helper()
+	if got := reason(err); got != "MURMUR_USER_DELETED" && status.Code(err) != codes.Unauthenticated {
+		e.t.Errorf("%s: %q", what, got)
+	}
 }
 
 func (e *env) expect(what string, err error, want string) {

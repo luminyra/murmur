@@ -911,7 +911,7 @@ func TestReportsOfDeletedUser(t *testing.T) {
 		return n == 2 && len(d.told(event.ReportSettled, "")) == 3
 	})
 	_, _, err := d.report("gone", other, "", "spam")
-	d.expect("a report with an old token", err, "MURMUR_USER_DELETED")
+	d.refused("a report with an old token", err)
 	a := must[*adminv1.UserActivity](t)(d.GetUserActivity(d.viewer, &adminv1.GetUserActivityRequest{AppId: shop, UserId: "gone"}))
 	if a.GetDeleteTime() == nil || a.GetPostCount()+a.GetCommentCount()+a.GetReportCount()+a.GetOpenCaseCount()+a.GetSettledCaseCount() != 0 || a.GetTakenDownPostCount() != 1 {
 		t.Errorf("activity: %v", a)

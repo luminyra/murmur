@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -103,7 +104,7 @@ func registerService(c *ioc.Container) {
 		}
 		lifecycle.Check("postgres", db.Ping)
 		service, use := c.Need[*feeds.Service](), c.Need[*live.Settings]()
-		s := &Service{lifecycle: lifecycle, webhook: &webhook{events: wardEvents(service), logger: logger}, logger: logger}
+		s := &Service{lifecycle: lifecycle, webhook: &webhook{events: noted(c.Need[*wardsdk.Ended](), wardEvents(service)), logger: logger}, logger: logger}
 		if err := s.webhook.apply(cfg.Ward.Webhook); err != nil {
 			return nil, srv.UsageError(err)
 		}
@@ -147,6 +148,11 @@ func registerService(c *ioc.Container) {
 				return nil, fmt.Errorf("ward.events: %w", err)
 			}
 			lifecycle.Add(srv.Serve("ward-events", consumer))
+			ended, err := newEndedConsumer(c)
+			if err != nil {
+				return nil, fmt.Errorf("ward.events: %w", err)
+			}
+			lifecycle.Add(srv.Serve("ward-ended-events", ended))
 		}
 		lifecycle.Add(srv.Serve("server", server))
 		if announcer != nil {
@@ -212,11 +218,15 @@ func newServer(c *ioc.Container, lifecycle *srv.App) (*rest.Server, error) {
 		httpMiddleware = append(httpMiddleware, id.HTTP)
 		lifecycle.Add(srv.Worker("identity", id.Run))
 	}
-	server := rest.NewServer(rest.ServerOptions{
+	var server *rest.Server
+	server = rest.NewServer(rest.ServerOptions{
 		GRPCAddr: cfg.GRPC.Addr, HTTPAddr: cfg.HTTP.Addr, Logger: logger,
 		GRPCTLS: id.ServerTLS(), TLSConfig: id.ServerTLS(), HTTPMiddleware: httpMiddleware,
-		Middleware:      middleware,
-		Gateway:         rest.Options{ForwardHeaders: rpc.ForwardHeaders, CrossOrigin: crossOrigin},
+		Middleware: middleware,
+		Gateway:    rest.Options{ForwardHeaders: rpc.ForwardHeaders, CrossOrigin: crossOrigin, BodyReadTimeout: cfg.HTTP.BodyTimeout},
+		WrapGateway: func(next http.Handler) http.Handler {
+			return rpc.TokenFirst(auth, func(w http.ResponseWriter, r *http.Request, err error) { server.Gateway().WriteError(w, r, err) }, next)
+		},
 		Ready:           lifecycle.ReadyHandler(),
 		Instrumentation: oteltrans.Instrumentation(c.Need[*telemetry.Instruments]()),
 		TrustedProxies:  cfg.HTTP.TrustedProxies,
@@ -326,6 +336,73 @@ func newWardConsumer(c *ioc.Container) (*dove.Consumer, error) {
 		// stay. One that is not JSON is dropped.
 		MaxAttempts: math.MaxInt32, Backoff: resil.Retry{Delay: time.Second, MaxDelay: 5 * time.Minute, Jitter: 0.2},
 	}), nil
+}
+
+// noted has ended told first of what comes by a webhook, which reaches one
+// replica, until that one restarts.
+func noted(ended *wardsdk.Ended, e wardsdk.Events) wardsdk.Events {
+	note := ended.Events()
+	e.User, e.Machine, e.SessionEnded = both(note.User, e.User), both(note.Machine, e.Machine), note.SessionEnded
+	return e
+}
+
+func both[M any](first, second func(context.Context, M) error) func(context.Context, M) error {
+	return func(ctx context.Context, m M) error {
+		if err := first(ctx, m); err != nil {
+			return err
+		}
+		return second(ctx, m)
+	}
+}
+
+// newEndedConsumer returns the consumer that tells wardsdk.Ended what ward
+// ended, for this replica alone: each checks the tokens that come to it. A
+// replica starts without a memory, so its durable is made anew each time and
+// starts as far back as a token from before may last. That of a replica that
+// is gone goes after an hour.
+func newEndedConsumer(c *ioc.Container) (*dove.Consumer, error) {
+	cfg, js, ended := c.Need[Config]().Ward.Events, c.Need[jetstream.JetStream](), c.Need[*wardsdk.Ended]()
+	durable, topic := EndedDurable(cfg.Group, replica(cfg)), wardsdk.Subjects(cfg.SubjectPrefix, "")
+	logger := c.Need[*slog.Logger]().With(slog.String("source", "ward events"), slog.String("subject", topic))
+	src, err := dovenats.NewSubscriber(dovenats.Config{
+		JS: js, Stream: cfg.Stream,
+		Consumer: func(c *jetstream.ConsumerConfig) {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			// There is none, most of the time. One that stays has the
+			// subscription fail, which is logged and tried again.
+			_ = js.DeleteConsumer(ctx, cfg.Stream, durable)
+			since := ended.Since()
+			c.DeliverPolicy, c.OptStartTime, c.InactiveThreshold = jetstream.DeliverByStartTimePolicy, &since, time.Hour
+		},
+	}, dovenats.Subscription{Topic: topic, Group: durable, Durable: durable}, dovenats.SubscriberOptions{Logger: logger})
+	if err != nil {
+		return nil, err
+	}
+	return wardsdk.NewConsumer(src, ended.Events(), dove.ConsumerConfig{Concurrency: 4, Logger: logger, Backoff: resil.Retry{Delay: time.Second, MaxDelay: 30 * time.Second, Jitter: 0.2}}), nil
+}
+
+// EndedDurable names the durable of newEndedConsumer, for NATS permissions.
+func EndedDurable(group, replica string) string {
+	return group + "-ended-" + strings.Map(func(r rune) rune {
+		if r <= ' ' || r > '~' || strings.ContainsRune(`.*>/\`, r) {
+			return '-'
+		}
+		return r
+	}, replica)
+}
+
+// replica names this process among murmur's replicas: POD_NAME, or the name of
+// the host.
+func replica(cfg WardEvents) string {
+	if cfg.Replica != "" {
+		return cfg.Replica
+	}
+	if pod := os.Getenv("POD_NAME"); pod != "" {
+		return pod
+	}
+	host, _ := os.Hostname()
+	return cmp.Or(host, "murmur")
 }
 
 // webhook serves ward's webhooks with the secrets of the latest

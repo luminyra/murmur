@@ -156,7 +156,7 @@ A murmur that starts after your app did, that lost its database, or whose change
 3. `SetHiddenPairs` for every pair of which you ever decided, with `hidden: false` for those shown again.
 4. `SetSubscriptions` likewise, unless users write them.
 
-A database restored from a backup also lacks the users that ward deleted since: what they wrote is back, and ward does not tell of them again by itself. Stop murmur, restore, delete its consumers of the stream, whose names start with `ward.events.group`, and start it: it then hears every deletion the stream still holds, 7 days of them unless ward keeps them for another time, and hearing of one twice does no harm. `nats consumer ls WARD_EVENTS` and `nats consumer rm WARD_EVENTS <name>` do it. Deletions older than that, and those told by webhook, have to be sent again, as `user.deleted`, to `ward.webhook`. Do this too before users read.
+A database restored from a backup also lacks the users that ward deleted since: what they wrote is back, and ward does not tell of them again by itself. Stop murmur, restore, delete its consumers of the stream, whose names start with `ward.events.group`, and start it: it then hears every deletion the stream still holds, 7 days of them unless ward keeps them for another time, and hearing of one twice does no harm. Those with `-ended-` in their names may stay. `nats consumer ls WARD_EVENTS` and `nats consumer rm WARD_EVENTS <name>` do it. Deletions older than that, and those told by webhook, have to be sent again, as `user.deleted`, to `ward.webhook`. Do this too before users read.
 
 Go on sending changes as they happen meanwhile. What is older than what murmur has is `STALE` and does nothing, so a resync never undoes a newer change, and one that stops half way is simply run again. Start it before users read: until a hidden pair is told, its two see each other. Keep a revision for what ended, too. If a contact row is deleted, its version must live on, or the removal has no revision higher than the addition.
 
@@ -330,6 +330,8 @@ An event tells what happened, not who may still see it. Before you notify someon
 
 ## Deleted users
 
+An access token is good until it expires, also after ward ended its session or disabled its user. With `ward.events`, murmur remembers what ward ended for `ward.token_ttl`, which has to be ward's `tokens.access_ttl`, and answers such a token with 401. Each replica reads the events for this over a consumer of its own, `<ward.events.group>-ended-<ward.events.replica>`, which it makes anew at each start; the replica's name is `POD_NAME` or the host's by default. By webhook, only the replica that it reaches remembers.
+
 murmur hears of users whom ward deleted by ward's `user.deleted` events, over NATS (`ward.events`) or by webhook (`ward.webhook`), and of deleted machines by `machine.deleted`. From then on they can do nothing, whatever token is left, and their posts, comments, reactions, subscriptions, memberships and hidden pairs are deleted, `cleanup.batch` rows to a transaction. Each post and comment has its event, by `user_deleted`, so that you can delete the files. The cases about what they wrote go too, with their copies, those still open with a `report.settled` by `user_deleted`; the reports that they made stay and count, without their ID and note. Without either source, murmur warns at its start, and what a deleted user left stays.
 
 **Deletions that murmur missed**, as in an outage longer than ward keeps its events or because murmur is newer than the deletion, `murmur user delete` finds, also while murmur runs:
@@ -468,7 +470,7 @@ Every setting is in [deploy/murmur.toml](deploy/murmur.toml). The apps are [in t
 |---|---|
 | `secrets` | The key that seals [secrets](#secrets) in the database: `key` or `key_file`, `key_id`, `previous` |
 | `auth` | ward's `issuer`, `jwks_url`, and quay's `gateway_secrets` |
-| `ward` | Where ward's deletions come from: `events` over NATS, `webhook` on the internal listener |
+| `ward` | Where ward's deletions and ended sessions come from: `events` over NATS, `webhook` on the internal listener; `token_ttl` |
 | `console` | The [operators' API](#operators), off until `app` names its ward app: `admin_roles`, `settings_roles`, `viewer_roles`, `cors_origins`, `read_posts` |
 | `audiences`, `subscriptions` | `max_members` of an audience, `max_per_user` of a user's subscriptions |
 | `database`, `nats`, `events` | Storage and events |

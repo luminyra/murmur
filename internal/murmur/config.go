@@ -94,8 +94,11 @@ type Auth struct {
 // Ward is how murmur hears of users and machines whom ward deleted, whose
 // posts, comments, reactions, memberships and subscriptions it then deletes.
 type Ward struct {
-	Events  WardEvents `toml:"events" env:"EVENTS" reload:"restart"`
-	Webhook Webhook    `toml:"webhook" env:"WEBHOOK"`
+	// TokenTTL is ward's tokens.access_ttl: for so long murmur remembers what
+	// ward ended, and refuses the tokens from before.
+	TokenTTL time.Duration `toml:"token_ttl" env:"TOKEN_TTL" default:"15m" reload:"restart"`
+	Events   WardEvents    `toml:"events" env:"EVENTS" reload:"restart"`
+	Webhook  Webhook       `toml:"webhook" env:"WEBHOOK"`
 }
 
 // Console says who may use murmur's web console, which calls AdminService
@@ -135,6 +138,10 @@ type WardEvents struct {
 	SubjectPrefix string `toml:"subject_prefix" env:"SUBJECT_PREFIX" default:"ward.events"`
 	// Group names the durable consumer that murmur's replicas share.
 	Group string `toml:"group" env:"GROUP" default:"murmur"`
+	// Replica names this process among murmur's replicas, each of which has a
+	// consumer of its own, <group>-ended-<replica>. Empty is POD_NAME, or the
+	// name of the host.
+	Replica string `toml:"replica" env:"REPLICA"`
 }
 
 // Webhook receives ward's webhooks on the internal listener.
@@ -217,7 +224,9 @@ type Retention struct {
 
 // HTTP serves the HTTP/JSON API.
 type HTTP struct {
-	Addr           string         `toml:"addr" env:"ADDR" default:":8080"`
+	Addr string `toml:"addr" env:"ADDR" default:":8080"`
+	// BodyTimeout bounds how long a request may take to send its body.
+	BodyTimeout    time.Duration  `toml:"body_timeout" env:"BODY_TIMEOUT" default:"10s"`
 	TrustedProxies []netip.Prefix `toml:"trusted_proxies" env:"TRUSTED_PROXIES"`
 }
 
