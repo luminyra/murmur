@@ -31,9 +31,9 @@ The console has the [console look](https://github.com/luminyra/theme#console-loo
 
 The oldest open cases on the overview are the oldest of the 100 that were reported last, which the page says when there are more.
 
-## In bridge
+## In deck
 
-[bridge](https://github.com/luminyra/bridge), the console of all services, shows these pages too. It installs this directory from git as `murmur-console` and imports `murmur-console/embed` (`src/embed.tsx`): the whole console without its frame, a card for its first page, and what murmur knows of one user (`src/features/embed`). bridge signs the operator in and picks the app, by its ID at ward, under which it was [added](../README.md#apps) to murmur. [Embedding a console](https://github.com/luminyra/theme/blob/main/console/README.md#embedding-a-console) says how the two fit together. `src/app.tsx` and `src/main.tsx` are of the console that stands alone.
+[deck](https://github.com/luminyra/deck), the console of all services, shows these pages too. It installs this directory from git as `murmur-console` and imports `murmur-console/embed` (`src/embed.tsx`): the whole console without its frame, a card for its first page, and what murmur knows of one user (`src/features/embed`). deck signs the operator in and picks the app, by its ID at ward, under which it was [added](../README.md#apps) to murmur. [Embedding a console](https://github.com/luminyra/theme/blob/main/console/README.md#embedding-a-console) says how the two fit together. `src/app.tsx` and `src/main.tsx` are of the console that stands alone.
 
 ## Configure
 
