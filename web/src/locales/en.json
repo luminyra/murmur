@@ -325,7 +325,7 @@
     "subscribers": "Subscribers",
     "subscriptions": "Subscribed to",
     "onlyOf": "Only what this user wrote",
-    "against": "Reports against them",
+    "against": "Reports of what they wrote",
     "neverReported": "Nothing they wrote has been reported.",
     "noneOpen_one": "Nothing waits. {{count}} case was settled.",
     "noneOpen_other": "Nothing waits. {{count}} cases were settled.",
