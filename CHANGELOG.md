@@ -20,6 +20,7 @@ This version needs a new database: `0001_init.sql` changed in place, and a datab
 
 ### Added
 
+- The access token of a session that ward ended, or of a user or machine that it disabled or deleted, is refused at once, instead of working on until it expires, up to 15 minutes. murmur remembers them for `ward.token_ttl`, over a consumer of its own of each replica on ward's stream, `<ward.events.group>-ended-<ward.events.replica>`, which it makes anew at each start: NATS permissions that name murmur's consumers have to allow `CONSUMER.CREATE`, `DELETE`, `INFO` and `MSG.NEXT` of this one too.
 - A web console in `web/`, a static site in English and Simplified Chinese for the API below: an overview, the queue of reports, posts and comments, what one user did, and the audit log, for one app at a time. An administrator dismisses reports and takes posts and comments down, for a reason, after the console has said what will happen; it also says so before it opens anything that is not for everyone, which is recorded. It has an image of its own (`web/Dockerfile`) and can be embedded in [bridge](https://github.com/luminyra/bridge). It shows an app that is turned off or has a problem as such, and has no pages for the settings of apps.
 - `AdminService` adds, changes, turns off and deletes apps: `CreateApp`, `GetApp`, `UpdateApp`, `DeleteApp`, `SetWardKey`, `ListAppKeys`, `CreateAppKey`, `RevokeAppKey`, `GetWebhook`, `SaveWebhook`, `DeleteWebhook`, `GetWordList` and `SaveWordList`. Changing needs a role of its own, `console.settings_roles`, `murmur.settings` by default, which neither includes `murmur.admin` nor is part of it; every operator may read. A change holds for every replica within about a second. Secrets are sealed in the database and never shown, and the audit log has the names of what was changed.
 - `murmur import` and `murmur keygen`. The import replaces `${VAR}` in the old file, as murmur did.
@@ -34,6 +35,7 @@ This version needs a new database: `0001_init.sql` changed in place, and a datab
 
 ### Fixed
 
+- A request over HTTP with a body is checked for its caller before the body is read, and a body may take `http.body_timeout`, 10 seconds, instead of 30. Anyone without a token could hold a connection for that long.
 - murmur starts while NATS is down, and connects in the background: its events stay in the outbox until they are published. NATS is no longer a condition of `/readyz`, so an outage does not take murmur out of discovery; the metric `messaging.client.connected` and the log tell of it.
 - After a restart of PostgreSQL the first requests no longer fail with an internal error: murmur does not use a pooled connection that the server has closed, with the driver of `cask/postgres`, and begins a transaction again when its connection is lost meanwhile.
 

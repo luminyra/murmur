@@ -316,7 +316,7 @@ func TestDeletedUser(t *testing.T) {
 			t.Errorf("v1: %v, %v", v, err)
 		}
 		_, err = e.CreatePost(e.as(user), &murmurv1.CreatePostRequest{RequestId: "late", Content: murmursdk.Everyone("text")})
-		e.expect(user+" posts with an old token", err, "MURMUR_USER_DELETED")
+		e.refused(user+" posts with an old token", err)
 		_, _, err = e.shop.PostAs(t.Context(), user, "late", murmursdk.Everyone("text"))
 		e.expect("the backend posts as "+user, err, "MURMUR_USER_DELETED")
 		if _, _, err = e.blog.PostAs(t.Context(), user, "2", murmursdk.Everyone("text")); err != nil {
@@ -353,7 +353,10 @@ func TestDeletedUserAfterRestore(t *testing.T) {
 	if _, err := e.db.ExecContext(t.Context(), "DELETE FROM people WHERE user_id = 'over'"); err != nil {
 		t.Fatal(err)
 	}
-	e.post("over", murmursdk.Everyone("text"))
+	// By the backend: a token of theirs is refused, whatever the database says.
+	if _, _, err := e.shop.PostAs(t.Context(), "over", "restored", murmursdk.Everyone("text")); err != nil {
+		t.Fatal(err)
+	}
 	time.Sleep(300 * time.Millisecond)
 	if left() != 1 {
 		t.Fatal("the restored post went by itself")
@@ -366,7 +369,7 @@ func TestDeletedUserAfterRestore(t *testing.T) {
 		t.Log("deleted the consumer", name)
 		n++
 	}
-	if n != 1 {
+	if n != 2 { // one shared, one of this murmur alone
 		t.Errorf("%d consumers", n)
 	}
 	e.eventually("the restored post to go", func() bool { return left() == 0 })

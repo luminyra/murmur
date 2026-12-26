@@ -131,6 +131,10 @@ func registerAdapters(c *ioc.Container) {
 		}
 		return membership{announcer: a, identity: id}, nil
 	})
+	// What ward ended lately, which a token of before does not tell.
+	c.Provide(func(c *ioc.Container) (*wardsdk.Ended, error) {
+		return &wardsdk.Ended{TTL: c.Need[Config]().Ward.TokenTTL + time.Minute}, nil
+	})
 	c.Provide(func(c *ioc.Container) (*apps.Verifier, error) {
 		cfg := verifierConfig(c)
 		cfg.GatewaySecrets = c.Need[Config]().Auth.GatewaySecrets
@@ -139,7 +143,7 @@ func registerAdapters(c *ioc.Container) {
 		if _, err := wardsdk.NewVerifier(cfg); err != nil {
 			return nil, srv.UsageError(fmt.Errorf("auth: %w", err))
 		}
-		return &apps.Verifier{Apps: c.Need[*live.Settings]().On, Config: cfg}, nil
+		return &apps.Verifier{Apps: c.Need[*live.Settings]().On, Config: cfg, Ended: c.Need[*wardsdk.Ended]()}, nil
 	})
 	c.Provide(func(c *ioc.Container) (consoleVerifier, error) {
 		// Without gateway secrets: a gateway's signed headers make no operator.
