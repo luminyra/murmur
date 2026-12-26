@@ -251,9 +251,10 @@ The people who operate murmur work in its web console, [`web/`](web): a static s
 | Reports | A queue of what was reported, each post or comment once, and what was settled. A case has the content as it was when reported, who reported it and why, and the author's record. **Dismiss** it, or **take down** what it is about |
 | Posts, comments | By author, audience, state and day. A post has its audience, reactions, comments and open case. **Take down** |
 | A user | Their latest posts and comments, what of theirs was taken down, and the reports about them and by them |
+| Settings | Everything of an [app](#apps): whether it is on, its reactions, reporting, limits and other rules, its word list, webhook, ward key and keys. An operator with `murmur.settings` changes it, adds apps and deletes them; everyone else reads it |
 | Audit log | Who opened, took down, settled and set up what, of all apps |
 
-It has no page for the settings of [apps](#apps), which are changed through the API. [web/README.md](web/README.md) says how to build and deploy it and what its app at ward needs. [bridge](https://github.com/luminyra/bridge) shows the same pages beside those of the other services.
+[web/README.md](web/README.md) says how to build and deploy it and what its app at ward needs. [bridge](https://github.com/luminyra/bridge) shows the same pages beside those of the other services.
 
 `AdminService`, under `/v1/admin/`, is the API that the console calls. It is off until the configuration names the ward app that operators sign in to:
 
@@ -275,7 +276,7 @@ read_posts = "all"                         # or "reported"
 
 ## Apps
 
-Which apps of ward murmur serves, and how, is in the database. Operators change it with `AdminService` while murmur runs, and a change holds for every replica within about a second.
+Which apps of ward murmur serves, and how, is in the database. Operators change it on the [console](#operators)'s page Settings, or with `AdminService`, while murmur runs, and a change holds for every replica within about a second.
 
 | Of an app | Calls | What it is |
 |---|---|---|

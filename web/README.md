@@ -2,7 +2,7 @@
 
 The web console of [murmur](../README.md#operators): a single-page application that calls murmur's `AdminService` as an operator who signed in at [ward](https://github.com/luminyra/ward). It is a static site, built and deployed apart from murmur.
 
-It is for whoever looks after a community. For one app at a time it shows which reports wait, what was posted and by whom, what one user did, and what operators did. An administrator dismisses reports and takes posts and comments down; everyone else reads.
+It is for whoever looks after a community. For one app at a time it shows which reports wait, what was posted and by whom, what one user did, and what operators did. An administrator dismisses reports and takes posts and comments down; an operator with the role for settings adds apps and sets them up; everyone else reads.
 
 ## Build
 
@@ -20,12 +20,13 @@ For live reloading against a running murmur, `MURMUR_SERVER=http://127.0.0.1:808
 
 The console has the [console look](https://github.com/luminyra/theme#console-look), which is `console.css` of [@luminyra/theme](https://github.com/luminyra/theme). Its shell, tables, forms, dialogs and overview parts, and signing in at ward, are [@luminyra/console](https://github.com/luminyra/theme/tree/main/console), which Luminyra's consoles share. Those parts are not in this repository: a change to one is made there, and `package.json` names the commit it comes from. `src/components` holds what only this console has. They are [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com) in a [TailAdmin](https://tailadmin.com)-like layout, plum as the brand color (others can be picked), [TanStack](https://tanstack.com) Router, Query and Table, [react-hook-form](https://react-hook-form.com) with [zod](https://zod.dev), [Recharts](https://recharts.org), [i18next](https://www.i18next.com) and [Motion](https://motion.dev). Text is in `src/locales/en.json` and `zh.json`, set in IBM Plex Sans, bundled from [Fontsource](https://fontsource.org).
 
-`pnpm look` serves the console over made-up data, and lets everyone in; no murmur or ward has to run. What is opened, taken down and settled there counts until it stops. The cookie `look` shows other states, such as `viewer`, `reported` or `off` (`look/mock.ts`). `pnpm test:browser` builds that and opens every page and its states, in both languages and schemes and at three widths, under the policy of `deploy/nginx.conf.template`, and checks them with axe and by the keyboard; run `pnpm exec playwright install chromium` once before.
+`pnpm look` serves the console over made-up data, and lets everyone in; no murmur or ward has to run. What is opened, taken down, settled and set there counts until it stops. The cookie `look` shows other states, such as `viewer`, `reported`, `off` or `broken` (`look/mock.ts`). `pnpm test:browser` builds that and opens every page and its states, in both languages and schemes and at three widths, under the policy of `deploy/nginx.conf.template`, and checks them with axe and by the keyboard; run `pnpm exec playwright install chromium` once before.
 
-`src/features` holds a folder per page, `src/components` the parts pages share, and `src/lib` the API client, signing in, the queries and the logic that `pnpm test` covers. Three rules are worth knowing:
+`src/features` holds a folder per page, `src/components` the parts pages share, and `src/lib` the API client, signing in, the queries and the logic that `pnpm test` covers. Four rules are worth knowing:
 
 - **Opened once.** murmur records each time an admin reads something that is not for everyone. So the console says so and asks first (`src/hooks/use-opened.ts`), asks murmur once, and never again by itself: not when the window is looked at again, nor after a change, which it works into what is open (`src/hooks/use-changes.ts`, `src/lib/after.ts`). A reload forgets what was opened. For whom a thing is, the lists say; after a reload, or by a link from elsewhere, nothing does, and the console asks also before what turns out to be for everyone.
 - **Why there is no text.** murmur's `withheld` is worded in one place, `withheld` in the locales, and shown wherever a text would be.
+- **All of it, at a revision.** A save of settings sends everything that murmur sent, with what was changed, as murmur turns off what is left out (`src/lib/rules.ts`, `src/lib/webhook.ts`). What is typed is kept apart from what is saved, with the revision that it was typed on (`src/hooks/use-draft.ts`): when somebody else was faster, nothing is lost and the operator chooses. A new secret stays in its form or dialog, and never gets into the address, the storage or a toast.
 - **Words of the app.** An app names its reactions, its kinds of report and its audiences. The console words the usual reactions and kinds, `kinds` and `reactions` in the locales, and shows any other as the app writes it. Users are IDs: murmur knows no names.
 
 The oldest open cases on the overview are the oldest of the 100 that were reported last, which the page says when there are more.
@@ -52,7 +53,7 @@ The app in ward is one of its own, with nobody but operators, and needs:
 - the console's address, such as `https://murmur-console.example.com/`, as a redirect URI and a post-logout redirect URI;
 - the console's origin among its allowed origins, for the token endpoint;
 - no sign-up, so that nobody makes themselves an account;
-- users with the role `murmur.admin`, who may open what is not for everyone, take down and settle, or `murmur.viewer`, who may only read. `murmur.settings` may [change apps](../README.md#apps), for which this console has no page: here it reads as a viewer does.
+- users with the role `murmur.admin`, who may open what is not for everyone, take down and settle, or `murmur.viewer`, who may only read. `murmur.settings` may [add, change and delete apps](../README.md#apps), and reads the rest as a viewer does. Neither it nor `murmur.admin` includes the other.
 
 The console has no sign-in form: without a session it goes straight to ward's login page, and comes back to the page that was asked for. A page of its own shows only when that failed, or when the operator has no role. It is an OpenID Connect public client: the authorization code flow with PKCE (`S256`), `state` and `nonce` (`src/lib/ward.ts` sets it up; the flow is `lib/ward` and `lib/oidc` of `@luminyra/console`). The tokens stay in the tab's sessionStorage, the access token is renewed a minute before it expires, and signing out goes through ward's logout. No secret of ward's or murmur's is in the console. What an operator may do is decided by murmur at every call; the console only leaves out the buttons.
 
