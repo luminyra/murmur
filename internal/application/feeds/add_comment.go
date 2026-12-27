@@ -2,6 +2,7 @@ package feeds
 
 import (
 	"context"
+	"errors"
 
 	"github.com/luminyra/murmur/internal/domain/feed"
 	"github.com/luminyra/writ"
@@ -36,9 +37,13 @@ func (h addComment) Handle(ctx context.Context, c AddComment) (Made, error) {
 	if err != nil {
 		return Made{}, err
 	}
-	first := func() (Made, error) {
+	// A reply can outlive the comment it answered and the word list
+	// that allowed it. The post must still be visible to the caller.
+	first := func(missing error) (Made, error) {
 		m, err := s.Store.CommentByRequest(ctx, c.Author.App, c.Author.ID, c.ByBackend, c.RequestID)
 		switch {
+		case errors.Is(err, feed.ErrNotFound):
+			return Made{}, missing
 		case err != nil:
 		case m.PostID != c.PostID:
 			err = feed.Invalid("request_id", "was used for a comment on another post")
@@ -51,11 +56,7 @@ func (h addComment) Handle(ctx context.Context, c AddComment) (Made, error) {
 	if c.ReplyTo != "" {
 		m, err := s.answerable(ctx, c)
 		if err != nil {
-			// The comment may be gone since the first try.
-			if made, first := first(); first == nil {
-				return made, nil
-			}
-			return Made{}, err
+			return first(err)
 		}
 		replyTo = &m
 	}
@@ -67,14 +68,14 @@ func (h addComment) Handle(ctx context.Context, c AddComment) (Made, error) {
 		return Made{}, err
 	}
 	if m.Text, err = s.filter(m.App, m.Text); err != nil {
-		return Made{}, err
+		return first(err)
 	}
 	added, err := s.Store.AddComment(ctx, m)
 	if err != nil {
 		return Made{}, err
 	}
 	if !added {
-		return first()
+		return first(feed.ErrNotFound)
 	}
 	writ.Raise(ctx, m.Created())
 	return Made{ID: m.ID}, nil

@@ -414,6 +414,43 @@ func TestWordListSettings(t *testing.T) {
 	d.post("ann", murmursdk.Everyone("a badword"))
 }
 
+func TestRetryAfterWordListChange(t *testing.T) {
+	d := openDesk(t, settings{})
+	publish := func(id string) (*murmurv1.CreatePostResponse, error) {
+		return d.CreatePost(d.as("ann"), &murmurv1.CreatePostRequest{RequestId: id, Content: murmursdk.Everyone("a badword")})
+	}
+	post := must[*murmurv1.CreatePostResponse](t)(publish("first")).GetPost().GetId()
+	comment := func(id string) (*murmurv1.AddCommentResponse, error) {
+		return d.AddComment(d.as("bo"), &murmurv1.AddCommentRequest{PostId: post, RequestId: id, Text: "another badword"})
+	}
+	id := must[*murmurv1.AddCommentResponse](t)(comment("first")).GetComment().GetId()
+	must[*adminv1.WordList](t)(d.SaveWordList(d.setter, &adminv1.SaveWordListRequest{AppId: shop, Mode: adminv1.WordListMode_WORD_LIST_MODE_REJECT, Words: "badword"}))
+
+	_, err := publish("new")
+	d.expect("a new post", err, "MURMUR_CONTENT_REJECTED")
+	_, err = comment("new")
+	d.expect("a new comment", err, "MURMUR_CONTENT_REJECTED")
+	if p, err := publish("first"); err != nil || !p.GetDuplicate() || p.GetPost().GetId() != post {
+		t.Errorf("the original post: %v, %v", p, err)
+	}
+	if c, err := comment("first"); err != nil || !c.GetDuplicate() || c.GetComment().GetId() != id {
+		t.Errorf("the original comment: %v, %v", c, err)
+	}
+
+	d.hide("ann", "bo", 1, true)
+	_, err = comment("first")
+	d.expect("a post no longer visible", err, notFound)
+	d.hide("ann", "bo", 2, false)
+	_, err = d.DeleteComment(d.as("bo"), &murmurv1.DeleteCommentRequest{PostId: post, Id: id})
+	d.expect("delete comment", err, "")
+	_, err = comment("first")
+	d.expect("a deleted comment", err, notFound)
+	_, err = d.DeletePost(d.as("ann"), &murmurv1.DeletePostRequest{Id: post})
+	d.expect("delete post", err, "")
+	_, err = publish("first")
+	d.expect("a deleted post", err, notFound)
+}
+
 // What cannot be used of one app holds nothing else back: it goes on as before,
 // or alone stands still when there is no before, and a save repairs it.
 func TestBrokenSettings(t *testing.T) {

@@ -173,7 +173,7 @@ Go on sending changes as they happen meanwhile. What is older than what murmur h
 
 - **Attachments.** Upload files elsewhere, such as to [crate](https://github.com/luminyra/crate), and post their keys. With `attachment_prefix = "{author}/"`, a user posts only files whose keys start with their own ID. Whoever may see the post learns the keys; whether that opens the files is up to the store. See [files of posts](#files-of-posts).
 - **Attributes** of a user's post are what their client said. For ones that you rely on, let your backend post in the user's name.
-- **Request IDs.** The same `request_id` of the same author returns the first post, with `duplicate`. IDs of users and of backends are apart. After a post is deleted, a late retry fails with `MURMUR_NOT_FOUND` rather than post it again, for `retention.deleted`.
+- **Request IDs.** The same `request_id` of the same author returns the first post or comment with `duplicate`, even after the word list changes. IDs of users and of backends are apart. A retry still requires access to the post. For `retention.deleted` after deletion, retries return `MURMUR_NOT_FOUND`.
 - **A post cannot be edited.** Comments, reactions, and the decision of whoever reviewed it were about the text as it was, and events carry no text by which you could tell that it changed. Delete it and post again.
 - **Posting as anyone.** `BackendService.CreatePost` takes any author ID, also one that is no ward user, such as an official account, and any audience.
 - **Deleting.** An author deletes their posts, and the backend any, for a reason. The content is gone at once; the comments and reactions follow in the background.

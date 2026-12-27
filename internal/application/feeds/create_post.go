@@ -2,6 +2,7 @@ package feeds
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
@@ -23,8 +24,13 @@ type createPost struct{ s *Service }
 
 func (h createPost) Handle(ctx context.Context, c CreatePost) (Made, error) {
 	s, app := h.s, c.Author.App
-	first := func() (Made, error) {
+	// A new word list or a vanished audience can refuse a new post, but
+	// a retry still returns the original post if the author can see it.
+	first := func(missing error) (Made, error) {
 		p, err := s.Store.PostByRequest(ctx, app, c.Author.ID, c.ByBackend, c.RequestID)
+		if errors.Is(err, feed.ErrNotFound) {
+			return Made{}, missing
+		}
 		if err == nil && p.Deleted {
 			// Published once, and deleted: a retry does not publish it again.
 			err = feed.ErrNotFound
@@ -43,15 +49,11 @@ func (h createPost) Handle(ctx context.Context, c CreatePost) (Made, error) {
 		return Made{}, err
 	}
 	if p.Content, err = s.filterContent(app, p.Content); err != nil {
-		return Made{}, err
+		return first(err)
 	}
 	audiences, err := s.audiences(ctx, c)
 	if err != nil {
-		// The audience may be gone since the first try.
-		if made, first := first(); first == nil {
-			return made, nil
-		}
-		return Made{}, err
+		return first(err)
 	}
 	// The same request at the same moment waits in AddPost for the first one
 	// to commit.
@@ -60,7 +62,7 @@ func (h createPost) Handle(ctx context.Context, c CreatePost) (Made, error) {
 		return Made{}, err
 	}
 	if !added {
-		return first()
+		return first(feed.ErrNotFound)
 	}
 	writ.Raise(ctx, p.Created())
 	return Made{ID: p.ID}, nil
