@@ -79,6 +79,8 @@ func TestNATSOutages(t *testing.T) {
 	server := newNATS(t)
 	e := startOn(t, server, settings{})
 
+	// It listens a moment before it is ready; from then on it has to stay so.
+	e.eventually("murmur to be ready", func() bool { code, _ := e.internal("/readyz"); return code == http.StatusOK })
 	e.connected("0")
 	e.post("ann", murmursdk.Everyone("text"))
 	e.post("over", murmursdk.Everyone("text"))
