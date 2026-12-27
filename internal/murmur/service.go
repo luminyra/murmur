@@ -103,8 +103,8 @@ func registerService(c *ioc.Container) {
 			return nil, srv.UsageError(err)
 		}
 		lifecycle.Check("postgres", db.Ping)
-		service, use := c.Need[*feeds.Service](), c.Need[*live.Settings]()
-		s := &Service{lifecycle: lifecycle, webhook: &webhook{events: noted(c.Need[*wardsdk.Ended](), wardEvents(service)), logger: logger}, logger: logger}
+		use := c.Need[*live.Settings]()
+		s := &Service{lifecycle: lifecycle, webhook: &webhook{events: noted(c.Need[*wardsdk.Ended](), wardEvents(c)), logger: logger}, logger: logger}
 		if err := s.webhook.apply(cfg.Ward.Webhook); err != nil {
 			return nil, srv.UsageError(err)
 		}
@@ -297,9 +297,11 @@ func newDispatcher(c *ioc.Container) (*hail.Dispatcher, error) {
 	})
 }
 
-// wardEvents act on the users and machines whom ward deleted.
-func wardEvents(service *feeds.Service) wardsdk.Events {
+// wardEvents act on the users, machines and apps that ward deleted.
+func wardEvents(c *ioc.Container) wardsdk.Events {
+	service, set, batch := c.Need[*feeds.Service](), c.Need[*settings.Service](), c.Need[Config]().Cleanup.Batch
 	return wardsdk.Events{
+		App: c.Need[*apps.Directory]().WhenDeleted(func(ctx context.Context, app string) error { return set.AppGone(ctx, app, batch) }, c.Need[*slog.Logger]()),
 		User: func(ctx context.Context, m wardevent.Message[wardevent.UserData]) error {
 			if m.Type != wardevent.UserDeleted {
 				return nil
@@ -320,7 +322,7 @@ func wardEvents(service *feeds.Service) wardsdk.Events {
 // without them.
 func newWardConsumer(c *ioc.Container) (*dove.Consumer, error) {
 	cfg := c.Need[Config]().Ward.Events
-	// user.deleted and machine.deleted, of every app.
+	// user.deleted, machine.deleted and app.deleted, of every app.
 	sub := dovenats.Subscription{Topic: wardevent.Filter(cfg.SubjectPrefix, "", "*.deleted"), Group: cfg.Group}
 	logger := c.Need[*slog.Logger]().With(slog.String("source", "ward events"), slog.String("subject", sub.Topic))
 	src, err := dovenats.NewSubscriber(dovenats.Config{
@@ -329,8 +331,11 @@ func newWardConsumer(c *ioc.Container) (*dove.Consumer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return wardsdk.NewConsumer(src, wardEvents(c.Need[*feeds.Service]()), dove.ConsumerConfig{
+	return wardsdk.NewConsumer(src, wardEvents(c), dove.ConsumerConfig{
 		Concurrency: 4, Logger: logger, Middleware: []dove.Middleware{oteldove.Middleware(c.Need[*telemetry.Instruments]())},
+		// What a large app has takes a while; what a timeout cuts short goes on
+		// with the next delivery.
+		HandlerTimeout: 5 * time.Minute,
 		// An event is never given up while its handling fails, such as
 		// through an outage of the database: what a deleted user left would
 		// stay. One that is not JSON is dropped.
@@ -343,6 +348,7 @@ func newWardConsumer(c *ioc.Container) (*dove.Consumer, error) {
 func noted(ended *wardsdk.Ended, e wardsdk.Events) wardsdk.Events {
 	note := ended.Events()
 	e.User, e.Machine, e.SessionEnded = both(note.User, e.User), both(note.Machine, e.Machine), note.SessionEnded
+	e.App = both(note.App, e.App)
 	return e
 }
 

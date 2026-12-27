@@ -213,6 +213,13 @@ type fakeWard struct {
 	down bool
 }
 
+// delete has ward know an app no longer.
+func (w *fakeWard) delete(app string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	delete(w.apps, app)
+}
+
 func newWard(t testing.TB, keys http.Handler) *fakeWard {
 	t.Helper()
 	w := &fakeWard{apps: map[string]string{shop: "Shop", blog: "", "news": "News", consoleApp: "Console"}}

@@ -137,6 +137,9 @@ type Store interface {
 	Hold(ctx context.Context, id string) (App, error)
 	// AppUsed reports whether anything of the app's users is kept.
 	AppUsed(ctx context.Context, id string) (bool, error)
+	// EmptyApp deletes up to limit rows of what is kept of an app that
+	// DeleteApp deleted, and returns how many it did.
+	EmptyApp(ctx context.Context, id string, limit int) (int, error)
 
 	// Keys lists the keys of an app, the oldest first.
 	Keys(ctx context.Context, app string) ([]Key, error)
@@ -200,6 +203,7 @@ type useCases struct {
 	updateApp     writ.Command[UpdateApp, App]
 	setWardKey    writ.Command[SetWardKey, App]
 	deleteApp     writ.Command[DeleteApp, struct{}]
+	appGone       writ.Command[appGone, struct{}]
 	createKey     writ.Command[CreateKey, NewKey]
 	revokeKey     writ.Command[RevokeKey, struct{}]
 	saveWebhook   writ.Command[SaveWebhook, Webhook]
@@ -219,6 +223,7 @@ func (s *Service) useCases() *useCases {
 			updateApp:     writ.NewCommand("settings.UpdateApp", updateApp{s}, layers...),
 			setWardKey:    writ.NewCommand("settings.SetWardKey", setWardKey{s}, layers...),
 			deleteApp:     writ.NewCommand("settings.DeleteApp", deleteApp{s}, layers...),
+			appGone:       writ.NewCommand("settings.AppGone", appGoneHandler{s}, layers...),
 			createKey:     writ.NewCommand("settings.CreateKey", createKey{s}, layers...),
 			revokeKey:     writ.NewCommand("settings.RevokeKey", revokeKey{s}, layers...),
 			saveWebhook:   writ.NewCommand("settings.SaveWebhook", saveWebhook{s}, layers...),

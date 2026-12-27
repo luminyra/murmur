@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -332,6 +333,92 @@ func TestDeletedUser(t *testing.T) {
 		}
 		return n == 15
 	})
+}
+
+// Everything of an app goes that ward deleted, used or not, and nothing of
+// another; what ward still has stays, whatever an event says of it.
+func TestDeletedApp(t *testing.T) {
+	e := start(t)
+	if _, err := e.js.CreateStream(t.Context(), jetstream.StreamConfig{Name: "WARD_EVENTS", Subjects: []string{"ward.events.>"}}); err != nil {
+		t.Fatal(err)
+	}
+	of := func(app string) map[string]int {
+		t.Helper()
+		left := map[string]int{}
+		tables, err := e.db.QueryContext(t.Context(), "SELECT table_name FROM information_schema.columns WHERE table_schema = current_schema() AND column_name = 'app_id'")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tables.Close() }()
+		var names []string
+		for tables.Next() {
+			var name string
+			if err := tables.Scan(&name); err != nil {
+				t.Fatal(err)
+			}
+			names = append(names, name)
+		}
+		if err := tables.Err(); err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range names {
+			if n := e.count("SELECT count(*) FROM "+name+" WHERE app_id = $1", app); n > 0 {
+				left[name] = n
+			}
+		}
+		return left
+	}
+	for i := range 5 {
+		post := e.post("ann", murmursdk.Everyone("text"))
+		e.comment("bo", post, "")
+		e.hide("ann", fmt.Sprint("u", i), 1, true)
+		e.members("a"+strconv.Itoa(i), 1, "ann", "bo")
+		if _, err := e.Subscribe(e.as("v"+strconv.Itoa(i)), &murmurv1.SubscribeRequest{UserId: "ann"}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.AddReaction(e.as("bo"), &murmurv1.AddReactionRequest{PostId: post, Reaction: "like"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := e.blog.PostAs(t.Context(), "ann", "1", murmursdk.Everyone("text")); err != nil {
+		t.Fatal(err)
+	}
+	before, other := of(shop), of(blog)
+	if len(before) < 10 || len(other) == 0 {
+		t.Fatalf("before: %v, %v", before, other)
+	}
+	body := func(at time.Time) []byte {
+		return encode(wardevent.Message[wardevent.AppData]{Type: wardevent.AppDeleted, Timestamp: at, Data: wardevent.AppData{AppID: shop}})
+	}
+
+	// ward still has it: an old event is wrong, and one of now is asked about again.
+	if got := e.ward("evt_old", body(time.Now().Add(-time.Hour)), e.hooks); got != http.StatusNoContent {
+		t.Errorf("an old event: %d", got)
+	}
+	if got := e.ward("evt_new", body(time.Now()), e.hooks); got != http.StatusInternalServerError {
+		t.Errorf("an event before ward says so itself: %d", got)
+	}
+	if after := of(shop); !maps.Equal(before, after) {
+		t.Fatalf("what ward still has: %v, of %v", after, before)
+	}
+
+	e.atWard.delete(shop)
+	if _, err := e.js.Publish(t.Context(), wardevent.Subject("", shop, wardevent.AppDeleted), body(time.Now())); err != nil {
+		t.Fatal(err)
+	}
+	e.eventually("everything of the app to go", func() bool { return len(of(shop)) == 0 })
+	if after := of(blog); !maps.Equal(other, after) {
+		t.Errorf("another app has %v, of %v", after, other)
+	}
+	_, err := e.ListPosts(e.as("ann"), &murmurv1.ListPostsRequest{})
+	e.expect("a token of the deleted app", err, "MURMUR_UNKNOWN_APP")
+	if n := e.count("SELECT count(*) FROM murmur_audit WHERE stream = $1 AND action = 'app.delete' AND actor_id = 'ward'", shop); n != 1 {
+		t.Errorf("%d records of it", n)
+	}
+	// Told again, by webhook, there is nothing to do.
+	if got := e.ward("evt_new", body(time.Now()), e.hooks); got != http.StatusNoContent {
+		t.Errorf("told again: %d", got)
+	}
 }
 
 // A database restored from a backup of before a user was deleted has them

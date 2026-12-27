@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **When ward deletes an app, murmur deletes everything of it**: its settings and keys at once, and then its posts, comments, reactions, audiences, subscriptions and reports. It hears of it over NATS with `ward.events`, or by a webhook of ward's configuration, and needs a ward that sends `app.deleted`. There is nothing to configure and no database change; apps deleted before are not found by it.
+
 ## [0.3.0] - 2026-12-27
 
 Released as `v0.3.0`.

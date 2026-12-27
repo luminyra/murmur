@@ -189,6 +189,26 @@ func (s Settings) AppUsed(ctx context.Context, id string) (bool, error) {
 		OR EXISTS (SELECT 1 FROM hidden_pairs WHERE app_id = $1) OR EXISTS (SELECT 1 FROM report_cases WHERE app_id = $1)`, id)
 }
 
+// ofApps are the tables of what users and backends made, whose rows an app does
+// not take along when it is deleted. What has a row in another table for its
+// sake goes before that.
+var ofApps = []string{
+	"listings", "reactions", "reaction_counts", "comments", "posts", "memberships", "audience_parts", "audiences",
+	"hidden_pairs", "subscriptions", "people", "reports", "report_cases", "daily_counts",
+}
+
+// EmptyApp implements settings.Store.
+func (s Settings) EmptyApp(ctx context.Context, id string, limit int) (int, error) {
+	for _, table := range ofApps {
+		//nolint:gosec // table is one of the constants above
+		n, err := s.exec(ctx, "DELETE FROM "+table+" WHERE ctid = ANY (ARRAY(SELECT ctid FROM "+table+" WHERE app_id = $1 LIMIT $2))", id, limit)
+		if err != nil || n > 0 {
+			return int(n), err
+		}
+	}
+	return 0, nil
+}
+
 const keyColumns = "id, app_id, name, digest, hint, created_at, created_by"
 
 func scanKey(r *sql.Rows) (settings.Key, error) {
