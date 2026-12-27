@@ -6,9 +6,23 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+Released as `v0.4.0`.
+
 ### Added
 
+- A [one-time upgrade from v0.1.0](README.md#moving-apps-out-of-the-file) keeps the existing database and imports the app configuration separately. Old reactions stay private because their original visibility was never recorded. The script rebuilds daily totals from retained rows and identifies backend takedowns from surviving audit records.
+
 - **When ward deletes an app, murmur deletes everything of it**: its settings and keys at once, and then its posts, comments, reactions, audiences, subscriptions and reports. It hears of it over NATS with `ward.events`, or by a webhook of ward's configuration, and needs a ward that sends `app.deleted`. There is nothing to configure and no database change; apps deleted before are not found by it.
+
+### Fixed
+
+- Retrying a successful post or comment with the same request ID returns the original even when the current word list would reject it. Deleted content and posts the caller can no longer see still return `MURMUR_NOT_FOUND`.
+
+### Changed
+
+- The standalone `web/` directory has been removed. Use the [murmur management pages in Deck](https://github.com/luminyra/deck/tree/main/modules/murmur).
 
 ## [0.3.0] - 2026-12-27
 
