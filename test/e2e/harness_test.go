@@ -202,7 +202,10 @@ type env struct {
 // settings change what a test runs with: more is added to the configuration at
 // its end, and app to the table of the app shop, and moved to the apps, of the
 // file that murmur import reads.
-type settings struct{ app, moved, more string }
+type settings struct {
+	app, moved, more string
+	beforeImport     func(*env)
+}
 
 // fakeWard serves what murmur asks ward for over HTTP: its keys, the names of
 // its apps, and whether a secret key, sk_<app>, is one of an app's.
@@ -386,6 +389,9 @@ shutdown_timeout = "10s"
 		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if with.beforeImport != nil {
+		with.beforeImport(e)
 	}
 	var said strings.Builder
 	if err := murmur.Import(t.Context(), []string{old, "-yes", "-config", e.config}, e.options(), &said); err != nil {

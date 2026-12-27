@@ -487,14 +487,28 @@ murmur reads the configuration again on `SIGHUP`, and when the Consul key change
 
 ### Moving apps out of the file
 
-Up to v0.1.0 the apps were in the configuration file, as `[[apps]]`, which murmur no longer takes. Write the new file, without `[[apps]]`, `ward.secret_keys` and `webhooks.allow_private_networks` and with `[secrets]`, and move them once, into a new database:
+Through v0.1.0 murmur read `[[apps]]` from the configuration file. Keep it as `old.toml`, along with its word lists and environment variables. Write `murmur.toml` with `[secrets]` and without `[[apps]]`, `ward.secret_keys` and `webhooks.allow_private_networks`. Set `webhooks.allow_networks` for any internal destinations. For an empty database, skip straight to the import.
+
+**To keep a v0.1.0 database**, pause app deletions during the rollout. If you use NATS and need a ward that includes the app in event subjects, first use a compatible version that does not yet publish `app.deleted`. Upgrade consumers before enabling that event. Follow the [v0.2.0 event cutover](CHANGELOG.md#020---2026-12-27) to drain ward's old outbox and murmur's old consumer, and finish this upgrade within the stream retention window. Pause incoming writes, let queued events and webhooks drain, then stop all murmur replicas and back up the database and configuration. From the murmur directory, connect `psql` to the database and schema named by `murmur.toml` and run the [one-time upgrade](scripts/upgrade-v0.1.0.sql).
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -f scripts/upgrade-v0.1.0.sql
+```
+
+The script checks the completed v0.1.0 migration and changes the schema and its checksum in one transaction. A second run fails. If a lock takes longer than ten seconds, the transaction rolls back. Check that all writers have stopped before retrying. Review these effects before resuming traffic.
+
+- **Every old reaction becomes private.** v0.1.0 kept no per-reaction privacy flag. Neither the latest app rules nor the old totals establish what was public. Users keep their own reactions, including withdrawals. Public counts and lists start empty. Retrying an active reaction keeps it private. A user who removes it and adds it again gets the current rule, which can produce a new public event. The upgrade leaves existing event and webhook queues intact.
+- Deleted posts and comments stay deleted. A matching successful backend audit record restores the takedown and its reason. Where that evidence is missing, the actor and reason stay blank.
+- Daily totals count every retained post and comment on its original UTC day, including deleted rows. Earlier cleanup may have removed rows, so historical totals can be incomplete.
+
+Import the apps once, before starting murmur. Run both commands where the old word list paths resolve. Check the preview against the apps and rules used by the old deployment.
 
 ```sh
 murmur import old.toml -config murmur.toml        # Says what it would move, and changes nothing
 murmur import old.toml -yes -config murmur.toml   # Moves it, all or nothing
 ```
 
-The keys of backends go on working. Run it where the word lists are: their files become one list. Names stay behind, since murmur shows what ward calls an app.
+The keys of backends go on working. Each app's word lists become one list. Names stay behind, since murmur shows what ward calls an app. If the import fails after the upgrade, fix the configuration and retry the import alone. Verify access, filters and reaction visibility before reopening traffic. To roll back before serving writes, restore the backup and the old configuration together.
 
 ## Operating murmur
 
