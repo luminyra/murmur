@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/netip"
-	"os"
 	"syscall"
 	"time"
 
@@ -250,19 +249,8 @@ func Decode(data []byte, v any) error { return toml.Unmarshal(data, v) }
 // names, then MURMUR_ variables; and the triggers that reload it besides
 // SIGHUP.
 func Program(lookup func(string) (string, bool)) (conf.Program, []conf.Trigger) {
-	if lookup == nil {
-		lookup = os.LookupEnv
-	}
 	program := conf.Program{Name: "murmur", Decode: Decode, Keys: "toml", Env: true, Lookup: lookup}
-	key, ok := lookup("MURMUR_CONSUL_KEY")
-	if !ok || key == "" {
-		return program, nil
-	}
-	kv := consul.KVConfig{Key: key}
-	kv.Addr, _ = lookup("MURMUR_CONSUL_ADDR")
-	kv.Token, _ = lookup("MURMUR_CONSUL_TOKEN")
-	program.Sources = []conf.Source{consul.KV(kv, Decode)}
-	return program, []conf.Trigger{consul.Changes(kv)}
+	return consul.WithKVFromEnv(program)
 }
 
 // Load reads and validates the configuration once, for murmur check.
