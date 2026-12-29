@@ -6,6 +6,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.1, api 0.2.1, sdk 0.2.1] - 2026-12-29
+
+Released as `v0.4.1`, `api/v0.2.1`, `sdk/v0.2.1`.
+
+### Dependencies
+
+- [`murmur`](https://github.com/luminyra/murmur/compare/v0.4.0...v0.4.1) updates its Go module dependencies, including `obs/otelcask v0.1.6`, `veto v0.4.1`, `wake v0.4.0`.
+- [`api`](https://github.com/luminyra/murmur/compare/api/v0.2.0...api/v0.2.1) updates its Go module dependencies, including `trans/rest v0.7.1`.
+- [`sdk`](https://github.com/luminyra/murmur/compare/sdk/v0.2.0...sdk/v0.2.1) updates its Go module dependencies, including `resil v0.8.1`.
+
 ## [0.4.0] - 2026-12-28
 
 Released as `v0.4.0`.
