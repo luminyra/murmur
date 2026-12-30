@@ -13,7 +13,7 @@ require (
 	github.com/luminyra/conf/consul v0.7.0
 	github.com/luminyra/disc v0.6.0
 	github.com/luminyra/disc/consul v0.6.0
-	github.com/luminyra/dove v0.6.0
+	github.com/luminyra/dove v0.7.0
 	github.com/luminyra/dove/envelope v0.2.0
 	github.com/luminyra/dove/nats v0.10.0
 	github.com/luminyra/dove/outbox v0.6.0
@@ -22,7 +22,7 @@ require (
 	github.com/luminyra/ioc v0.4.1
 	github.com/luminyra/murmur/api v0.2.0
 	github.com/luminyra/murmur/event v0.2.0
-	github.com/luminyra/murmur/sdk v0.2.0
+	github.com/luminyra/murmur/sdk v0.3.0
 	github.com/luminyra/obs/otelcask v0.1.6
 	github.com/luminyra/obs/oteldove v0.4.0
 	github.com/luminyra/obs/otelhail v0.1.3
@@ -41,7 +41,7 @@ require (
 	github.com/luminyra/veto v0.4.1
 	github.com/luminyra/wake v0.4.0
 	github.com/luminyra/ward/event v0.6.0
-	github.com/luminyra/ward/sdk v0.14.1-0.20261230135248-22fe97ec9ad4
+	github.com/luminyra/ward/sdk v0.15.0
 	github.com/luminyra/writ v0.5.0
 	github.com/luminyra/writ/otelwrit v0.3.0
 	github.com/luminyra/writ/writsql v0.7.0
