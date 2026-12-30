@@ -1,5 +1,9 @@
 {
-  "v1/feed": {
-    "FeedService": "CreatePost GetPost ListPosts DeletePost AddReaction RemoveReaction ListReactions AddComment ListComments DeleteComment ReportPost ReportComment Subscribe Unsubscribe ListSubscriptions ListSubscribers GetPerson"
+  "client": "Murmur",
+  "targets": ["typescript", "swift", "kotlin"],
+  "services": {
+    "v1/feed": {
+      "FeedService": "CreatePost GetPost ListPosts DeletePost AddReaction RemoveReaction ListReactions AddComment ListComments DeleteComment ReportPost ReportComment Subscribe Unsubscribe ListSubscriptions ListSubscribers GetPerson"
+    }
   }
 }
