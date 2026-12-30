@@ -15,7 +15,7 @@ import (
 	"github.com/luminyra/cask"
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 	"github.com/luminyra/murmur/internal/adapter/persistence/migrations"
-	murmursdk "github.com/luminyra/murmur/sdk"
+	murmursdk "github.com/luminyra/murmur/sdk/go"
 )
 
 // The upgrade runs on the released migration in testdata, before the same

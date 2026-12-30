@@ -6,7 +6,7 @@
 // It is a module of its own that imports the standard library and dove's
 // event envelope alone, so that any service can decode murmur's events
 // without murmur's gRPC contract. The Events of
-// github.com/luminyra/murmur/sdk give each event to a function of its type;
+// github.com/luminyra/murmur/sdk/go give each event to a function of its type;
 // Decode and TypeOf decode a body by hand.
 package event
 

@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/luminyra/murmur/event"
-	murmursdk "github.com/luminyra/murmur/sdk"
+	murmursdk "github.com/luminyra/murmur/sdk/go"
 	wardevent "github.com/luminyra/ward/event"
 	"github.com/nats-io/nats.go/jetstream"
 )

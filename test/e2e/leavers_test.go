@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/luminyra/murmur/internal/murmur"
-	murmursdk "github.com/luminyra/murmur/sdk"
+	murmursdk "github.com/luminyra/murmur/sdk/go"
 )
 
 // wardOf answers as ward's HTTP side does: key is of app, and only here is

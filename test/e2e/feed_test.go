@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
-	murmursdk "github.com/luminyra/murmur/sdk"
+	murmursdk "github.com/luminyra/murmur/sdk/go"
 )
 
 // Any number of calls at once, on two replicas: each user's reaction counts

@@ -20,7 +20,7 @@ import (
 	"github.com/luminyra/murmur/internal/application/feeds"
 	"github.com/luminyra/murmur/internal/domain/feed"
 	"github.com/luminyra/wake"
-	ward "github.com/luminyra/ward/sdk"
+	ward "github.com/luminyra/ward/sdk/go"
 	"github.com/luminyra/writ"
 )
 

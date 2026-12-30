@@ -22,7 +22,7 @@ import (
 	adminv1 "github.com/luminyra/murmur/api/gen/go/murmur/admin/v1"
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 	"github.com/luminyra/murmur/internal/murmur"
-	murmursdk "github.com/luminyra/murmur/sdk"
+	murmursdk "github.com/luminyra/murmur/sdk/go"
 	"github.com/luminyra/seal/safe"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

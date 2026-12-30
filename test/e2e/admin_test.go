@@ -16,7 +16,7 @@ import (
 	adminv1 "github.com/luminyra/murmur/api/gen/go/murmur/admin/v1"
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 	"github.com/luminyra/murmur/event"
-	murmursdk "github.com/luminyra/murmur/sdk"
+	murmursdk "github.com/luminyra/murmur/sdk/go"
 	"github.com/luminyra/seal"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

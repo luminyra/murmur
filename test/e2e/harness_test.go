@@ -33,7 +33,7 @@ import (
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 	"github.com/luminyra/murmur/event"
 	"github.com/luminyra/murmur/internal/murmur"
-	murmursdk "github.com/luminyra/murmur/sdk"
+	murmursdk "github.com/luminyra/murmur/sdk/go"
 	"github.com/luminyra/seal"
 	"github.com/luminyra/seal/safe"
 	"github.com/nats-io/nats-server/v2/server"

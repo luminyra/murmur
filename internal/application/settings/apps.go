@@ -9,8 +9,8 @@ import (
 	"github.com/luminyra/conf/stored"
 	"github.com/luminyra/murmur/internal/domain/feed"
 	"github.com/luminyra/wake"
-	ward "github.com/luminyra/ward/sdk"
-	"github.com/luminyra/ward/sdk/apps"
+	ward "github.com/luminyra/ward/sdk/go"
+	"github.com/luminyra/ward/sdk/go/apps"
 )
 
 // ValidAppID reports whether id can be that of an app, which is a segment of

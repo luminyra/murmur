@@ -12,7 +12,7 @@ import (
 	"github.com/luminyra/murmur/internal/application/feeds"
 	"github.com/luminyra/murmur/internal/application/settings"
 	"github.com/luminyra/murmur/internal/domain/feed"
-	"github.com/luminyra/ward/sdk/apps"
+	"github.com/luminyra/ward/sdk/go/apps"
 )
 
 // Settings implements settings.Store.

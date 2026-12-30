@@ -22,7 +22,7 @@ require (
 	github.com/luminyra/ioc v0.4.1
 	github.com/luminyra/murmur/api v0.2.0
 	github.com/luminyra/murmur/event v0.2.0
-	github.com/luminyra/murmur/sdk/go v0.3.0
+	github.com/luminyra/murmur/sdk/go v0.1.0
 	github.com/luminyra/obs/otelcask v0.1.6
 	github.com/luminyra/obs/oteldove v0.4.0
 	github.com/luminyra/obs/otelhail v0.1.3
@@ -41,7 +41,7 @@ require (
 	github.com/luminyra/veto v0.4.1
 	github.com/luminyra/wake v0.4.0
 	github.com/luminyra/ward/event v0.6.0
-	github.com/luminyra/ward/sdk/go v0.15.0
+	github.com/luminyra/ward/sdk/go v0.1.0
 	github.com/luminyra/writ v0.5.0
 	github.com/luminyra/writ/otelwrit v0.3.0
 	github.com/luminyra/writ/writsql v0.7.0
