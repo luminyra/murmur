@@ -21,6 +21,10 @@ murmur is the feed service of the Luminyra platform: posts, comments, reactions 
 
 <p align="center"><img src="https://images.luminyra.dev/luminyra/github/murmur/cover-v2.webp" alt="Colored arcs frame three ceramic speech bubbles in teal, coral and gold." width="640"></p>
 
+**Client SDKs** · [TypeScript](clients/typescript) · [Swift](clients/apple) · [Kotlin](clients/android)
+
+Use these clients for posts, comments and follows. Keep application secrets on the backend with the [Go SDK](sdk).
+
 ## Contents
 
 - [Status](#status) · [Quick start](#quick-start) · [Audiences](#audiences) · [Revisions](#revisions) · [Hidden pairs](#hidden-pairs) · [Subscriptions](#subscriptions) · [Starting late and catching up](#starting-late-and-catching-up)
