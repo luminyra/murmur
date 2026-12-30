@@ -17,7 +17,7 @@ import (
 	"github.com/luminyra/hail"
 	murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 	"github.com/luminyra/murmur/event"
-	murmur "github.com/luminyra/murmur/sdk"
+	murmur "github.com/luminyra/murmur/sdk/go"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 )

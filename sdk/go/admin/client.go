@@ -1,5 +1,5 @@
 // Package admin calls murmur's operator API from a trusted Go backend.
-// For app-scoped operations use github.com/luminyra/murmur/sdk.
+// For app-scoped operations use github.com/luminyra/murmur/sdk/go.
 package admin
 
 import (

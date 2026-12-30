@@ -7,7 +7,7 @@ import (
 
 	"github.com/luminyra/dove"
 	"github.com/luminyra/murmur/event"
-	murmur "github.com/luminyra/murmur/sdk"
+	murmur "github.com/luminyra/murmur/sdk/go"
 	"github.com/luminyra/resil"
 )
 

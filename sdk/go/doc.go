@@ -13,5 +13,5 @@
 //
 // The package is named murmur and its path ends in sdk, so import it by name:
 //
-//	import murmur "github.com/luminyra/murmur/sdk"
+//	import murmur "github.com/luminyra/murmur/sdk/go"
 package murmur

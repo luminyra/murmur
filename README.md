@@ -40,7 +40,7 @@ Released as v0.x. The configuration, the API and the error codes may change befo
 | `github.com/luminyra/murmur` | The service |
 | [`github.com/luminyra/murmur/api`](api) | The protobuf API and its Go bindings |
 | [`github.com/luminyra/murmur/event`](event) | The events murmur sends, for services that decode them without the SDK or gRPC |
-| [`github.com/luminyra/murmur/sdk`](sdk/go) | The Go client of backends and the event receivers, package `murmur` |
+| [`github.com/luminyra/murmur/sdk/go`](sdk/go) | The Go client of backends and the event receivers, package `murmur` |
 
 ## Quick start
 
@@ -450,7 +450,7 @@ In ward, murmur needs no key of its own:
 ## Go SDK
 
 ```go
-import murmur "github.com/luminyra/murmur/sdk"
+import murmur "github.com/luminyra/murmur/sdk/go"
 
 client, err := murmur.Dial(murmur.ClientConfig{Address: "murmur.internal:9090", Key: os.Getenv("MURMUR_KEY")})
 _, err = client.SetMemberships(ctx,

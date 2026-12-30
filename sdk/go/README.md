@@ -3,13 +3,13 @@
 What a Go backend uses [murmur](https://github.com/luminyra/murmur) with, without murmur's server.
 
 ```sh
-go get github.com/luminyra/murmur/sdk
+go get github.com/luminyra/murmur/sdk/go
 ```
 
 The package is named `murmur`:
 
 ```go
-import murmur "github.com/luminyra/murmur/sdk"
+import murmur "github.com/luminyra/murmur/sdk/go"
 ```
 
 | To | Use |
@@ -64,7 +64,7 @@ interceptors. TLS is on by default.
 import (
     "context"
     adminv1 "github.com/luminyra/murmur/api/gen/go/murmur/admin/v1"
-    "github.com/luminyra/murmur/sdk/admin"
+    "github.com/luminyra/murmur/sdk/go/admin"
 )
 
 func listApps(ctx context.Context, c *admin.Client, token string) (*adminv1.ListAppsResponse, error) {

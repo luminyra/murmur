@@ -1,4 +1,4 @@
-module github.com/luminyra/murmur/sdk
+module github.com/luminyra/murmur/sdk/go
 
 go 1.27
 

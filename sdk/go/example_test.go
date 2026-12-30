@@ -7,7 +7,7 @@ import (
 	"net/http"
 
 	"github.com/luminyra/murmur/event"
-	murmur "github.com/luminyra/murmur/sdk"
+	murmur "github.com/luminyra/murmur/sdk/go"
 )
 
 // A backend whose users made friends tells murmur so. Each side's friends
