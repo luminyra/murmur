@@ -21,9 +21,9 @@ murmur is the feed service of the Luminyra platform: posts, comments, reactions 
 
 <p align="center"><img src="https://images.luminyra.dev/luminyra/github/murmur/cover-v2.webp" alt="Colored arcs frame three ceramic speech bubbles in teal, coral and gold." width="640"></p>
 
-**Client SDKs** · [TypeScript](clients/typescript) · [Swift](clients/apple) · [Kotlin](clients/android)
+**Client SDKs** · [TypeScript](sdk/typescript) · [Swift](sdk/swift) · [Kotlin](sdk/kotlin)
 
-Use these clients for posts, comments and follows. Keep application secrets on the backend with the [Go SDK](sdk).
+Use these clients for posts, comments and follows. Keep application secrets on the backend with the [Go SDK](sdk/go).
 
 ## Contents
 
@@ -40,7 +40,7 @@ Released as v0.x. The configuration, the API and the error codes may change befo
 | `github.com/luminyra/murmur` | The service |
 | [`github.com/luminyra/murmur/api`](api) | The protobuf API and its Go bindings |
 | [`github.com/luminyra/murmur/event`](event) | The events murmur sends, for services that decode them without the SDK or gRPC |
-| [`github.com/luminyra/murmur/sdk`](sdk) | The Go client of backends and the event receivers, package `murmur` |
+| [`github.com/luminyra/murmur/sdk`](sdk/go) | The Go client of backends and the event receivers, package `murmur` |
 
 ## Quick start
 
@@ -347,7 +347,7 @@ murmur user delete APP -yes -config murmur.toml           # looks again, and del
 murmur user delete APP ID... [-yes] -config murmur.toml   # only these; the flags come after the IDs
 ```
 
-It asks ward about every user and machine that murmur has something of, with the app's [ward key](#apps), and does what the event would have done. It asks ward's HTTP side beside `auth.jwks_url`, when that ends with `/.well-known/jwks.json`, else at `auth.issuer`. The murmur that serves then deletes what they left, in the background. bell, till, coffer and mast share [the rules](https://github.com/luminyra/ward/tree/main/sdk#users-deleted-unheard): whoever ward gives no clear answer about is left alone, an ID that ward does not make is skipped, and **do not use `-yes` after ward was restored from a backup** before you compared the lines. It ends with 0 when all was listed or deleted, 1 when somebody was left unsettled, and 2 for a mistake in the arguments or the configuration.
+It asks ward about every user and machine that murmur has something of, with the app's [ward key](#apps), and does what the event would have done. It asks ward's HTTP side beside `auth.jwks_url`, when that ends with `/.well-known/jwks.json`, else at `auth.issuer`. The murmur that serves then deletes what they left, in the background. bell, till, coffer and mast share [the rules](https://github.com/luminyra/ward/tree/main/sdk/go#users-deleted-unheard): whoever ward gives no clear answer about is left alone, an ID that ward does not make is skipped, and **do not use `-yes` after ward was restored from a backup** before you compared the lines. It ends with 0 when all was listed or deleted, 1 when somebody was left unsettled, and 2 for a mistake in the arguments or the configuration.
 
 Stop telling murmur of a deleted user: a later replacement that still lists them makes them a member again, which harms nothing, but stays.
 
@@ -465,7 +465,7 @@ handler, err := murmur.Webhook{Secrets: []string{secret}, Events: murmur.Events{
 }}.Handler()
 ```
 
-See [sdk](sdk).
+See [sdk](sdk/go).
 
 ## Configuration
 

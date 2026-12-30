@@ -17,7 +17,7 @@ go get github.com/luminyra/murmur/api
 import murmurv1 "github.com/luminyra/murmur/api/gen/go/murmur/v1"
 ```
 
-Go backends usually want the [sdk](../sdk) instead, which uses these types. The events murmur sends are in the module [murmur/event](../event). Regenerate the Go code with `make generate` in the repository root.
+Go backends usually want the [sdk](../sdk/go) instead, which uses these types. The events murmur sends are in the module [murmur/event](../event). Regenerate the Go code with `make generate` in the repository root.
 
 ## License
 

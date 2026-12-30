@@ -18,7 +18,7 @@ The module depends on the standard library and dove's event envelope alone, so a
 
 Each data starts with `appId`, and `userId` is whom the event is about: the author, who reacted, or who reported. None has what anyone wrote: no text, tag, place, title of a ref, attribute, or note of a report. `reason` is what the app's own backend gave, or an operator of murmur's console: `deletedBy` is `backend` for both, and `operator` is true for the latter.
 
-`TypeOf` tells what an event is, `Decode[event.CommentData]` reads it, and their errors on a body that is not an event match `ErrMalformed`. An event may arrive twice with the same ID, and murmur may add types: drop what you have handled, and ignore what you do not know. The [SDK](../sdk) receives the events by webhook or with dove.
+`TypeOf` tells what an event is, `Decode[event.CommentData]` reads it, and their errors on a body that is not an event match `ErrMalformed`. An event may arrive twice with the same ID, and murmur may add types: drop what you have handled, and ignore what you do not know. The [SDK](../sdk/go) receives the events by webhook or with dove.
 
 ## License
 
