@@ -30,6 +30,9 @@ type Options struct {
 	// replicas share before each limits on its own; zero is resil's default,
 	// 100 ms. Tests that count over replicas give a busy machine more.
 	LimitTimeout time.Duration
+	// AppSweep is how often to look for apps that ward deleted without murmur
+	// hearing of it. Zero is an hour; a test has less time.
+	AppSweep time.Duration
 }
 
 // Run serves until ctx ends, reloading the configuration while it runs. args

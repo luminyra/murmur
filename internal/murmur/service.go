@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/luminyra/cask"
@@ -58,7 +57,7 @@ import (
 // returns.
 type Service struct {
 	lifecycle *srv.App
-	webhook   *webhook
+	webhook   *apps.Webhook
 	logger    *slog.Logger
 }
 
@@ -68,7 +67,7 @@ type Service struct {
 // applied. Call Watch before Run.
 func (s *Service) Watch(live *conf.Live[Config]) {
 	live.OnChange(func(_, next *Config) {
-		if err := s.webhook.apply(next.Ward.Webhook); err != nil {
+		if err := s.webhook.Apply(next.Ward.Webhook.Secrets, next.Ward.Webhook.AppSecrets); err != nil {
 			s.logger.Error("configuration not applied", slog.Any("error", err))
 			return
 		}
@@ -104,8 +103,8 @@ func registerService(c *ioc.Container) {
 		}
 		lifecycle.Check("postgres", db.Ping)
 		use := c.Need[*live.Settings]()
-		s := &Service{lifecycle: lifecycle, webhook: &webhook{events: noted(c.Need[*wardsdk.Ended](), wardEvents(c)), logger: logger}, logger: logger}
-		if err := s.webhook.apply(cfg.Ward.Webhook); err != nil {
+		s := &Service{lifecycle: lifecycle, webhook: &apps.Webhook{Events: noted(c.Need[*wardsdk.Ended](), wardEvents(c)), Logger: logger}, logger: logger}
+		if err := s.webhook.Apply(cfg.Ward.Webhook.Secrets, cfg.Ward.Webhook.AppSecrets); err != nil {
 			return nil, srv.UsageError(err)
 		}
 		if !cfg.Ward.Events.Enabled && !cfg.Ward.Webhook.Configured() {
@@ -401,37 +400,6 @@ func replica(cfg WardEvents) string {
 	return cmp.Or(host, "murmur")
 }
 
-// webhook serves ward's webhooks with the secrets of the latest
-// configuration, and answers 404 without any.
-type webhook struct {
-	events  wardsdk.Events
-	logger  *slog.Logger
-	handler atomic.Pointer[http.Handler]
-}
-
-// apply switches to the secrets of cfg.
-func (h *webhook) apply(cfg Webhook) error {
-	if !cfg.Configured() {
-		h.handler.Store(nil)
-		return nil
-	}
-	next, err := wardsdk.Webhook{Events: h.events, Secrets: cfg.Secrets, AppSecrets: cfg.AppSecrets, Logger: h.logger}.Handler()
-	if err != nil {
-		return err
-	}
-	h.handler.Store(&next)
-	return nil
-}
-
-func (h *webhook) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	next := h.handler.Load()
-	if next == nil {
-		http.NotFound(w, r)
-		return
-	}
-	(*next).ServeHTTP(w, r)
-}
-
 // jobs are what murmur does every so often, on each replica.
 type jobs struct{ *tick.Scheduler }
 
@@ -456,6 +424,7 @@ func newJobs(c *ioc.Container) jobs {
 			_, err := counters.DeleteExpired(ctx)
 			return err
 		}},
+		{Name: "murmur.deleted-apps", Schedule: interval(cmp.Or(c.Need[Options]().AppSweep, time.Hour)), Run: newSweep(c).Run},
 	} {
 		job.Timeout = jobTimeout
 		s.Add(oteltick.Job(ins, job))

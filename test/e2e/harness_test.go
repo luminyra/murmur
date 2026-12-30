@@ -194,6 +194,7 @@ type env struct {
 	atWard *fakeWard
 	log    *logBuffer
 	addrs  map[string]net.Addr
+	sweep  time.Duration // the AppSweep of what run starts
 	shop   *murmursdk.Client
 	blog   *murmursdk.Client
 	murmurv1.FeedServiceClient
@@ -225,7 +226,7 @@ func (w *fakeWard) delete(app string) {
 
 func newWard(t testing.TB, keys http.Handler) *fakeWard {
 	t.Helper()
-	w := &fakeWard{apps: map[string]string{shop: "Shop", blog: "", "news": "News", consoleApp: "Console"}}
+	w := &fakeWard{apps: map[string]string{shop: "Shop", blog: "", "news": "News", consoleApp: "Console", keptApp: "Kept"}}
 	mux := http.NewServeMux()
 	mux.Handle("GET /.well-known/jwks.json", keys)
 	mux.HandleFunc("GET /oauth2/apps", func(rw http.ResponseWriter, r *http.Request) {
@@ -417,7 +418,7 @@ func (e *env) run() map[string]net.Addr {
 	started, done := make(chan map[string]net.Addr, 1), make(chan error, 1)
 	go func() {
 		o := e.options()
-		o.Started = func(a map[string]net.Addr) { started <- a }
+		o.Started, o.AppSweep = func(a map[string]net.Addr) { started <- a }, e.sweep
 		done <- murmur.Run(ctx, []string{"-config", e.config}, o)
 	}()
 	select {
