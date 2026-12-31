@@ -19,6 +19,9 @@ data class FeedState(val posts: List<Post> = emptyList(), val hasMore: Boolean =
 
 private fun String.identifier(limit: Int = 128) = length in 1..limit && all { it.code in 33..126 }
 
+/** A pair of surrogates counts once. */
+private fun String.characters() = indices.count { it == 0 || !(this[it].isLowSurrogate() && this[it - 1].isHighSurrogate()) }
+
 /** One filter, one signed-in user. Mutations and cursor changes are serialized. */
 class MurmurFeed(private val client: MurmurClient, filter: ListPostsRequest = ListPostsRequest()) {
     private val query = filter.copy(tags = filter.tags?.toList())
@@ -68,7 +71,7 @@ class MurmurFeed(private val client: MurmurClient, filter: ListPostsRequest = Li
     }
 
     suspend fun comment(postId: String, requestId: String, text: String, replyTo: String? = null) = lock.withLock {
-        require(requestId.identifier() && text.isNotBlank() && text.codePointCount(0, text.length) <= 2_000)
+        require(requestId.identifier() && text.isNotBlank() && text.characters() <= 2_000)
         val result = client.addComment(AddCommentRequest(postId, requestId, text, replyTo))
         if (result.duplicate != true) {
             patch(postId) { it.copy(commentCount = ((it.commentCount ?: "0").toLong() + 1).toString()) }

@@ -2,17 +2,9 @@ package dev.luminyra.murmur
 
 import kotlin.test.*
 import kotlinx.coroutines.runBlocking
-import okhttp3.*
-import okhttp3.ResponseBody.Companion.toResponseBody
 
 class ClientTest {
     private val base = "https://api.test/gateway"
-    private fun mock(handler: (Request) -> Response) = OkHttpClient.Builder()
-        .addInterceptor { handler(it.request()) }.build()
-
-    private fun Request.reply(json: String = "{}", status: Int = 200) = Response.Builder()
-        .request(this).protocol(Protocol.HTTP_1_1).code(status).message("test")
-        .body(json.toResponseBody()).build()
 
     @Test fun rejectServiceCredentialsBeforeTransport() = runBlocking {
         val client = mock { error("Unexpected transport call") }
@@ -24,8 +16,7 @@ class ClientTest {
 
     @Test fun readErrorDetailsAndBackoff() = runBlocking {
         val client = mock {
-            it.reply("""{"message":"slow","details":[{"reason":"LIMIT"}]}""", 429)
-                .newBuilder().header("Retry-After", "10").build()
+            Reply("""{"message":"slow","details":[{"reason":"LIMIT"}]}""", 429, "Retry-After" to "10")
         }
         val http = ServiceHttp(base, { "user" }, client)
         val error = assertFailsWith<HttpError> { http.request<Unit>("GET", "/test") }
@@ -35,29 +26,29 @@ class ClientTest {
     }
 
     @Test fun repeatTagsAndReadNextPage() = runBlocking {
-        lateinit var request: Request
+        lateinit var request: Sent
         val client = MurmurClient(base, { "user" }, mock {
             request = it
-            it.reply("""{"nextPageToken":"next","future":true}""")
+            Reply("""{"nextPageToken":"next","future":true}""")
         })
         val page = client.listPosts(ListPostsRequest(tags = listOf("x y", "z")))
         assertEquals("next", page.nextPageToken)
-        assertEquals(listOf("x y", "z"), request.url.queryParameterValues("tags"))
+        assertEquals(listOf("x y", "z"), request.url.parameters.getAll("tags"))
     }
 
     @Test fun feedMergesPagesAndResolvesDistinctKeys() = runBlocking {
-        val requests = mutableListOf<Request>()
+        val requests = mutableListOf<Sent>()
         val feed = MurmurFeed(MurmurClient(base, { "user" }, mock {
             requests += it
-            if (requests.size == 1) it.reply("""{"posts":[{"id":"1"}],"nextPageToken":"x"}""")
-            else it.reply("""{"posts":[{"id":"1","content":{"attachments":[{"key":"a"}]}},{"id":"2","content":{"attachments":[{"key":"a"},{"key":"b"}]}}]}""")
+            if (requests.size == 1) Reply("""{"posts":[{"id":"1"}],"nextPageToken":"x"}""")
+            else Reply("""{"posts":[{"id":"1","content":{"attachments":[{"key":"a"}]}},{"id":"2","content":{"attachments":[{"key":"a"},{"key":"b"}]}}]}""")
         }), ListPostsRequest(author = "u"))
         assertTrue(feed.refresh().hasMore)
         val page = feed.loadMore()
         assertFalse(page.hasMore)
         assertEquals(2, page.posts.size)
-        assertEquals("u", requests.last().url.queryParameter("author"))
-        assertEquals("x", requests.last().url.queryParameter("pageToken"))
+        assertEquals("u", requests.last().url.parameters["author"])
+        assertEquals("x", requests.last().url.parameters["pageToken"])
         assertEquals(mapOf("a" to 1), page.resolveMedia {
             assertEquals(listOf("a","b"), it)
             mapOf("a" to 1,"unknown" to 2)
@@ -68,15 +59,17 @@ class ClientTest {
         var comments = 0
         val feed = MurmurFeed(MurmurClient(base, { "user" }, mock {
             when {
-                it.url.encodedPath.endsWith("/comments") -> it.reply("""{"duplicate":${++comments > 1}}""")
-                it.method == "PUT" -> it.reply("""{"reaction":"saved","mine":true}""")
-                it.method == "DELETE" -> it.reply("""{"reaction":"saved"}""")
-                else -> it.reply("""{"posts":[{"id":"p"}]}""")
+                it.url.encodedPath.endsWith("/comments") -> Reply("""{"duplicate":${++comments > 1}}""")
+                it.method == "PUT" -> Reply("""{"reaction":"saved","mine":true}""")
+                it.method == "DELETE" -> Reply("""{"reaction":"saved"}""")
+                else -> Reply("""{"posts":[{"id":"p"}]}""")
             }
         }), ListPostsRequest(reaction = "saved"))
         feed.refresh()
         feed.react("p", "saved", true)
         repeat(2) { feed.comment("p", "id", "hello") }
+        assertFailsWith<IllegalArgumentException> { feed.comment("p", "long", "a".repeat(2_001)) }
+        feed.comment("p", "emoji", "\uD83D\uDE00".repeat(2_000))
         val post = feed.state.value.posts.single()
         assertEquals("1", post.commentCount)
         assertEquals(true, post.reactions!!.single().mine)
