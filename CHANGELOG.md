@@ -6,6 +6,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [sdk/go 0.2.0] - 2027-01-01
+
+Released as `sdk/go/v0.2.0`.
+
+### Added
+
+- sdk: `Events.AppealCreated` and `Events.AppealSettled`. Servers before `v0.6.0` do not send them.
+
+### Dependencies
+
+- sdk: murmur api 0.3.0 and event 0.3.0.
+
 ## [api 0.3.0, event 0.3.0] - 2027-01-01
 
 Released as `api/v0.3.0` and `event/v0.3.0`.

@@ -39,6 +39,10 @@ type Events struct {
 	// ReportSettled is told once of all reports of a post or a comment that
 	// were settled: those whose ReportCreated had its CaseID.
 	ReportSettled func(ctx context.Context, m event.Message[event.SettledData]) error
+	// AppealCreated is told of an appeal against a takedown, and
+	// AppealSettled of its answer: tell its author.
+	AppealCreated func(ctx context.Context, m event.Message[event.AppealData]) error
+	AppealSettled func(ctx context.Context, m event.Message[event.AppealData]) error
 }
 
 // Handle gives the event of body, whose ID is id, to the function of its
@@ -66,6 +70,10 @@ func (e Events) Handle(ctx context.Context, id string, body []byte) error {
 		return envelope.Deliver(ctx, id, body, e.ReportCreated)
 	case event.ReportSettled:
 		return envelope.Deliver(ctx, id, body, e.ReportSettled)
+	case event.AppealCreated:
+		return envelope.Deliver(ctx, id, body, e.AppealCreated)
+	case event.AppealSettled:
+		return envelope.Deliver(ctx, id, body, e.AppealSettled)
 	}
 	return nil
 }
