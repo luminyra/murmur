@@ -1,6 +1,6 @@
 # Murmur for Kotlin, Android and iOS
 
-Publish and browse posts, manage comments, reactions, subscriptions and reports.
+Publish and browse posts, manage comments, reactions, subscriptions and reports. `listTakedowns` lists what was taken down of the user, and why, and `appealTakedown` objects to one of them, once. Both need murmur v0.6.0.
 
 ## Local integration
 

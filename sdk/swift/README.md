@@ -32,6 +32,8 @@ func example(baseURL: URL, token: @escaping Murmur.AccessToken) async throws {
 
 `listPosts` 的 `tags` 逐项编码为重复查询参数。分页时使用响应中的游标或翻页令牌，保持筛选条件不变。
 
+`listTakedowns` 列出当前用户被下架的帖子和评论及理由，`appealTakedown` 对其中一条申诉，每条只能申诉一次。两者需要 murmur v0.6.0。
+
 `baseURL` 使用可信 HTTPS 地址，允许路径前缀，只有回环地址允许 HTTP。`accessToken` 在需要认证时读取当前用户的原始访问令牌，不含 `Bearer ` 前缀。不要在应用中嵌入服务密钥。默认传输使用 `URLSession` 并拒绝重定向。测试可注入 `transport`，自定义传输也需拒绝重定向。请求超过 30 秒没有收到数据会超时，长轮询另加等待时间。
 
 `Murmur.ClientError` 表示客户端校验或响应格式错误。`Murmur.HTTPError` 提供 `status`、`code`、`message`、原始 `details` 和 `retryAfter`。网络错误、取消和解码错误原样抛出。请避免记录完整响应内容。
