@@ -178,3 +178,30 @@ message Audience {
   int64 settings_revision = 6;
   int64 members_revision = 7;
 }
+
+// Takedown is a post or a comment of someone's that an operator or the app's
+// backend took down, as its author sees it.
+message Takedown {
+  // The ID of the post or the comment.
+  string id = 1;
+  string post_id = 2;
+  // Empty for a post.
+  string comment_id = 3;
+  // A copy of the post, or of the text of the comment for whom its post was.
+  PostContent content = 4;
+  // When it was taken down, and what was given as the reason.
+  google.protobuf.Timestamp time = 5;
+  string reason = 6;
+  // Unset without one.
+  Appeal appeal = 7;
+}
+
+// Appeal is what an author says against a takedown, and the answer.
+message Appeal {
+  string text = 1;
+  google.protobuf.Timestamp create_time = 2;
+  // When an operator answered; unset while it waits.
+  google.protobuf.Timestamp settle_time = 3;
+  bool granted = 4;
+  string reply = 5;
+}

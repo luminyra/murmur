@@ -1002,6 +1002,183 @@ func (x *Audience) GetMembersRevision() int64 {
 	return 0
 }
 
+// Takedown is a post or a comment of someone's that an operator or the app's
+// backend took down, as its author sees it.
+type Takedown struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the post or the comment.
+	Id     string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	PostId string `protobuf:"bytes,2,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	// Empty for a post.
+	CommentId string `protobuf:"bytes,3,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	// A copy of the post, or of the text of the comment for whom its post was.
+	Content *PostContent `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
+	// When it was taken down, and what was given as the reason.
+	Time   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=time,proto3" json:"time,omitempty"`
+	Reason string                 `protobuf:"bytes,6,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Unset without one.
+	Appeal        *Appeal `protobuf:"bytes,7,opt,name=appeal,proto3" json:"appeal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Takedown) Reset() {
+	*x = Takedown{}
+	mi := &file_murmur_v1_resources_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Takedown) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Takedown) ProtoMessage() {}
+
+func (x *Takedown) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_v1_resources_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Takedown.ProtoReflect.Descriptor instead.
+func (*Takedown) Descriptor() ([]byte, []int) {
+	return file_murmur_v1_resources_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *Takedown) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Takedown) GetPostId() string {
+	if x != nil {
+		return x.PostId
+	}
+	return ""
+}
+
+func (x *Takedown) GetCommentId() string {
+	if x != nil {
+		return x.CommentId
+	}
+	return ""
+}
+
+func (x *Takedown) GetContent() *PostContent {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *Takedown) GetTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Time
+	}
+	return nil
+}
+
+func (x *Takedown) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *Takedown) GetAppeal() *Appeal {
+	if x != nil {
+		return x.Appeal
+	}
+	return nil
+}
+
+// Appeal is what an author says against a takedown, and the answer.
+type Appeal struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Text       string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// When an operator answered; unset while it waits.
+	SettleTime    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=settle_time,json=settleTime,proto3" json:"settle_time,omitempty"`
+	Granted       bool                   `protobuf:"varint,4,opt,name=granted,proto3" json:"granted,omitempty"`
+	Reply         string                 `protobuf:"bytes,5,opt,name=reply,proto3" json:"reply,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Appeal) Reset() {
+	*x = Appeal{}
+	mi := &file_murmur_v1_resources_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Appeal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Appeal) ProtoMessage() {}
+
+func (x *Appeal) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_v1_resources_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Appeal.ProtoReflect.Descriptor instead.
+func (*Appeal) Descriptor() ([]byte, []int) {
+	return file_murmur_v1_resources_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Appeal) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *Appeal) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+func (x *Appeal) GetSettleTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SettleTime
+	}
+	return nil
+}
+
+func (x *Appeal) GetGranted() bool {
+	if x != nil {
+		return x.Granted
+	}
+	return false
+}
+
+func (x *Appeal) GetReply() string {
+	if x != nil {
+		return x.Reply
+	}
+	return ""
+}
+
 var File_murmur_v1_resources_proto protoreflect.FileDescriptor
 
 const file_murmur_v1_resources_proto_rawDesc = "" +
@@ -1082,7 +1259,24 @@ const file_murmur_v1_resources_proto_rawDesc = "" +
 	"\fmember_count\x18\x04 \x01(\x03R\vmemberCount\x12\x1a\n" +
 	"\brevision\x18\x05 \x01(\x03R\brevision\x12+\n" +
 	"\x11settings_revision\x18\x06 \x01(\x03R\x10settingsRevision\x12)\n" +
-	"\x10members_revision\x18\a \x01(\x03R\x0fmembersRevision*r\n" +
+	"\x10members_revision\x18\a \x01(\x03R\x0fmembersRevision\"\xf7\x01\n" +
+	"\bTakedown\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\apost_id\x18\x02 \x01(\tR\x06postId\x12\x1d\n" +
+	"\n" +
+	"comment_id\x18\x03 \x01(\tR\tcommentId\x120\n" +
+	"\acontent\x18\x04 \x01(\v2\x16.murmur.v1.PostContentR\acontent\x12.\n" +
+	"\x04time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12\x16\n" +
+	"\x06reason\x18\x06 \x01(\tR\x06reason\x12)\n" +
+	"\x06appeal\x18\a \x01(\v2\x11.murmur.v1.AppealR\x06appeal\"\xc6\x01\n" +
+	"\x06Appeal\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12;\n" +
+	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\x12;\n" +
+	"\vsettle_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"settleTime\x12\x18\n" +
+	"\agranted\x18\x04 \x01(\bR\agranted\x12\x14\n" +
+	"\x05reply\x18\x05 \x01(\tR\x05reply*r\n" +
 	"\n" +
 	"Visibility\x12\x1a\n" +
 	"\x16VISIBILITY_UNSPECIFIED\x10\x00\x12\x17\n" +
@@ -1116,7 +1310,7 @@ func file_murmur_v1_resources_proto_rawDescGZIP() []byte {
 }
 
 var file_murmur_v1_resources_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_murmur_v1_resources_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_murmur_v1_resources_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_murmur_v1_resources_proto_goTypes = []any{
 	(Visibility)(0),               // 0: murmur.v1.Visibility
 	(Outcome)(0),                  // 1: murmur.v1.Outcome
@@ -1131,26 +1325,33 @@ var file_murmur_v1_resources_proto_goTypes = []any{
 	(*Subscription)(nil),          // 10: murmur.v1.Subscription
 	(*Report)(nil),                // 11: murmur.v1.Report
 	(*Audience)(nil),              // 12: murmur.v1.Audience
-	nil,                           // 13: murmur.v1.PostContent.AttributesEntry
-	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
+	(*Takedown)(nil),              // 13: murmur.v1.Takedown
+	(*Appeal)(nil),                // 14: murmur.v1.Appeal
+	nil,                           // 15: murmur.v1.PostContent.AttributesEntry
+	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
 }
 var file_murmur_v1_resources_proto_depIdxs = []int32{
 	3,  // 0: murmur.v1.PostContent.attachments:type_name -> murmur.v1.Attachment
 	4,  // 1: murmur.v1.PostContent.refs:type_name -> murmur.v1.Ref
-	13, // 2: murmur.v1.PostContent.attributes:type_name -> murmur.v1.PostContent.AttributesEntry
+	15, // 2: murmur.v1.PostContent.attributes:type_name -> murmur.v1.PostContent.AttributesEntry
 	0,  // 3: murmur.v1.PostContent.visibility:type_name -> murmur.v1.Visibility
 	5,  // 4: murmur.v1.Post.content:type_name -> murmur.v1.PostContent
 	7,  // 5: murmur.v1.Post.reactions:type_name -> murmur.v1.ReactionSummary
-	14, // 6: murmur.v1.Post.create_time:type_name -> google.protobuf.Timestamp
-	14, // 7: murmur.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
-	14, // 8: murmur.v1.Subscription.create_time:type_name -> google.protobuf.Timestamp
-	14, // 9: murmur.v1.Report.create_time:type_name -> google.protobuf.Timestamp
+	16, // 6: murmur.v1.Post.create_time:type_name -> google.protobuf.Timestamp
+	16, // 7: murmur.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
+	16, // 8: murmur.v1.Subscription.create_time:type_name -> google.protobuf.Timestamp
+	16, // 9: murmur.v1.Report.create_time:type_name -> google.protobuf.Timestamp
 	2,  // 10: murmur.v1.Audience.posting:type_name -> murmur.v1.Posting
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	5,  // 11: murmur.v1.Takedown.content:type_name -> murmur.v1.PostContent
+	16, // 12: murmur.v1.Takedown.time:type_name -> google.protobuf.Timestamp
+	14, // 13: murmur.v1.Takedown.appeal:type_name -> murmur.v1.Appeal
+	16, // 14: murmur.v1.Appeal.create_time:type_name -> google.protobuf.Timestamp
+	16, // 15: murmur.v1.Appeal.settle_time:type_name -> google.protobuf.Timestamp
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_murmur_v1_resources_proto_init() }
@@ -1164,7 +1365,7 @@ func file_murmur_v1_resources_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_murmur_v1_resources_proto_rawDesc), len(file_murmur_v1_resources_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

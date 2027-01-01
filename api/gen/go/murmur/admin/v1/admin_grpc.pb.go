@@ -46,6 +46,9 @@ const (
 	AdminService_GetCase_FullMethodName          = "/murmur.admin.v1.AdminService/GetCase"
 	AdminService_ListCaseReports_FullMethodName  = "/murmur.admin.v1.AdminService/ListCaseReports"
 	AdminService_SettleCase_FullMethodName       = "/murmur.admin.v1.AdminService/SettleCase"
+	AdminService_ListAppeals_FullMethodName      = "/murmur.admin.v1.AdminService/ListAppeals"
+	AdminService_GetAppeal_FullMethodName        = "/murmur.admin.v1.AdminService/GetAppeal"
+	AdminService_SettleAppeal_FullMethodName     = "/murmur.admin.v1.AdminService/SettleAppeal"
 	AdminService_GetUserActivity_FullMethodName  = "/murmur.admin.v1.AdminService/GetUserActivity"
 	AdminService_ListUserReports_FullMethodName  = "/murmur.admin.v1.AdminService/ListUserReports"
 	AdminService_ListAuditEvents_FullMethodName  = "/murmur.admin.v1.AdminService/ListAuditEvents"
@@ -165,6 +168,18 @@ type AdminServiceClient interface {
 	// takes down what was reported. Settling a case again the same way changes
 	// nothing, and another way fails with MURMUR_CASE_SETTLED. Admins only.
 	SettleCase(ctx context.Context, in *SettleCaseRequest, opts ...grpc.CallOption) (*Case, error)
+	// ListAppeals lists the appeals of an app against takedowns that wait, or
+	// the settled ones, the latest first.
+	ListAppeals(ctx context.Context, in *ListAppealsRequest, opts ...grpc.CallOption) (*ListAppealsResponse, error)
+	// GetAppeal opens an appeal, with a copy of what was taken down. Of
+	// something that is not for everyone, an admin's call is recorded as
+	// appeal.read, and a viewer's opens nothing.
+	GetAppeal(ctx context.Context, in *GetAppealRequest, opts ...grpc.CallOption) (*Appeal, error)
+	// SettleAppeal answers an appeal, which its author reads. It brings nothing
+	// back: of a granted one, the author may post again. Settling it again the
+	// same way changes nothing, and the other way fails with
+	// MURMUR_APPEAL_SETTLED. Admins only.
+	SettleAppeal(ctx context.Context, in *SettleAppealRequest, opts ...grpc.CallOption) (*Appeal, error)
 	// GetUserActivity returns what one user did in an app: counts, and the
 	// latest of each, as the lists have them. It is all empty of someone
 	// murmur never heard of.
@@ -457,6 +472,36 @@ func (c *adminServiceClient) SettleCase(ctx context.Context, in *SettleCaseReque
 	return out, nil
 }
 
+func (c *adminServiceClient) ListAppeals(ctx context.Context, in *ListAppealsRequest, opts ...grpc.CallOption) (*ListAppealsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAppealsResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListAppeals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) GetAppeal(ctx context.Context, in *GetAppealRequest, opts ...grpc.CallOption) (*Appeal, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Appeal)
+	err := c.cc.Invoke(ctx, AdminService_GetAppeal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) SettleAppeal(ctx context.Context, in *SettleAppealRequest, opts ...grpc.CallOption) (*Appeal, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Appeal)
+	err := c.cc.Invoke(ctx, AdminService_SettleAppeal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *adminServiceClient) GetUserActivity(ctx context.Context, in *GetUserActivityRequest, opts ...grpc.CallOption) (*UserActivity, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UserActivity)
@@ -601,6 +646,18 @@ type AdminServiceServer interface {
 	// takes down what was reported. Settling a case again the same way changes
 	// nothing, and another way fails with MURMUR_CASE_SETTLED. Admins only.
 	SettleCase(context.Context, *SettleCaseRequest) (*Case, error)
+	// ListAppeals lists the appeals of an app against takedowns that wait, or
+	// the settled ones, the latest first.
+	ListAppeals(context.Context, *ListAppealsRequest) (*ListAppealsResponse, error)
+	// GetAppeal opens an appeal, with a copy of what was taken down. Of
+	// something that is not for everyone, an admin's call is recorded as
+	// appeal.read, and a viewer's opens nothing.
+	GetAppeal(context.Context, *GetAppealRequest) (*Appeal, error)
+	// SettleAppeal answers an appeal, which its author reads. It brings nothing
+	// back: of a granted one, the author may post again. Settling it again the
+	// same way changes nothing, and the other way fails with
+	// MURMUR_APPEAL_SETTLED. Admins only.
+	SettleAppeal(context.Context, *SettleAppealRequest) (*Appeal, error)
 	// GetUserActivity returns what one user did in an app: counts, and the
 	// latest of each, as the lists have them. It is all empty of someone
 	// murmur never heard of.
@@ -703,6 +760,15 @@ func (UnimplementedAdminServiceServer) ListCaseReports(context.Context, *ListCas
 }
 func (UnimplementedAdminServiceServer) SettleCase(context.Context, *SettleCaseRequest) (*Case, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SettleCase not implemented")
+}
+func (UnimplementedAdminServiceServer) ListAppeals(context.Context, *ListAppealsRequest) (*ListAppealsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAppeals not implemented")
+}
+func (UnimplementedAdminServiceServer) GetAppeal(context.Context, *GetAppealRequest) (*Appeal, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAppeal not implemented")
+}
+func (UnimplementedAdminServiceServer) SettleAppeal(context.Context, *SettleAppealRequest) (*Appeal, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SettleAppeal not implemented")
 }
 func (UnimplementedAdminServiceServer) GetUserActivity(context.Context, *GetUserActivityRequest) (*UserActivity, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUserActivity not implemented")
@@ -1220,6 +1286,60 @@ func _AdminService_SettleCase_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AdminService_ListAppeals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAppealsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListAppeals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListAppeals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListAppeals(ctx, req.(*ListAppealsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_GetAppeal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAppealRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).GetAppeal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_GetAppeal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).GetAppeal(ctx, req.(*GetAppealRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_SettleAppeal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SettleAppealRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).SettleAppeal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_SettleAppeal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).SettleAppeal(ctx, req.(*SettleAppealRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AdminService_GetUserActivity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetUserActivityRequest)
 	if err := dec(in); err != nil {
@@ -1388,6 +1508,18 @@ var AdminService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SettleCase",
 			Handler:    _AdminService_SettleCase_Handler,
+		},
+		{
+			MethodName: "ListAppeals",
+			Handler:    _AdminService_ListAppeals_Handler,
+		},
+		{
+			MethodName: "GetAppeal",
+			Handler:    _AdminService_GetAppeal_Handler,
+		},
+		{
+			MethodName: "SettleAppeal",
+			Handler:    _AdminService_SettleAppeal_Handler,
 		},
 		{
 			MethodName: "GetUserActivity",

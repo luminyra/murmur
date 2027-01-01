@@ -127,6 +127,27 @@ service FeedService {
     option (trans.v1.access) = {};
   }
 
+  // ListTakedowns lists what an operator or the app's backend took down of
+  // the caller's, the latest first, with their appeals. murmur keeps a copy
+  // of it, in an app that takes reports, as long as settled reports.
+  rpc ListTakedowns(ListTakedownsRequest) returns (ListTakedownsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/feed/takedowns"};
+    option (trans.v1.access) = {};
+  }
+
+  // AppealTakedown objects to one of them, once: another appeal fails with
+  // MURMUR_APPEALED. Operators answer it. What was taken down does not come
+  // back; its author may post it again when the appeal is granted.
+  rpc AppealTakedown(AppealTakedownRequest) returns (Takedown) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/feed/takedowns/{id}:appeal"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
   // Subscribe adds an author to those whose posts the caller's following
   // list holds. It needs subscriptions = "users" in the app's
   // configuration, and fails with MURMUR_SUBSCRIPTIONS_BY_BACKEND
@@ -345,4 +366,21 @@ message ListSubscribersResponse {
 
 message GetPersonRequest {
   string user_id = 1;
+}
+
+message ListTakedownsRequest {
+  // At most 100; zero is 20.
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListTakedownsResponse {
+  repeated Takedown takedowns = 1;
+  string next_page_token = 2;
+}
+
+message AppealTakedownRequest {
+  string id = 1;
+  // Why it broke no rule: 1 to 1000 characters.
+  string text = 2;
 }

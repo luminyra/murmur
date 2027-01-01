@@ -2344,9 +2344,11 @@ type Overview struct {
 	OpenCaseCount   int64 `protobuf:"varint,2,opt,name=open_case_count,json=openCaseCount,proto3" json:"open_case_count,omitempty"`
 	OpenReportCount int64 `protobuf:"varint,3,opt,name=open_report_count,json=openReportCount,proto3" json:"open_report_count,omitempty"`
 	// The last 10.
-	Takedowns     []*Takedown `protobuf:"bytes,4,rep,name=takedowns,proto3" json:"takedowns,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Takedowns []*Takedown `protobuf:"bytes,4,rep,name=takedowns,proto3" json:"takedowns,omitempty"`
+	// The appeals that wait, counted up to 10,000.
+	OpenAppealCount int64 `protobuf:"varint,5,opt,name=open_appeal_count,json=openAppealCount,proto3" json:"open_appeal_count,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Overview) Reset() {
@@ -2405,6 +2407,13 @@ func (x *Overview) GetTakedowns() []*Takedown {
 		return x.Takedowns
 	}
 	return nil
+}
+
+func (x *Overview) GetOpenAppealCount() int64 {
+	if x != nil {
+		return x.OpenAppealCount
+	}
+	return 0
 }
 
 // DayCount is what was made on a day, deleted since or not.
@@ -5020,6 +5029,469 @@ func (x *AuditEvent) GetClientIp() string {
 	return ""
 }
 
+type ListAppealsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	AppId string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// At most 100; zero is 20.
+	PageSize  int32  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// The settled ones, in place of those that wait.
+	Settled       bool `protobuf:"varint,4,opt,name=settled,proto3" json:"settled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAppealsRequest) Reset() {
+	*x = ListAppealsRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAppealsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAppealsRequest) ProtoMessage() {}
+
+func (x *ListAppealsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAppealsRequest.ProtoReflect.Descriptor instead.
+func (*ListAppealsRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *ListAppealsRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *ListAppealsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListAppealsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListAppealsRequest) GetSettled() bool {
+	if x != nil {
+		return x.Settled
+	}
+	return false
+}
+
+type ListAppealsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Texts of what was taken down are cut to 280 characters.
+	Appeals       []*Appeal `protobuf:"bytes,1,rep,name=appeals,proto3" json:"appeals,omitempty"`
+	NextPageToken string    `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAppealsResponse) Reset() {
+	*x = ListAppealsResponse{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAppealsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAppealsResponse) ProtoMessage() {}
+
+func (x *ListAppealsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAppealsResponse.ProtoReflect.Descriptor instead.
+func (*ListAppealsResponse) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *ListAppealsResponse) GetAppeals() []*Appeal {
+	if x != nil {
+		return x.Appeals
+	}
+	return nil
+}
+
+func (x *ListAppealsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+type GetAppealRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAppealRequest) Reset() {
+	*x = GetAppealRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAppealRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAppealRequest) ProtoMessage() {}
+
+func (x *GetAppealRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAppealRequest.ProtoReflect.Descriptor instead.
+func (*GetAppealRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *GetAppealRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *GetAppealRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// Appeal is what an author says against a takedown of something of theirs.
+type Appeal struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the post or the comment.
+	Id      string  `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Subject Subject `protobuf:"varint,2,opt,name=subject,proto3,enum=murmur.admin.v1.Subject" json:"subject,omitempty"`
+	PostId  string  `protobuf:"bytes,3,opt,name=post_id,json=postId,proto3" json:"post_id,omitempty"`
+	// Empty for a post.
+	CommentId string `protobuf:"bytes,4,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	Author    string `protobuf:"bytes,5,opt,name=author,proto3" json:"author,omitempty"`
+	// A copy of the post, or of the text of the comment, as it was when it was
+	// taken down.
+	Content *v1.PostContent `protobuf:"bytes,6,opt,name=content,proto3" json:"content,omitempty"`
+	// UNTIL_OPENED, NEEDS_ADMIN, or nothing. The text of the appeal is left out
+	// with the content, which it may quote.
+	Withheld          Withheld               `protobuf:"varint,7,opt,name=withheld,proto3,enum=murmur.admin.v1.Withheld" json:"withheld,omitempty"`
+	TextCut           bool                   `protobuf:"varint,8,opt,name=text_cut,json=textCut,proto3" json:"text_cut,omitempty"`
+	SubjectCreateTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=subject_create_time,json=subjectCreateTime,proto3" json:"subject_create_time,omitempty"`
+	// How it was taken down.
+	Takedown   *Settlement            `protobuf:"bytes,10,opt,name=takedown,proto3" json:"takedown,omitempty"`
+	Text       string                 `protobuf:"bytes,11,opt,name=text,proto3" json:"text,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// Unset while it waits.
+	Answer        *AppealAnswer `protobuf:"bytes,13,opt,name=answer,proto3" json:"answer,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Appeal) Reset() {
+	*x = Appeal{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Appeal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Appeal) ProtoMessage() {}
+
+func (x *Appeal) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Appeal.ProtoReflect.Descriptor instead.
+func (*Appeal) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *Appeal) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Appeal) GetSubject() Subject {
+	if x != nil {
+		return x.Subject
+	}
+	return Subject_SUBJECT_UNSPECIFIED
+}
+
+func (x *Appeal) GetPostId() string {
+	if x != nil {
+		return x.PostId
+	}
+	return ""
+}
+
+func (x *Appeal) GetCommentId() string {
+	if x != nil {
+		return x.CommentId
+	}
+	return ""
+}
+
+func (x *Appeal) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *Appeal) GetContent() *v1.PostContent {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *Appeal) GetWithheld() Withheld {
+	if x != nil {
+		return x.Withheld
+	}
+	return Withheld_WITHHELD_UNSPECIFIED
+}
+
+func (x *Appeal) GetTextCut() bool {
+	if x != nil {
+		return x.TextCut
+	}
+	return false
+}
+
+func (x *Appeal) GetSubjectCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SubjectCreateTime
+	}
+	return nil
+}
+
+func (x *Appeal) GetTakedown() *Settlement {
+	if x != nil {
+		return x.Takedown
+	}
+	return nil
+}
+
+func (x *Appeal) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *Appeal) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+func (x *Appeal) GetAnswer() *AppealAnswer {
+	if x != nil {
+		return x.Answer
+	}
+	return nil
+}
+
+// AppealAnswer is how an appeal was settled.
+type AppealAnswer struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Granted bool                   `protobuf:"varint,1,opt,name=granted,proto3" json:"granted,omitempty"`
+	Reply   string                 `protobuf:"bytes,2,opt,name=reply,proto3" json:"reply,omitempty"`
+	Time    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=time,proto3" json:"time,omitempty"`
+	// The operator.
+	ActorId       string `protobuf:"bytes,4,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppealAnswer) Reset() {
+	*x = AppealAnswer{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppealAnswer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppealAnswer) ProtoMessage() {}
+
+func (x *AppealAnswer) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppealAnswer.ProtoReflect.Descriptor instead.
+func (*AppealAnswer) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *AppealAnswer) GetGranted() bool {
+	if x != nil {
+		return x.Granted
+	}
+	return false
+}
+
+func (x *AppealAnswer) GetReply() string {
+	if x != nil {
+		return x.Reply
+	}
+	return ""
+}
+
+func (x *AppealAnswer) GetTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Time
+	}
+	return nil
+}
+
+func (x *AppealAnswer) GetActorId() string {
+	if x != nil {
+		return x.ActorId
+	}
+	return ""
+}
+
+type SettleAppealRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	AppId   string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	Id      string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Granted bool                   `protobuf:"varint,3,opt,name=granted,proto3" json:"granted,omitempty"`
+	// What the author reads: 1 to 500 characters.
+	Reply         string `protobuf:"bytes,4,opt,name=reply,proto3" json:"reply,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettleAppealRequest) Reset() {
+	*x = SettleAppealRequest{}
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettleAppealRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettleAppealRequest) ProtoMessage() {}
+
+func (x *SettleAppealRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_murmur_admin_v1_admin_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettleAppealRequest.ProtoReflect.Descriptor instead.
+func (*SettleAppealRequest) Descriptor() ([]byte, []int) {
+	return file_murmur_admin_v1_admin_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *SettleAppealRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *SettleAppealRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SettleAppealRequest) GetGranted() bool {
+	if x != nil {
+		return x.Granted
+	}
+	return false
+}
+
+func (x *SettleAppealRequest) GetReply() string {
+	if x != nil {
+		return x.Reply
+	}
+	return ""
+}
+
 var File_murmur_admin_v1_admin_proto protoreflect.FileDescriptor
 
 const file_murmur_admin_v1_admin_proto_rawDesc = "" +
@@ -5162,12 +5634,13 @@ const file_murmur_admin_v1_admin_proto_rawDesc = "" +
 	"\x05actor\x18\x02 \x01(\x0e2\x16.murmur.admin.v1.ActorR\x05actor\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\"+\n" +
 	"\x12GetOverviewRequest\x12\x15\n" +
-	"\x06app_id\x18\x01 \x01(\tR\x05appId\"\xc6\x01\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\"\xf2\x01\n" +
 	"\bOverview\x12-\n" +
 	"\x04days\x18\x01 \x03(\v2\x19.murmur.admin.v1.DayCountR\x04days\x12&\n" +
 	"\x0fopen_case_count\x18\x02 \x01(\x03R\ropenCaseCount\x12*\n" +
 	"\x11open_report_count\x18\x03 \x01(\x03R\x0fopenReportCount\x127\n" +
-	"\ttakedowns\x18\x04 \x03(\v2\x19.murmur.admin.v1.TakedownR\ttakedowns\"b\n" +
+	"\ttakedowns\x18\x04 \x03(\v2\x19.murmur.admin.v1.TakedownR\ttakedowns\x12*\n" +
+	"\x11open_appeal_count\x18\x05 \x01(\x03R\x0fopenAppealCount\"b\n" +
 	"\bDayCount\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12\x1d\n" +
 	"\n" +
@@ -5422,7 +5895,46 @@ const file_murmur_admin_v1_admin_proto_rawDesc = "" +
 	"\tclient_ip\x18\f \x01(\tR\bclientIp\x1a=\n" +
 	"\x0fAttributesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*z\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x81\x01\n" +
+	"\x12ListAppealsRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x18\n" +
+	"\asettled\x18\x04 \x01(\bR\asettled\"p\n" +
+	"\x13ListAppealsResponse\x121\n" +
+	"\aappeals\x18\x01 \x03(\v2\x17.murmur.admin.v1.AppealR\aappeals\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"9\n" +
+	"\x10GetAppealRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\"\xad\x04\n" +
+	"\x06Appeal\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x122\n" +
+	"\asubject\x18\x02 \x01(\x0e2\x18.murmur.admin.v1.SubjectR\asubject\x12\x17\n" +
+	"\apost_id\x18\x03 \x01(\tR\x06postId\x12\x1d\n" +
+	"\n" +
+	"comment_id\x18\x04 \x01(\tR\tcommentId\x12\x16\n" +
+	"\x06author\x18\x05 \x01(\tR\x06author\x120\n" +
+	"\acontent\x18\x06 \x01(\v2\x16.murmur.v1.PostContentR\acontent\x125\n" +
+	"\bwithheld\x18\a \x01(\x0e2\x19.murmur.admin.v1.WithheldR\bwithheld\x12\x19\n" +
+	"\btext_cut\x18\b \x01(\bR\atextCut\x12J\n" +
+	"\x13subject_create_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x11subjectCreateTime\x127\n" +
+	"\btakedown\x18\n" +
+	" \x01(\v2\x1b.murmur.admin.v1.SettlementR\btakedown\x12\x12\n" +
+	"\x04text\x18\v \x01(\tR\x04text\x12;\n" +
+	"\vcreate_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\x125\n" +
+	"\x06answer\x18\r \x01(\v2\x1d.murmur.admin.v1.AppealAnswerR\x06answer\"\x89\x01\n" +
+	"\fAppealAnswer\x12\x18\n" +
+	"\agranted\x18\x01 \x01(\bR\agranted\x12\x14\n" +
+	"\x05reply\x18\x02 \x01(\tR\x05reply\x12.\n" +
+	"\x04time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12\x19\n" +
+	"\bactor_id\x18\x04 \x01(\tR\aactorId\"l\n" +
+	"\x13SettleAppealRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x18\n" +
+	"\agranted\x18\x03 \x01(\bR\agranted\x12\x14\n" +
+	"\x05reply\x18\x04 \x01(\tR\x05reply*z\n" +
 	"\fWordListMode\x12\x1e\n" +
 	"\x1aWORD_LIST_MODE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12WORD_LIST_MODE_OFF\x10\x01\x12\x17\n" +
@@ -5455,7 +5967,7 @@ const file_murmur_admin_v1_admin_proto_rawDesc = "" +
 	"Resolution\x12\x1a\n" +
 	"\x16RESOLUTION_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14RESOLUTION_DISMISSED\x10\x01\x12\x19\n" +
-	"\x15RESOLUTION_TAKEN_DOWN\x10\x022\xd2\x1f\n" +
+	"\x15RESOLUTION_TAKEN_DOWN\x10\x022\xea\"\n" +
 	"\fAdminService\x12p\n" +
 	"\vGetOperator\x12#.murmur.admin.v1.GetOperatorRequest\x1a\x19.murmur.admin.v1.Operator\"!\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/admin/operator\x90\x02\x01\x12n\n" +
 	"\bListApps\x12 .murmur.admin.v1.ListAppsRequest\x1a!.murmur.admin.v1.ListAppsResponse\"\x1d\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/admin/apps\x90\x02\x01\x12n\n" +
@@ -5487,7 +5999,10 @@ const file_murmur_admin_v1_admin_proto_rawDesc = "" +
 	"\aGetCase\x12\x1f.murmur.admin.v1.GetCaseRequest\x1a\x15.murmur.admin.v1.Case\"1\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02$\x12\"/v1/admin/apps/{app_id}/cases/{id}\x90\x02\x02\x12\xa4\x01\n" +
 	"\x0fListCaseReports\x12'.murmur.admin.v1.ListCaseReportsRequest\x1a(.murmur.admin.v1.ListCaseReportsResponse\">\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x021\x12//v1/admin/apps/{app_id}/cases/{case_id}/reports\x90\x02\x02\x12\x84\x01\n" +
 	"\n" +
-	"SettleCase\x12\".murmur.admin.v1.SettleCaseRequest\x1a\x15.murmur.admin.v1.Case\";\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02.:\x01*\")/v1/admin/apps/{app_id}/cases/{id}:settle\x90\x02\x02\x12\x9a\x01\n" +
+	"SettleCase\x12\".murmur.admin.v1.SettleCaseRequest\x1a\x15.murmur.admin.v1.Case\";\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02.:\x01*\")/v1/admin/apps/{app_id}/cases/{id}:settle\x90\x02\x02\x12\x88\x01\n" +
+	"\vListAppeals\x12#.murmur.admin.v1.ListAppealsRequest\x1a$.murmur.admin.v1.ListAppealsResponse\".\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02!\x12\x1f/v1/admin/apps/{app_id}/appeals\x90\x02\x01\x12|\n" +
+	"\tGetAppeal\x12!.murmur.admin.v1.GetAppealRequest\x1a\x17.murmur.admin.v1.Appeal\"3\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02&\x12$/v1/admin/apps/{app_id}/appeals/{id}\x90\x02\x02\x12\x8c\x01\n" +
+	"\fSettleAppeal\x12$.murmur.admin.v1.SettleAppealRequest\x1a\x17.murmur.admin.v1.Appeal\"=\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x020:\x01*\"+/v1/admin/apps/{app_id}/appeals/{id}:settle\x90\x02\x02\x12\x9a\x01\n" +
 	"\x0fGetUserActivity\x12'.murmur.admin.v1.GetUserActivityRequest\x1a\x1d.murmur.admin.v1.UserActivity\"?\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x022\x120/v1/admin/apps/{app_id}/users/{user_id}/activity\x90\x02\x01\x12\xa4\x01\n" +
 	"\x0fListUserReports\x12'.murmur.admin.v1.ListUserReportsRequest\x1a(.murmur.admin.v1.ListUserReportsResponse\">\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x021\x12//v1/admin/apps/{app_id}/users/{user_id}/reports\x90\x02\x02\x12\x84\x01\n" +
 	"\x0fListAuditEvents\x12'.murmur.admin.v1.ListAuditEventsRequest\x1a(.murmur.admin.v1.ListAuditEventsResponse\"\x1e\x9a\xff\x1a\x00\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/admin/audit\x90\x02\x01B?Z=github.com/luminyra/murmur/api/gen/go/murmur/admin/v1;adminv1b\x06proto3"
@@ -5505,7 +6020,7 @@ func file_murmur_admin_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_murmur_admin_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_murmur_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
+var file_murmur_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 76)
 var file_murmur_admin_v1_admin_proto_goTypes = []any{
 	(WordListMode)(0),                // 0: murmur.admin.v1.WordListMode
 	(Subject)(0),                     // 1: murmur.admin.v1.Subject
@@ -5578,22 +6093,28 @@ var file_murmur_admin_v1_admin_proto_goTypes = []any{
 	(*ListAuditEventsRequest)(nil),   // 68: murmur.admin.v1.ListAuditEventsRequest
 	(*ListAuditEventsResponse)(nil),  // 69: murmur.admin.v1.ListAuditEventsResponse
 	(*AuditEvent)(nil),               // 70: murmur.admin.v1.AuditEvent
-	nil,                              // 71: murmur.admin.v1.WebhookSettings.SettingsEntry
-	nil,                              // 72: murmur.admin.v1.WebhookSettings.SecretHintsEntry
-	nil,                              // 73: murmur.admin.v1.SaveWebhookRequest.SettingsEntry
-	nil,                              // 74: murmur.admin.v1.SaveWebhookRequest.SecretsEntry
-	nil,                              // 75: murmur.admin.v1.AuditEvent.AttributesEntry
-	(*timestamppb.Timestamp)(nil),    // 76: google.protobuf.Timestamp
-	(*v1.PostContent)(nil),           // 77: murmur.v1.PostContent
-	(*v1.ReactionSummary)(nil),       // 78: murmur.v1.ReactionSummary
-	(v1.Visibility)(0),               // 79: murmur.v1.Visibility
+	(*ListAppealsRequest)(nil),       // 71: murmur.admin.v1.ListAppealsRequest
+	(*ListAppealsResponse)(nil),      // 72: murmur.admin.v1.ListAppealsResponse
+	(*GetAppealRequest)(nil),         // 73: murmur.admin.v1.GetAppealRequest
+	(*Appeal)(nil),                   // 74: murmur.admin.v1.Appeal
+	(*AppealAnswer)(nil),             // 75: murmur.admin.v1.AppealAnswer
+	(*SettleAppealRequest)(nil),      // 76: murmur.admin.v1.SettleAppealRequest
+	nil,                              // 77: murmur.admin.v1.WebhookSettings.SettingsEntry
+	nil,                              // 78: murmur.admin.v1.WebhookSettings.SecretHintsEntry
+	nil,                              // 79: murmur.admin.v1.SaveWebhookRequest.SettingsEntry
+	nil,                              // 80: murmur.admin.v1.SaveWebhookRequest.SecretsEntry
+	nil,                              // 81: murmur.admin.v1.AuditEvent.AttributesEntry
+	(*timestamppb.Timestamp)(nil),    // 82: google.protobuf.Timestamp
+	(*v1.PostContent)(nil),           // 83: murmur.v1.PostContent
+	(*v1.ReactionSummary)(nil),       // 84: murmur.v1.ReactionSummary
+	(v1.Visibility)(0),               // 85: murmur.v1.Visibility
 }
 var file_murmur_admin_v1_admin_proto_depIdxs = []int32{
 	10,  // 0: murmur.admin.v1.ListAppsResponse.apps:type_name -> murmur.admin.v1.App
 	10,  // 1: murmur.admin.v1.AppSettings.app:type_name -> murmur.admin.v1.App
 	12,  // 2: murmur.admin.v1.AppSettings.rules:type_name -> murmur.admin.v1.AppRules
-	76,  // 3: murmur.admin.v1.AppSettings.create_time:type_name -> google.protobuf.Timestamp
-	76,  // 4: murmur.admin.v1.AppSettings.update_time:type_name -> google.protobuf.Timestamp
+	82,  // 3: murmur.admin.v1.AppSettings.create_time:type_name -> google.protobuf.Timestamp
+	82,  // 4: murmur.admin.v1.AppSettings.update_time:type_name -> google.protobuf.Timestamp
 	13,  // 5: murmur.admin.v1.AppRules.reactions:type_name -> murmur.admin.v1.ReactionKind
 	14,  // 6: murmur.admin.v1.AppRules.limits:type_name -> murmur.admin.v1.Limits
 	15,  // 7: murmur.admin.v1.Limits.posts:type_name -> murmur.admin.v1.Rate
@@ -5603,138 +6124,153 @@ var file_murmur_admin_v1_admin_proto_depIdxs = []int32{
 	15,  // 11: murmur.admin.v1.Limits.reports:type_name -> murmur.admin.v1.Rate
 	12,  // 12: murmur.admin.v1.UpdateAppRequest.rules:type_name -> murmur.admin.v1.AppRules
 	24,  // 13: murmur.admin.v1.ListAppKeysResponse.keys:type_name -> murmur.admin.v1.AppKey
-	76,  // 14: murmur.admin.v1.AppKey.create_time:type_name -> google.protobuf.Timestamp
+	82,  // 14: murmur.admin.v1.AppKey.create_time:type_name -> google.protobuf.Timestamp
 	24,  // 15: murmur.admin.v1.CreateAppKeyResponse.key:type_name -> murmur.admin.v1.AppKey
-	71,  // 16: murmur.admin.v1.WebhookSettings.settings:type_name -> murmur.admin.v1.WebhookSettings.SettingsEntry
-	72,  // 17: murmur.admin.v1.WebhookSettings.secret_hints:type_name -> murmur.admin.v1.WebhookSettings.SecretHintsEntry
-	76,  // 18: murmur.admin.v1.WebhookSettings.update_time:type_name -> google.protobuf.Timestamp
-	73,  // 19: murmur.admin.v1.SaveWebhookRequest.settings:type_name -> murmur.admin.v1.SaveWebhookRequest.SettingsEntry
-	74,  // 20: murmur.admin.v1.SaveWebhookRequest.secrets:type_name -> murmur.admin.v1.SaveWebhookRequest.SecretsEntry
+	77,  // 16: murmur.admin.v1.WebhookSettings.settings:type_name -> murmur.admin.v1.WebhookSettings.SettingsEntry
+	78,  // 17: murmur.admin.v1.WebhookSettings.secret_hints:type_name -> murmur.admin.v1.WebhookSettings.SecretHintsEntry
+	82,  // 18: murmur.admin.v1.WebhookSettings.update_time:type_name -> google.protobuf.Timestamp
+	79,  // 19: murmur.admin.v1.SaveWebhookRequest.settings:type_name -> murmur.admin.v1.SaveWebhookRequest.SettingsEntry
+	80,  // 20: murmur.admin.v1.SaveWebhookRequest.secrets:type_name -> murmur.admin.v1.SaveWebhookRequest.SecretsEntry
 	0,   // 21: murmur.admin.v1.WordList.mode:type_name -> murmur.admin.v1.WordListMode
-	76,  // 22: murmur.admin.v1.WordList.update_time:type_name -> google.protobuf.Timestamp
+	82,  // 22: murmur.admin.v1.WordList.update_time:type_name -> google.protobuf.Timestamp
 	0,   // 23: murmur.admin.v1.SaveWordListRequest.mode:type_name -> murmur.admin.v1.WordListMode
-	76,  // 24: murmur.admin.v1.Deletion.time:type_name -> google.protobuf.Timestamp
+	82,  // 24: murmur.admin.v1.Deletion.time:type_name -> google.protobuf.Timestamp
 	4,   // 25: murmur.admin.v1.Deletion.actor:type_name -> murmur.admin.v1.Actor
 	40,  // 26: murmur.admin.v1.Overview.days:type_name -> murmur.admin.v1.DayCount
 	41,  // 27: murmur.admin.v1.Overview.takedowns:type_name -> murmur.admin.v1.Takedown
 	1,   // 28: murmur.admin.v1.Takedown.subject:type_name -> murmur.admin.v1.Subject
-	76,  // 29: murmur.admin.v1.Takedown.time:type_name -> google.protobuf.Timestamp
+	82,  // 29: murmur.admin.v1.Takedown.time:type_name -> google.protobuf.Timestamp
 	4,   // 30: murmur.admin.v1.Takedown.actor:type_name -> murmur.admin.v1.Actor
 	2,   // 31: murmur.admin.v1.ListPostsRequest.state:type_name -> murmur.admin.v1.State
-	76,  // 32: murmur.admin.v1.ListPostsRequest.since:type_name -> google.protobuf.Timestamp
-	76,  // 33: murmur.admin.v1.ListPostsRequest.until:type_name -> google.protobuf.Timestamp
+	82,  // 32: murmur.admin.v1.ListPostsRequest.since:type_name -> google.protobuf.Timestamp
+	82,  // 33: murmur.admin.v1.ListPostsRequest.until:type_name -> google.protobuf.Timestamp
 	45,  // 34: murmur.admin.v1.ListPostsResponse.posts:type_name -> murmur.admin.v1.Post
-	77,  // 35: murmur.admin.v1.Post.content:type_name -> murmur.v1.PostContent
+	83,  // 35: murmur.admin.v1.Post.content:type_name -> murmur.v1.PostContent
 	3,   // 36: murmur.admin.v1.Post.withheld:type_name -> murmur.admin.v1.Withheld
-	78,  // 37: murmur.admin.v1.Post.reactions:type_name -> murmur.v1.ReactionSummary
-	76,  // 38: murmur.admin.v1.Post.create_time:type_name -> google.protobuf.Timestamp
+	84,  // 37: murmur.admin.v1.Post.reactions:type_name -> murmur.v1.ReactionSummary
+	82,  // 38: murmur.admin.v1.Post.create_time:type_name -> google.protobuf.Timestamp
 	2,   // 39: murmur.admin.v1.Post.state:type_name -> murmur.admin.v1.State
 	37,  // 40: murmur.admin.v1.Post.deletion:type_name -> murmur.admin.v1.Deletion
 	52,  // 41: murmur.admin.v1.ListPostCommentsResponse.comments:type_name -> murmur.admin.v1.Comment
 	2,   // 42: murmur.admin.v1.ListCommentsRequest.state:type_name -> murmur.admin.v1.State
-	76,  // 43: murmur.admin.v1.ListCommentsRequest.since:type_name -> google.protobuf.Timestamp
-	76,  // 44: murmur.admin.v1.ListCommentsRequest.until:type_name -> google.protobuf.Timestamp
+	82,  // 43: murmur.admin.v1.ListCommentsRequest.since:type_name -> google.protobuf.Timestamp
+	82,  // 44: murmur.admin.v1.ListCommentsRequest.until:type_name -> google.protobuf.Timestamp
 	52,  // 45: murmur.admin.v1.ListCommentsResponse.comments:type_name -> murmur.admin.v1.Comment
 	3,   // 46: murmur.admin.v1.Comment.withheld:type_name -> murmur.admin.v1.Withheld
-	76,  // 47: murmur.admin.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
-	79,  // 48: murmur.admin.v1.Comment.visibility:type_name -> murmur.v1.Visibility
+	82,  // 47: murmur.admin.v1.Comment.create_time:type_name -> google.protobuf.Timestamp
+	85,  // 48: murmur.admin.v1.Comment.visibility:type_name -> murmur.v1.Visibility
 	2,   // 49: murmur.admin.v1.Comment.state:type_name -> murmur.admin.v1.State
 	37,  // 50: murmur.admin.v1.Comment.deletion:type_name -> murmur.admin.v1.Deletion
 	57,  // 51: murmur.admin.v1.ListCasesResponse.cases:type_name -> murmur.admin.v1.Case
 	1,   // 52: murmur.admin.v1.Case.subject:type_name -> murmur.admin.v1.Subject
-	77,  // 53: murmur.admin.v1.Case.content:type_name -> murmur.v1.PostContent
+	83,  // 53: murmur.admin.v1.Case.content:type_name -> murmur.v1.PostContent
 	3,   // 54: murmur.admin.v1.Case.withheld:type_name -> murmur.admin.v1.Withheld
-	76,  // 55: murmur.admin.v1.Case.subject_create_time:type_name -> google.protobuf.Timestamp
+	82,  // 55: murmur.admin.v1.Case.subject_create_time:type_name -> google.protobuf.Timestamp
 	2,   // 56: murmur.admin.v1.Case.subject_state:type_name -> murmur.admin.v1.State
 	58,  // 57: murmur.admin.v1.Case.kinds:type_name -> murmur.admin.v1.KindCount
-	76,  // 58: murmur.admin.v1.Case.first_report_time:type_name -> google.protobuf.Timestamp
-	76,  // 59: murmur.admin.v1.Case.last_report_time:type_name -> google.protobuf.Timestamp
+	82,  // 58: murmur.admin.v1.Case.first_report_time:type_name -> google.protobuf.Timestamp
+	82,  // 59: murmur.admin.v1.Case.last_report_time:type_name -> google.protobuf.Timestamp
 	59,  // 60: murmur.admin.v1.Case.settlement:type_name -> murmur.admin.v1.Settlement
 	5,   // 61: murmur.admin.v1.Settlement.resolution:type_name -> murmur.admin.v1.Resolution
-	76,  // 62: murmur.admin.v1.Settlement.time:type_name -> google.protobuf.Timestamp
+	82,  // 62: murmur.admin.v1.Settlement.time:type_name -> google.protobuf.Timestamp
 	4,   // 63: murmur.admin.v1.Settlement.actor:type_name -> murmur.admin.v1.Actor
 	62,  // 64: murmur.admin.v1.ListCaseReportsResponse.reports:type_name -> murmur.admin.v1.Report
-	76,  // 65: murmur.admin.v1.Report.create_time:type_name -> google.protobuf.Timestamp
+	82,  // 65: murmur.admin.v1.Report.create_time:type_name -> google.protobuf.Timestamp
 	1,   // 66: murmur.admin.v1.Report.subject:type_name -> murmur.admin.v1.Subject
 	5,   // 67: murmur.admin.v1.Report.resolution:type_name -> murmur.admin.v1.Resolution
 	3,   // 68: murmur.admin.v1.Report.note_withheld:type_name -> murmur.admin.v1.Withheld
 	5,   // 69: murmur.admin.v1.SettleCaseRequest.resolution:type_name -> murmur.admin.v1.Resolution
-	76,  // 70: murmur.admin.v1.UserActivity.delete_time:type_name -> google.protobuf.Timestamp
+	82,  // 70: murmur.admin.v1.UserActivity.delete_time:type_name -> google.protobuf.Timestamp
 	45,  // 71: murmur.admin.v1.UserActivity.posts:type_name -> murmur.admin.v1.Post
 	52,  // 72: murmur.admin.v1.UserActivity.comments:type_name -> murmur.admin.v1.Comment
 	62,  // 73: murmur.admin.v1.UserActivity.reports:type_name -> murmur.admin.v1.Report
 	57,  // 74: murmur.admin.v1.UserActivity.cases:type_name -> murmur.admin.v1.Case
 	62,  // 75: murmur.admin.v1.ListUserReportsResponse.reports:type_name -> murmur.admin.v1.Report
-	76,  // 76: murmur.admin.v1.ListAuditEventsRequest.since:type_name -> google.protobuf.Timestamp
-	76,  // 77: murmur.admin.v1.ListAuditEventsRequest.until:type_name -> google.protobuf.Timestamp
+	82,  // 76: murmur.admin.v1.ListAuditEventsRequest.since:type_name -> google.protobuf.Timestamp
+	82,  // 77: murmur.admin.v1.ListAuditEventsRequest.until:type_name -> google.protobuf.Timestamp
 	70,  // 78: murmur.admin.v1.ListAuditEventsResponse.events:type_name -> murmur.admin.v1.AuditEvent
-	76,  // 79: murmur.admin.v1.AuditEvent.time:type_name -> google.protobuf.Timestamp
-	75,  // 80: murmur.admin.v1.AuditEvent.attributes:type_name -> murmur.admin.v1.AuditEvent.AttributesEntry
-	6,   // 81: murmur.admin.v1.AdminService.GetOperator:input_type -> murmur.admin.v1.GetOperatorRequest
-	8,   // 82: murmur.admin.v1.AdminService.ListApps:input_type -> murmur.admin.v1.ListAppsRequest
-	16,  // 83: murmur.admin.v1.AdminService.GetApp:input_type -> murmur.admin.v1.GetAppRequest
-	17,  // 84: murmur.admin.v1.AdminService.CreateApp:input_type -> murmur.admin.v1.CreateAppRequest
-	18,  // 85: murmur.admin.v1.AdminService.UpdateApp:input_type -> murmur.admin.v1.UpdateAppRequest
-	19,  // 86: murmur.admin.v1.AdminService.SetWardKey:input_type -> murmur.admin.v1.SetWardKeyRequest
-	20,  // 87: murmur.admin.v1.AdminService.DeleteApp:input_type -> murmur.admin.v1.DeleteAppRequest
-	22,  // 88: murmur.admin.v1.AdminService.ListAppKeys:input_type -> murmur.admin.v1.ListAppKeysRequest
-	25,  // 89: murmur.admin.v1.AdminService.CreateAppKey:input_type -> murmur.admin.v1.CreateAppKeyRequest
-	27,  // 90: murmur.admin.v1.AdminService.RevokeAppKey:input_type -> murmur.admin.v1.RevokeAppKeyRequest
-	29,  // 91: murmur.admin.v1.AdminService.GetWebhook:input_type -> murmur.admin.v1.GetWebhookRequest
-	31,  // 92: murmur.admin.v1.AdminService.SaveWebhook:input_type -> murmur.admin.v1.SaveWebhookRequest
-	32,  // 93: murmur.admin.v1.AdminService.DeleteWebhook:input_type -> murmur.admin.v1.DeleteWebhookRequest
-	34,  // 94: murmur.admin.v1.AdminService.GetWordList:input_type -> murmur.admin.v1.GetWordListRequest
-	36,  // 95: murmur.admin.v1.AdminService.SaveWordList:input_type -> murmur.admin.v1.SaveWordListRequest
-	38,  // 96: murmur.admin.v1.AdminService.GetOverview:input_type -> murmur.admin.v1.GetOverviewRequest
-	42,  // 97: murmur.admin.v1.AdminService.ListPosts:input_type -> murmur.admin.v1.ListPostsRequest
-	44,  // 98: murmur.admin.v1.AdminService.GetPost:input_type -> murmur.admin.v1.GetPostRequest
-	46,  // 99: murmur.admin.v1.AdminService.ListPostComments:input_type -> murmur.admin.v1.ListPostCommentsRequest
-	48,  // 100: murmur.admin.v1.AdminService.TakeDownPost:input_type -> murmur.admin.v1.TakeDownPostRequest
-	49,  // 101: murmur.admin.v1.AdminService.ListComments:input_type -> murmur.admin.v1.ListCommentsRequest
-	51,  // 102: murmur.admin.v1.AdminService.GetComment:input_type -> murmur.admin.v1.GetCommentRequest
-	53,  // 103: murmur.admin.v1.AdminService.TakeDownComment:input_type -> murmur.admin.v1.TakeDownCommentRequest
-	54,  // 104: murmur.admin.v1.AdminService.ListCases:input_type -> murmur.admin.v1.ListCasesRequest
-	56,  // 105: murmur.admin.v1.AdminService.GetCase:input_type -> murmur.admin.v1.GetCaseRequest
-	60,  // 106: murmur.admin.v1.AdminService.ListCaseReports:input_type -> murmur.admin.v1.ListCaseReportsRequest
-	63,  // 107: murmur.admin.v1.AdminService.SettleCase:input_type -> murmur.admin.v1.SettleCaseRequest
-	64,  // 108: murmur.admin.v1.AdminService.GetUserActivity:input_type -> murmur.admin.v1.GetUserActivityRequest
-	66,  // 109: murmur.admin.v1.AdminService.ListUserReports:input_type -> murmur.admin.v1.ListUserReportsRequest
-	68,  // 110: murmur.admin.v1.AdminService.ListAuditEvents:input_type -> murmur.admin.v1.ListAuditEventsRequest
-	7,   // 111: murmur.admin.v1.AdminService.GetOperator:output_type -> murmur.admin.v1.Operator
-	9,   // 112: murmur.admin.v1.AdminService.ListApps:output_type -> murmur.admin.v1.ListAppsResponse
-	11,  // 113: murmur.admin.v1.AdminService.GetApp:output_type -> murmur.admin.v1.AppSettings
-	11,  // 114: murmur.admin.v1.AdminService.CreateApp:output_type -> murmur.admin.v1.AppSettings
-	11,  // 115: murmur.admin.v1.AdminService.UpdateApp:output_type -> murmur.admin.v1.AppSettings
-	11,  // 116: murmur.admin.v1.AdminService.SetWardKey:output_type -> murmur.admin.v1.AppSettings
-	21,  // 117: murmur.admin.v1.AdminService.DeleteApp:output_type -> murmur.admin.v1.DeleteAppResponse
-	23,  // 118: murmur.admin.v1.AdminService.ListAppKeys:output_type -> murmur.admin.v1.ListAppKeysResponse
-	26,  // 119: murmur.admin.v1.AdminService.CreateAppKey:output_type -> murmur.admin.v1.CreateAppKeyResponse
-	28,  // 120: murmur.admin.v1.AdminService.RevokeAppKey:output_type -> murmur.admin.v1.RevokeAppKeyResponse
-	30,  // 121: murmur.admin.v1.AdminService.GetWebhook:output_type -> murmur.admin.v1.WebhookSettings
-	30,  // 122: murmur.admin.v1.AdminService.SaveWebhook:output_type -> murmur.admin.v1.WebhookSettings
-	33,  // 123: murmur.admin.v1.AdminService.DeleteWebhook:output_type -> murmur.admin.v1.DeleteWebhookResponse
-	35,  // 124: murmur.admin.v1.AdminService.GetWordList:output_type -> murmur.admin.v1.WordList
-	35,  // 125: murmur.admin.v1.AdminService.SaveWordList:output_type -> murmur.admin.v1.WordList
-	39,  // 126: murmur.admin.v1.AdminService.GetOverview:output_type -> murmur.admin.v1.Overview
-	43,  // 127: murmur.admin.v1.AdminService.ListPosts:output_type -> murmur.admin.v1.ListPostsResponse
-	45,  // 128: murmur.admin.v1.AdminService.GetPost:output_type -> murmur.admin.v1.Post
-	47,  // 129: murmur.admin.v1.AdminService.ListPostComments:output_type -> murmur.admin.v1.ListPostCommentsResponse
-	45,  // 130: murmur.admin.v1.AdminService.TakeDownPost:output_type -> murmur.admin.v1.Post
-	50,  // 131: murmur.admin.v1.AdminService.ListComments:output_type -> murmur.admin.v1.ListCommentsResponse
-	52,  // 132: murmur.admin.v1.AdminService.GetComment:output_type -> murmur.admin.v1.Comment
-	52,  // 133: murmur.admin.v1.AdminService.TakeDownComment:output_type -> murmur.admin.v1.Comment
-	55,  // 134: murmur.admin.v1.AdminService.ListCases:output_type -> murmur.admin.v1.ListCasesResponse
-	57,  // 135: murmur.admin.v1.AdminService.GetCase:output_type -> murmur.admin.v1.Case
-	61,  // 136: murmur.admin.v1.AdminService.ListCaseReports:output_type -> murmur.admin.v1.ListCaseReportsResponse
-	57,  // 137: murmur.admin.v1.AdminService.SettleCase:output_type -> murmur.admin.v1.Case
-	65,  // 138: murmur.admin.v1.AdminService.GetUserActivity:output_type -> murmur.admin.v1.UserActivity
-	67,  // 139: murmur.admin.v1.AdminService.ListUserReports:output_type -> murmur.admin.v1.ListUserReportsResponse
-	69,  // 140: murmur.admin.v1.AdminService.ListAuditEvents:output_type -> murmur.admin.v1.ListAuditEventsResponse
-	111, // [111:141] is the sub-list for method output_type
-	81,  // [81:111] is the sub-list for method input_type
-	81,  // [81:81] is the sub-list for extension type_name
-	81,  // [81:81] is the sub-list for extension extendee
-	0,   // [0:81] is the sub-list for field type_name
+	82,  // 79: murmur.admin.v1.AuditEvent.time:type_name -> google.protobuf.Timestamp
+	81,  // 80: murmur.admin.v1.AuditEvent.attributes:type_name -> murmur.admin.v1.AuditEvent.AttributesEntry
+	74,  // 81: murmur.admin.v1.ListAppealsResponse.appeals:type_name -> murmur.admin.v1.Appeal
+	1,   // 82: murmur.admin.v1.Appeal.subject:type_name -> murmur.admin.v1.Subject
+	83,  // 83: murmur.admin.v1.Appeal.content:type_name -> murmur.v1.PostContent
+	3,   // 84: murmur.admin.v1.Appeal.withheld:type_name -> murmur.admin.v1.Withheld
+	82,  // 85: murmur.admin.v1.Appeal.subject_create_time:type_name -> google.protobuf.Timestamp
+	59,  // 86: murmur.admin.v1.Appeal.takedown:type_name -> murmur.admin.v1.Settlement
+	82,  // 87: murmur.admin.v1.Appeal.create_time:type_name -> google.protobuf.Timestamp
+	75,  // 88: murmur.admin.v1.Appeal.answer:type_name -> murmur.admin.v1.AppealAnswer
+	82,  // 89: murmur.admin.v1.AppealAnswer.time:type_name -> google.protobuf.Timestamp
+	6,   // 90: murmur.admin.v1.AdminService.GetOperator:input_type -> murmur.admin.v1.GetOperatorRequest
+	8,   // 91: murmur.admin.v1.AdminService.ListApps:input_type -> murmur.admin.v1.ListAppsRequest
+	16,  // 92: murmur.admin.v1.AdminService.GetApp:input_type -> murmur.admin.v1.GetAppRequest
+	17,  // 93: murmur.admin.v1.AdminService.CreateApp:input_type -> murmur.admin.v1.CreateAppRequest
+	18,  // 94: murmur.admin.v1.AdminService.UpdateApp:input_type -> murmur.admin.v1.UpdateAppRequest
+	19,  // 95: murmur.admin.v1.AdminService.SetWardKey:input_type -> murmur.admin.v1.SetWardKeyRequest
+	20,  // 96: murmur.admin.v1.AdminService.DeleteApp:input_type -> murmur.admin.v1.DeleteAppRequest
+	22,  // 97: murmur.admin.v1.AdminService.ListAppKeys:input_type -> murmur.admin.v1.ListAppKeysRequest
+	25,  // 98: murmur.admin.v1.AdminService.CreateAppKey:input_type -> murmur.admin.v1.CreateAppKeyRequest
+	27,  // 99: murmur.admin.v1.AdminService.RevokeAppKey:input_type -> murmur.admin.v1.RevokeAppKeyRequest
+	29,  // 100: murmur.admin.v1.AdminService.GetWebhook:input_type -> murmur.admin.v1.GetWebhookRequest
+	31,  // 101: murmur.admin.v1.AdminService.SaveWebhook:input_type -> murmur.admin.v1.SaveWebhookRequest
+	32,  // 102: murmur.admin.v1.AdminService.DeleteWebhook:input_type -> murmur.admin.v1.DeleteWebhookRequest
+	34,  // 103: murmur.admin.v1.AdminService.GetWordList:input_type -> murmur.admin.v1.GetWordListRequest
+	36,  // 104: murmur.admin.v1.AdminService.SaveWordList:input_type -> murmur.admin.v1.SaveWordListRequest
+	38,  // 105: murmur.admin.v1.AdminService.GetOverview:input_type -> murmur.admin.v1.GetOverviewRequest
+	42,  // 106: murmur.admin.v1.AdminService.ListPosts:input_type -> murmur.admin.v1.ListPostsRequest
+	44,  // 107: murmur.admin.v1.AdminService.GetPost:input_type -> murmur.admin.v1.GetPostRequest
+	46,  // 108: murmur.admin.v1.AdminService.ListPostComments:input_type -> murmur.admin.v1.ListPostCommentsRequest
+	48,  // 109: murmur.admin.v1.AdminService.TakeDownPost:input_type -> murmur.admin.v1.TakeDownPostRequest
+	49,  // 110: murmur.admin.v1.AdminService.ListComments:input_type -> murmur.admin.v1.ListCommentsRequest
+	51,  // 111: murmur.admin.v1.AdminService.GetComment:input_type -> murmur.admin.v1.GetCommentRequest
+	53,  // 112: murmur.admin.v1.AdminService.TakeDownComment:input_type -> murmur.admin.v1.TakeDownCommentRequest
+	54,  // 113: murmur.admin.v1.AdminService.ListCases:input_type -> murmur.admin.v1.ListCasesRequest
+	56,  // 114: murmur.admin.v1.AdminService.GetCase:input_type -> murmur.admin.v1.GetCaseRequest
+	60,  // 115: murmur.admin.v1.AdminService.ListCaseReports:input_type -> murmur.admin.v1.ListCaseReportsRequest
+	63,  // 116: murmur.admin.v1.AdminService.SettleCase:input_type -> murmur.admin.v1.SettleCaseRequest
+	71,  // 117: murmur.admin.v1.AdminService.ListAppeals:input_type -> murmur.admin.v1.ListAppealsRequest
+	73,  // 118: murmur.admin.v1.AdminService.GetAppeal:input_type -> murmur.admin.v1.GetAppealRequest
+	76,  // 119: murmur.admin.v1.AdminService.SettleAppeal:input_type -> murmur.admin.v1.SettleAppealRequest
+	64,  // 120: murmur.admin.v1.AdminService.GetUserActivity:input_type -> murmur.admin.v1.GetUserActivityRequest
+	66,  // 121: murmur.admin.v1.AdminService.ListUserReports:input_type -> murmur.admin.v1.ListUserReportsRequest
+	68,  // 122: murmur.admin.v1.AdminService.ListAuditEvents:input_type -> murmur.admin.v1.ListAuditEventsRequest
+	7,   // 123: murmur.admin.v1.AdminService.GetOperator:output_type -> murmur.admin.v1.Operator
+	9,   // 124: murmur.admin.v1.AdminService.ListApps:output_type -> murmur.admin.v1.ListAppsResponse
+	11,  // 125: murmur.admin.v1.AdminService.GetApp:output_type -> murmur.admin.v1.AppSettings
+	11,  // 126: murmur.admin.v1.AdminService.CreateApp:output_type -> murmur.admin.v1.AppSettings
+	11,  // 127: murmur.admin.v1.AdminService.UpdateApp:output_type -> murmur.admin.v1.AppSettings
+	11,  // 128: murmur.admin.v1.AdminService.SetWardKey:output_type -> murmur.admin.v1.AppSettings
+	21,  // 129: murmur.admin.v1.AdminService.DeleteApp:output_type -> murmur.admin.v1.DeleteAppResponse
+	23,  // 130: murmur.admin.v1.AdminService.ListAppKeys:output_type -> murmur.admin.v1.ListAppKeysResponse
+	26,  // 131: murmur.admin.v1.AdminService.CreateAppKey:output_type -> murmur.admin.v1.CreateAppKeyResponse
+	28,  // 132: murmur.admin.v1.AdminService.RevokeAppKey:output_type -> murmur.admin.v1.RevokeAppKeyResponse
+	30,  // 133: murmur.admin.v1.AdminService.GetWebhook:output_type -> murmur.admin.v1.WebhookSettings
+	30,  // 134: murmur.admin.v1.AdminService.SaveWebhook:output_type -> murmur.admin.v1.WebhookSettings
+	33,  // 135: murmur.admin.v1.AdminService.DeleteWebhook:output_type -> murmur.admin.v1.DeleteWebhookResponse
+	35,  // 136: murmur.admin.v1.AdminService.GetWordList:output_type -> murmur.admin.v1.WordList
+	35,  // 137: murmur.admin.v1.AdminService.SaveWordList:output_type -> murmur.admin.v1.WordList
+	39,  // 138: murmur.admin.v1.AdminService.GetOverview:output_type -> murmur.admin.v1.Overview
+	43,  // 139: murmur.admin.v1.AdminService.ListPosts:output_type -> murmur.admin.v1.ListPostsResponse
+	45,  // 140: murmur.admin.v1.AdminService.GetPost:output_type -> murmur.admin.v1.Post
+	47,  // 141: murmur.admin.v1.AdminService.ListPostComments:output_type -> murmur.admin.v1.ListPostCommentsResponse
+	45,  // 142: murmur.admin.v1.AdminService.TakeDownPost:output_type -> murmur.admin.v1.Post
+	50,  // 143: murmur.admin.v1.AdminService.ListComments:output_type -> murmur.admin.v1.ListCommentsResponse
+	52,  // 144: murmur.admin.v1.AdminService.GetComment:output_type -> murmur.admin.v1.Comment
+	52,  // 145: murmur.admin.v1.AdminService.TakeDownComment:output_type -> murmur.admin.v1.Comment
+	55,  // 146: murmur.admin.v1.AdminService.ListCases:output_type -> murmur.admin.v1.ListCasesResponse
+	57,  // 147: murmur.admin.v1.AdminService.GetCase:output_type -> murmur.admin.v1.Case
+	61,  // 148: murmur.admin.v1.AdminService.ListCaseReports:output_type -> murmur.admin.v1.ListCaseReportsResponse
+	57,  // 149: murmur.admin.v1.AdminService.SettleCase:output_type -> murmur.admin.v1.Case
+	72,  // 150: murmur.admin.v1.AdminService.ListAppeals:output_type -> murmur.admin.v1.ListAppealsResponse
+	74,  // 151: murmur.admin.v1.AdminService.GetAppeal:output_type -> murmur.admin.v1.Appeal
+	74,  // 152: murmur.admin.v1.AdminService.SettleAppeal:output_type -> murmur.admin.v1.Appeal
+	65,  // 153: murmur.admin.v1.AdminService.GetUserActivity:output_type -> murmur.admin.v1.UserActivity
+	67,  // 154: murmur.admin.v1.AdminService.ListUserReports:output_type -> murmur.admin.v1.ListUserReportsResponse
+	69,  // 155: murmur.admin.v1.AdminService.ListAuditEvents:output_type -> murmur.admin.v1.ListAuditEventsResponse
+	123, // [123:156] is the sub-list for method output_type
+	90,  // [90:123] is the sub-list for method input_type
+	90,  // [90:90] is the sub-list for extension type_name
+	90,  // [90:90] is the sub-list for extension extendee
+	0,   // [0:90] is the sub-list for field type_name
 }
 
 func init() { file_murmur_admin_v1_admin_proto_init() }
@@ -5748,7 +6284,7 @@ func file_murmur_admin_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_murmur_admin_v1_admin_proto_rawDesc), len(file_murmur_admin_v1_admin_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   70,
+			NumMessages:   76,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

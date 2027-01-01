@@ -31,6 +31,8 @@ const (
 	FeedService_DeleteComment_FullMethodName     = "/murmur.v1.FeedService/DeleteComment"
 	FeedService_ReportPost_FullMethodName        = "/murmur.v1.FeedService/ReportPost"
 	FeedService_ReportComment_FullMethodName     = "/murmur.v1.FeedService/ReportComment"
+	FeedService_ListTakedowns_FullMethodName     = "/murmur.v1.FeedService/ListTakedowns"
+	FeedService_AppealTakedown_FullMethodName    = "/murmur.v1.FeedService/AppealTakedown"
 	FeedService_Subscribe_FullMethodName         = "/murmur.v1.FeedService/Subscribe"
 	FeedService_Unsubscribe_FullMethodName       = "/murmur.v1.FeedService/Unsubscribe"
 	FeedService_ListSubscriptions_FullMethodName = "/murmur.v1.FeedService/ListSubscriptions"
@@ -86,6 +88,14 @@ type FeedServiceClient interface {
 	ReportPost(ctx context.Context, in *ReportPostRequest, opts ...grpc.CallOption) (*ReportPostResponse, error)
 	// ReportComment reports a comment, as ReportPost does a post.
 	ReportComment(ctx context.Context, in *ReportCommentRequest, opts ...grpc.CallOption) (*ReportCommentResponse, error)
+	// ListTakedowns lists what an operator or the app's backend took down of
+	// the caller's, the latest first, with their appeals. murmur keeps a copy
+	// of it, in an app that takes reports, as long as settled reports.
+	ListTakedowns(ctx context.Context, in *ListTakedownsRequest, opts ...grpc.CallOption) (*ListTakedownsResponse, error)
+	// AppealTakedown objects to one of them, once: another appeal fails with
+	// MURMUR_APPEALED. Operators answer it. What was taken down does not come
+	// back; its author may post it again when the appeal is granted.
+	AppealTakedown(ctx context.Context, in *AppealTakedownRequest, opts ...grpc.CallOption) (*Takedown, error)
 	// Subscribe adds an author to those whose posts the caller's following
 	// list holds. It needs subscriptions = "users" in the app's
 	// configuration, and fails with MURMUR_SUBSCRIPTIONS_BY_BACKEND
@@ -230,6 +240,26 @@ func (c *feedServiceClient) ReportComment(ctx context.Context, in *ReportComment
 	return out, nil
 }
 
+func (c *feedServiceClient) ListTakedowns(ctx context.Context, in *ListTakedownsRequest, opts ...grpc.CallOption) (*ListTakedownsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTakedownsResponse)
+	err := c.cc.Invoke(ctx, FeedService_ListTakedowns_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *feedServiceClient) AppealTakedown(ctx context.Context, in *AppealTakedownRequest, opts ...grpc.CallOption) (*Takedown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Takedown)
+	err := c.cc.Invoke(ctx, FeedService_AppealTakedown_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *feedServiceClient) Subscribe(ctx context.Context, in *SubscribeRequest, opts ...grpc.CallOption) (*Subscription, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Subscription)
@@ -328,6 +358,14 @@ type FeedServiceServer interface {
 	ReportPost(context.Context, *ReportPostRequest) (*ReportPostResponse, error)
 	// ReportComment reports a comment, as ReportPost does a post.
 	ReportComment(context.Context, *ReportCommentRequest) (*ReportCommentResponse, error)
+	// ListTakedowns lists what an operator or the app's backend took down of
+	// the caller's, the latest first, with their appeals. murmur keeps a copy
+	// of it, in an app that takes reports, as long as settled reports.
+	ListTakedowns(context.Context, *ListTakedownsRequest) (*ListTakedownsResponse, error)
+	// AppealTakedown objects to one of them, once: another appeal fails with
+	// MURMUR_APPEALED. Operators answer it. What was taken down does not come
+	// back; its author may post it again when the appeal is granted.
+	AppealTakedown(context.Context, *AppealTakedownRequest) (*Takedown, error)
 	// Subscribe adds an author to those whose posts the caller's following
 	// list holds. It needs subscriptions = "users" in the app's
 	// configuration, and fails with MURMUR_SUBSCRIPTIONS_BY_BACKEND
@@ -387,6 +425,12 @@ func (UnimplementedFeedServiceServer) ReportPost(context.Context, *ReportPostReq
 }
 func (UnimplementedFeedServiceServer) ReportComment(context.Context, *ReportCommentRequest) (*ReportCommentResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReportComment not implemented")
+}
+func (UnimplementedFeedServiceServer) ListTakedowns(context.Context, *ListTakedownsRequest) (*ListTakedownsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListTakedowns not implemented")
+}
+func (UnimplementedFeedServiceServer) AppealTakedown(context.Context, *AppealTakedownRequest) (*Takedown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AppealTakedown not implemented")
 }
 func (UnimplementedFeedServiceServer) Subscribe(context.Context, *SubscribeRequest) (*Subscription, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Subscribe not implemented")
@@ -640,6 +684,42 @@ func _FeedService_ReportComment_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FeedService_ListTakedowns_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTakedownsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FeedServiceServer).ListTakedowns(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FeedService_ListTakedowns_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FeedServiceServer).ListTakedowns(ctx, req.(*ListTakedownsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FeedService_AppealTakedown_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AppealTakedownRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FeedServiceServer).AppealTakedown(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FeedService_AppealTakedown_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FeedServiceServer).AppealTakedown(ctx, req.(*AppealTakedownRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _FeedService_Subscribe_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SubscribeRequest)
 	if err := dec(in); err != nil {
@@ -784,6 +864,14 @@ var FeedService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReportComment",
 			Handler:    _FeedService_ReportComment_Handler,
+		},
+		{
+			MethodName: "ListTakedowns",
+			Handler:    _FeedService_ListTakedowns_Handler,
+		},
+		{
+			MethodName: "AppealTakedown",
+			Handler:    _FeedService_AppealTakedown_Handler,
 		},
 		{
 			MethodName: "Subscribe",

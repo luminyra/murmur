@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [api 0.3.0, event 0.3.0] - 2027-01-01
+
+Released as `api/v0.3.0` and `event/v0.3.0`.
+
+### Added
+
+- api: `FeedService.ListTakedowns` and `AppealTakedown`, `AdminService.ListAppeals`, `GetAppeal` and `SettleAppeal`, and `Overview.open_appeal_count`. Servers before `v0.6.0` do not know them.
+- event: `appeal.created` and `appeal.settled`, with `AppealData`.
+
 ## [sdk/typescript 0.1.1] - 2026-12-31
 
 Released as `sdk/typescript/v0.1.1`.

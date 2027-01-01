@@ -1,6 +1,6 @@
 // Package event is what murmur tells other services: the events it publishes
 // to NATS JetStream and posts to an app's webhook endpoint, of posts,
-// comments, reactions and reports. They name everyone an app may want to notify, and
+// comments, reactions, reports and appeals. They name everyone an app may want to notify, and
 // never carry what anyone wrote.
 //
 // It is a module of its own that imports the standard library and dove's
@@ -44,10 +44,16 @@ const (
 	// ReportSettled tells that all open reports of a post or a comment were
 	// settled, once for all of them. Its data is SettledData.
 	ReportSettled Type = "report.settled"
+	// AppealCreated tells that the author of something that was taken down
+	// appealed. Its data is AppealData.
+	AppealCreated Type = "appeal.created"
+	// AppealSettled tells that an operator answered the appeal, which its
+	// author reads with ListTakedowns. Its data is AppealData.
+	AppealSettled Type = "appeal.settled"
 )
 
 // Types lists every type murmur sends.
-var Types = []Type{PostCreated, PostDeleted, CommentCreated, CommentDeleted, ReactionAdded, ReportCreated, ReportSettled}
+var Types = []Type{PostCreated, PostDeleted, CommentCreated, CommentDeleted, ReactionAdded, ReportCreated, ReportSettled, AppealCreated, AppealSettled}
 
 // DefaultSubjectPrefix comes before the app and the type in the NATS subject
 // of an event, when murmur's events.subject_prefix is not set.
@@ -232,6 +238,22 @@ type SettledData struct {
 	// ReportCount is how many reports there were.
 	ReportCount int64     `json:"reportCount"`
 	SettleTime  time.Time `json:"settleTime"`
+}
+
+// AppealData is an appeal against the takedown of a post or a comment.
+type AppealData struct {
+	AppID string `json:"appId"`
+	// PostID is the post that was taken down, or that the comment CommentID,
+	// which was, is on.
+	PostID    string `json:"postId"`
+	CommentID string `json:"commentId,omitempty"`
+	// UserID is who wrote it, and appealed.
+	UserID     string    `json:"userId"`
+	CreateTime time.Time `json:"createTime"`
+	// Granted, Reply and SettleTime are those of appeal.settled.
+	Granted    bool       `json:"granted,omitempty"`
+	Reply      string     `json:"reply,omitempty"`
+	SettleTime *time.Time `json:"settleTime,omitempty"`
 }
 
 // ErrMalformed marks a body that is not an event, which no retry can handle:

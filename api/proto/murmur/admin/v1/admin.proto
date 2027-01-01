@@ -273,6 +273,36 @@ service AdminService {
     option (trans.v1.access) = {};
   }
 
+  // ListAppeals lists the appeals of an app against takedowns that wait, or
+  // the settled ones, the latest first.
+  rpc ListAppeals(ListAppealsRequest) returns (ListAppealsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/appeals"};
+    option (trans.v1.access) = {};
+  }
+
+  // GetAppeal opens an appeal, with a copy of what was taken down. Of
+  // something that is not for everyone, an admin's call is recorded as
+  // appeal.read, and a viewer's opens nothing.
+  rpc GetAppeal(GetAppealRequest) returns (Appeal) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {get: "/v1/admin/apps/{app_id}/appeals/{id}"};
+    option (trans.v1.access) = {};
+  }
+
+  // SettleAppeal answers an appeal, which its author reads. It brings nothing
+  // back: of a granted one, the author may post again. Settling it again the
+  // same way changes nothing, and the other way fails with
+  // MURMUR_APPEAL_SETTLED. Admins only.
+  rpc SettleAppeal(SettleAppealRequest) returns (Appeal) {
+    option idempotency_level = IDEMPOTENT;
+    option (google.api.http) = {
+      post: "/v1/admin/apps/{app_id}/appeals/{id}:settle"
+      body: "*"
+    };
+    option (trans.v1.access) = {};
+  }
+
   // GetUserActivity returns what one user did in an app: counts, and the
   // latest of each, as the lists have them. It is all empty of someone
   // murmur never heard of.
@@ -636,6 +666,8 @@ message Overview {
   int64 open_report_count = 3;
   // The last 10.
   repeated Takedown takedowns = 4;
+  // The appeals that wait, counted up to 10,000.
+  int64 open_appeal_count = 5;
 }
 
 // DayCount is what was made on a day, deleted since or not.
@@ -1003,4 +1035,66 @@ message AuditEvent {
   // changed; never what anyone wrote, nor a value of a setting.
   map<string, string> attributes = 11;
   string client_ip = 12;
+}
+
+message ListAppealsRequest {
+  string app_id = 1;
+  // At most 100; zero is 20.
+  int32 page_size = 2;
+  string page_token = 3;
+  // The settled ones, in place of those that wait.
+  bool settled = 4;
+}
+
+message ListAppealsResponse {
+  // Texts of what was taken down are cut to 280 characters.
+  repeated Appeal appeals = 1;
+  string next_page_token = 2;
+}
+
+message GetAppealRequest {
+  string app_id = 1;
+  string id = 2;
+}
+
+// Appeal is what an author says against a takedown of something of theirs.
+message Appeal {
+  // The ID of the post or the comment.
+  string id = 1;
+  Subject subject = 2;
+  string post_id = 3;
+  // Empty for a post.
+  string comment_id = 4;
+  string author = 5;
+  // A copy of the post, or of the text of the comment, as it was when it was
+  // taken down.
+  murmur.v1.PostContent content = 6;
+  // UNTIL_OPENED, NEEDS_ADMIN, or nothing. The text of the appeal is left out
+  // with the content, which it may quote.
+  Withheld withheld = 7;
+  bool text_cut = 8;
+  google.protobuf.Timestamp subject_create_time = 9;
+  // How it was taken down.
+  Settlement takedown = 10;
+  string text = 11;
+  google.protobuf.Timestamp create_time = 12;
+  // Unset while it waits.
+  AppealAnswer answer = 13;
+}
+
+// AppealAnswer is how an appeal was settled.
+message AppealAnswer {
+  bool granted = 1;
+  string reply = 2;
+  google.protobuf.Timestamp time = 3;
+  // The operator.
+  string actor_id = 4;
+}
+
+message SettleAppealRequest {
+  string app_id = 1;
+  string id = 2;
+  bool granted = 3;
+  // What the author reads: 1 to 500 characters.
+  string reply = 4;
 }

@@ -31,6 +31,8 @@ func RegisterFeedServiceTrans(gw *rest.Gateway, impl FeedServiceServer) error {
 			rest.Unary("DELETE /v1/feed/posts/{post_id}/comments/{id}", client.DeleteComment),
 			rest.Unary("POST /v1/feed/posts/{post_id}/reports", client.ReportPost, rest.Body("*")),
 			rest.Unary("POST /v1/feed/posts/{post_id}/comments/{id}/reports", client.ReportComment, rest.Body("*")),
+			rest.Unary("GET /v1/feed/takedowns", client.ListTakedowns),
+			rest.Unary("POST /v1/feed/takedowns/{id}:appeal", client.AppealTakedown, rest.Body("*")),
 			rest.Unary("PUT /v1/feed/subscriptions/{user_id}", client.Subscribe, rest.Body("*")),
 			rest.Unary("DELETE /v1/feed/subscriptions/{user_id}", client.Unsubscribe),
 			rest.Unary("GET /v1/feed/subscriptions", client.ListSubscriptions),
