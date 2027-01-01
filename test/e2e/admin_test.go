@@ -134,7 +134,7 @@ func TestAdminAccess(t *testing.T) {
 	}
 	admin, viewer := bearer(e.operator("root", "murmur.admin")), bearer(e.operator("eve", "murmur.viewer"))
 	setter := bearer(e.operator("sam", "murmur.settings"))
-	changes := []string{"TakeDownPost", "TakeDownComment", "SettleCase"}
+	changes := []string{"TakeDownPost", "TakeDownComment", "SettleCase", "SettleAppeal"}
 	sets := []string{"CreateApp", "UpdateApp", "SetWardKey", "DeleteApp", "CreateAppKey", "RevokeAppKey", "SaveWebhook", "DeleteWebhook", "SaveWordList"}
 	seen := 0
 	for _, m := range adminv1.AdminService_ServiceDesc.Methods {
@@ -1009,4 +1009,120 @@ func TestAdminOverview(t *testing.T) {
 	d.expect("a wrong token", err, "MURMUR_INVALID_PAGE_TOKEN")
 	_, err = d.ListAuditEvents(d.viewer, &adminv1.ListAuditEventsRequest{PageSize: 101})
 	d.expect("a large page", err, "MURMUR_INVALID_ARGUMENT")
+}
+
+func TestAppeals(t *testing.T) {
+	d := openDesk(t, settings{app: withReports})
+	d.members("team", 1, "ann", "bo")
+	must[murmursdk.Outcome](t)(d.shop.PutAudience(t.Context(), "team", murmursdk.Settings{Posting: murmursdk.PostingMembers}, 1))
+	public, own := d.post("ann", murmursdk.Everyone("public text")), d.post("ann", murmursdk.Everyone("own"))
+	private := d.post("ann", &murmurv1.PostContent{Text: secretText, Visibility: forAudiences, Audiences: []string{"team"}})
+	comment := d.comment("bo", private, "")
+
+	// One taken down with its case, one by an operator, one by the backend.
+	if _, _, err := d.report("bo", public, "", "spam"); err != nil {
+		t.Fatal(err)
+	}
+	c := must[*adminv1.ListCasesResponse](t)(d.ListCases(d.admin, &adminv1.ListCasesRequest{AppId: shop})).GetCases()[0]
+	must[*adminv1.Case](t)(d.SettleCase(d.admin, &adminv1.SettleCaseRequest{AppId: shop, Id: c.GetId(), Resolution: adminv1.Resolution_RESOLUTION_TAKEN_DOWN, Reason: "rule 1"}))
+	must[*adminv1.Comment](t)(d.TakeDownComment(d.admin, &adminv1.TakeDownCommentRequest{AppId: shop, Id: comment, Reason: "rule 2"}))
+	if err := d.shop.DeletePost(t.Context(), private, "rule 3"); err != nil {
+		t.Fatal(err)
+	}
+	must[*murmurv1.DeletePostResponse](t)(d.DeletePost(d.as("ann"), &murmurv1.DeletePostRequest{Id: own}))
+
+	list := func(user string) []*murmurv1.Takedown {
+		t.Helper()
+		var out []*murmurv1.Takedown
+		r := &murmurv1.ListTakedownsRequest{PageSize: 1}
+		for {
+			l := must[*murmurv1.ListTakedownsResponse](t)(d.ListTakedowns(d.as(user), r))
+			out = append(out, l.GetTakedowns()...)
+			if r.PageToken = l.GetNextPageToken(); r.PageToken == "" {
+				return out
+			}
+		}
+	}
+	got := list("ann")
+	if len(got) != 2 || got[0].GetId() != private || got[0].GetContent().GetText() != secretText || got[0].GetReason() != "rule 3" ||
+		got[1].GetId() != public || got[1].GetContent().GetText() != "public text" || got[1].GetReason() != "rule 1" || got[1].GetAppeal() != nil {
+		t.Fatalf("ann's: %v", got)
+	}
+	if got := list("bo"); len(got) != 1 || got[0].GetCommentId() != comment || got[0].GetPostId() != private || got[0].GetContent().GetText() == "" {
+		t.Fatalf("bo's: %v", got)
+	}
+
+	appeal := func(user, id, text string) error {
+		_, err := d.AppealTakedown(d.as(user), &murmurv1.AppealTakedownRequest{Id: id, Text: text})
+		return err
+	}
+	d.expect("somebody else's", appeal("bo", public, "please"), notFound)
+	d.expect("what its author deleted", appeal("ann", own, "please"), notFound)
+	d.expect("no text", appeal("ann", public, " "), "MURMUR_INVALID_ARGUMENT")
+	d.expect("a long text", appeal("ann", public, strings.Repeat("x", 1001)), "MURMUR_INVALID_ARGUMENT")
+	for range 2 {
+		if err := appeal("ann", public, "it is fine"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d.expect("another", appeal("ann", public, "really"), "MURMUR_APPEALED")
+	if err := appeal("ann", private, "so is this"); err != nil {
+		t.Fatal(err)
+	}
+	d.eventually("the events", func() bool {
+		return len(d.told(event.AppealCreated, public)) == 1 && len(d.told(event.AppealCreated, private)) == 1
+	})
+	if n := must[*adminv1.Overview](t)(d.GetOverview(d.viewer, &adminv1.GetOverviewRequest{AppId: shop})).GetOpenAppealCount(); n != 2 {
+		t.Errorf("%d appeals wait", n)
+	}
+
+	// What is not for everyone is opened by admins alone, which is recorded.
+	open := must[*adminv1.ListAppealsResponse](t)(d.ListAppeals(d.viewer, &adminv1.ListAppealsRequest{AppId: shop})).GetAppeals()
+	if len(open) != 2 || open[0].GetId() != private || open[0].GetWithheld() != needsAdmin || open[0].GetText() != "" || open[0].GetContent().GetText() != "" ||
+		open[1].GetText() != "it is fine" || open[1].GetTakedown().GetReason() != "rule 1" || open[1].GetTakedown().GetActorId() != "root" || open[1].GetAnswer() != nil {
+		t.Fatalf("open: %v", open)
+	}
+	a := must[*adminv1.Appeal](t)(d.GetAppeal(d.admin, &adminv1.GetAppealRequest{AppId: shop, Id: private}))
+	if a.GetText() != "so is this" || a.GetContent().GetText() != secretText || d.records("root", "appeal.read", private) != 1 {
+		t.Errorf("opened: %v", a)
+	}
+	_, err := d.GetAppeal(d.admin, &adminv1.GetAppealRequest{AppId: shop, Id: comment})
+	d.expect("one without an appeal", err, notFound)
+
+	settle := func(ctx context.Context, id string, granted bool, reply string) error {
+		_, err := d.SettleAppeal(ctx, &adminv1.SettleAppealRequest{AppId: shop, Id: id, Granted: granted, Reply: reply})
+		return err
+	}
+	d.expect("a viewer", settle(d.viewer, public, true, "ok"), "MURMUR_FORBIDDEN")
+	d.expect("no reply", settle(d.admin, public, true, ""), "MURMUR_INVALID_ARGUMENT")
+	d.expect("no appeal", settle(d.admin, comment, true, "ok"), notFound)
+	for range 2 {
+		if err := settle(d.admin, public, true, "you are right"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d.expect("the other way", settle(d.admin, public, false, "no"), "MURMUR_APPEAL_SETTLED")
+	if x := list("ann")[1].GetAppeal(); !x.GetGranted() || x.GetReply() != "you are right" || x.GetSettleTime() == nil || d.records("root", "appeal.settle", public) != 1 {
+		t.Errorf("answered: %v", x)
+	}
+	d.eventually("the answer", func() bool { return len(d.told(event.AppealSettled, "you are right")) == 1 })
+	settled := must[*adminv1.ListAppealsResponse](t)(d.ListAppeals(d.viewer, &adminv1.ListAppealsRequest{AppId: shop, Settled: true})).GetAppeals()
+	if len(settled) != 1 || settled[0].GetAnswer().GetActorId() != "root" {
+		t.Errorf("settled: %v", settled)
+	}
+
+	// All of it goes with its author.
+	if got := d.ward("evt_appeals", deleted(shop, "ann"), d.hooks); got != http.StatusNoContent {
+		t.Fatal(got)
+	}
+	d.eventually("the copies to go", func() bool { return d.count("SELECT count(*) FROM takedowns WHERE author = 'ann'") == 0 })
+}
+
+func TestNoTakedownsWithoutReports(t *testing.T) {
+	d := openDesk(t, settings{})
+	id := d.post("ann", murmursdk.Everyone("text"))
+	must[*adminv1.Post](t)(d.TakeDownPost(d.admin, &adminv1.TakeDownPostRequest{AppId: shop, Id: id, Reason: "rule 1"}))
+	if l := must[*murmurv1.ListTakedownsResponse](t)(d.ListTakedowns(d.as("ann"), &murmurv1.ListTakedownsRequest{})); len(l.GetTakedowns()) != 0 {
+		t.Errorf("kept: %v", l)
+	}
 }

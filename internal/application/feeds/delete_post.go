@@ -44,21 +44,25 @@ func (h deletePost) Handle(ctx context.Context, c DeletePost) (struct{}, error) 
 	}
 	writ.Raise(ctx, p.DeletedBy(c.By, c.Reason, now))
 	if c.By.TakesDown() {
-		return none, s.tookDown(ctx, c.App, "post", p.ID, Settled{feed.TakenDown, c.By, c.User, c.Reason, now}, map[string]any{"author": p.Author})
+		return none, s.tookDown(ctx, c.App, "post", p.Case(now), Settled{feed.TakenDown, c.By, c.User, c.Reason, now}, map[string]any{"author": p.Author})
 	}
 	return none, nil
 }
 
 // tookDown records that the backend or an operator took a post or a comment
-// down, which settles the reports of it.
-func (s *Service) tookDown(ctx context.Context, app, kind, id string, to Settled, attrs map[string]any) error {
+// down, which settles the reports of it. about is a case of it, of which the
+// author may appeal.
+func (s *Service) tookDown(ctx context.Context, app, kind string, about feed.Case, to Settled, attrs map[string]any) error {
 	if to.By == feed.ByBackend {
 		to.ByID = app
 	}
-	if err := s.audit(ctx, app, to, kind+".delete", kind, id, attrs); err != nil {
+	if err := s.audit(ctx, app, to, kind+".delete", kind, about.SubjectID(), attrs); err != nil {
 		return err
 	}
-	_, err := s.closeCase(ctx, app, id, to)
+	if err := s.keepTakedown(ctx, about, to); err != nil {
+		return err
+	}
+	_, err := s.closeCase(ctx, app, about.SubjectID(), to)
 	return err
 }
 

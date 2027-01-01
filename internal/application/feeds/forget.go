@@ -25,7 +25,7 @@ func (s *Service) UserDeleted(ctx context.Context, u User) error {
 
 // Kept is how much there is of a user.
 type Kept struct {
-	Posts, Comments, Reactions, Subscriptions, Memberships, Pairs, Reports, Cases int
+	Posts, Comments, Reactions, Subscriptions, Memberships, Pairs, Reports, Cases, Takedowns int
 }
 
 func validID(id string) bool { return feed.CheckID("user", id) == nil }
@@ -60,7 +60,7 @@ func (h forgetCaseHandler) Handle(ctx context.Context, c forgetCase) (struct{}, 
 }
 
 // Forget deletes what the users left whom ward deleted: their posts,
-// comments, the cases about them, reactions, subscriptions, memberships and
+// comments, the cases about them, what was taken down of theirs, reactions, subscriptions, memberships and
 // hidden pairs, and their part in the reports they made, batch rows at a
 // time. A run that ends early, by a failure or its deadline,
 // leaves the rest to the next.
@@ -87,6 +87,7 @@ func (s *Service) forget(ctx context.Context, u User, batch int) error {
 		func() (int, error) { return s.forgetComments(ctx, u, batch) },
 		// After what they are about, which can then be reported no more.
 		func() (int, error) { return s.forgetCases(ctx, u, batch) },
+		rows(s.Store.ForgetTakedowns),
 		rows(s.Store.ForgetReports),
 		rows(s.Store.ForgetReactions),
 		rows(s.Store.ForgetSubscriptions),

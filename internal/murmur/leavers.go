@@ -139,7 +139,7 @@ func (a Auth) wardOrigin() string {
 func keptWords(k feeds.Kept) string {
 	return words(amount{k.Posts, "post", "posts"}, amount{k.Comments, "comment", "comments"}, amount{k.Reactions, "reaction", "reactions"},
 		amount{k.Subscriptions, "subscription", "subscriptions"}, amount{k.Memberships, "membership", "memberships"},
-		amount{k.Pairs, "hidden pair", "hidden pairs"}, amount{k.Reports, "report they made", "reports they made"}, amount{k.Cases, "case about them", "cases about them"})
+		amount{k.Pairs, "hidden pair", "hidden pairs"}, amount{k.Reports, "report they made", "reports they made"}, amount{k.Cases, "case about them", "cases about them"}, amount{k.Takedowns, "takedown of theirs", "takedowns of theirs"})
 }
 
 // words says what is kept of a user, or was deleted.

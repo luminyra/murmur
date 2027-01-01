@@ -225,6 +225,8 @@ const (
 	ReactionAdded  = "reaction.added"
 	ReportCreated  = "report.created"
 	ReportSettled  = "report.settled"
+	AppealCreated  = "appeal.created"
+	AppealSettled  = "appeal.settled"
 )
 
 // PostChanged tells that a post was created or deleted. ID identifies the

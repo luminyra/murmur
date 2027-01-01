@@ -6,6 +6,21 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+Released as `v0.6.0`.
+
+### Added
+
+- Appeals, in apps whose reports are on: murmur keeps a copy of each post and comment that an operator or the app's backend takes down. Its author lists them with the reason (`ListTakedowns`) and objects to each once (`AppealTakedown`); operators list, open and answer the appeals (`ListAppeals`, `GetAppeal`, `SettleAppeal` of `AdminService`). The copies are kept for `retention.reports`, and until an appeal that waits is answered. There are none of what was taken down before.
+- The reason of a takedown is shown to its author.
+- Events `appeal.created` and `appeal.settled`. An app whose webhook takes every event gets the new types.
+- Migration `0002_takedowns` adds the table of takedowns. Instances of the version before keep working beside it.
+
+### Dependencies
+
+- Requires murmur api 0.3.0, event 0.3.0 and sdk/go 0.2.0.
+
 ## [sdk/kotlin 0.3.0, sdk/swift 0.2.0, sdk/typescript 0.2.0] - 2027-01-01
 
 Released as `sdk/kotlin/v0.3.0`, `sdk/swift/v0.2.0` and `sdk/typescript/v0.2.0`.

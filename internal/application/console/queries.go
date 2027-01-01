@@ -35,6 +35,9 @@ func (s *Service) overview(ctx context.Context, q GetOverview) (Overview, error)
 	if out.OpenCases, out.OpenReports, err = s.Store.OpenCount(ctx, q.App, CountedTo); err != nil {
 		return out, err
 	}
+	if out.OpenAppeals, err = s.Store.AppealCount(ctx, q.App, CountedTo); err != nil {
+		return out, err
+	}
 	out.Takedowns, err = s.Store.Takedowns(ctx, q.App, takedowns)
 	return out, err
 }

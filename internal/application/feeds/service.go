@@ -50,6 +50,8 @@ type useCases struct {
 	setReaction   writ.Command[SetReaction, ReactionView]
 	addReport     writ.Command[AddReport, Reported]
 	settleCase    writ.Command[SettleCase, struct{}]
+	addAppeal     writ.Command[AddAppeal, feed.Takedown]
+	settleAppeal  writ.Command[SettleAppeal, struct{}]
 
 	putAudience      writ.Command[PutAudience, feed.Outcome]
 	deleteAudience   writ.Command[DeleteAudience, feed.Outcome]
@@ -68,6 +70,7 @@ type useCases struct {
 	listReactions     writ.Query[ListReactions, Listed[Reactor]]
 	listSubscriptions writ.Query[ListSubscriptions, Listed[SubscriptionView]]
 	getPerson         writ.Query[GetPerson, PersonView]
+	listTakedowns     writ.Query[ListTakedowns, Listed[feed.Takedown]]
 }
 
 // useCases builds the commands and queries on first use, once the fields are
@@ -88,6 +91,8 @@ func (s *Service) useCases() *useCases {
 			setReaction:   writ.NewCommand("feeds.SetReaction", setReaction{s}, writes...),
 			addReport:     writ.NewCommand("feeds.AddReport", addReport{s}, writes...),
 			settleCase:    writ.NewCommand("feeds.SettleCase", settleCase{s}, writes...),
+			addAppeal:     writ.NewCommand("feeds.AddAppeal", addAppeal{s}, writes...),
+			settleAppeal:  writ.NewCommand("feeds.SettleAppeal", settleAppeal{s}, writes...),
 
 			putAudience:      writ.NewCommand("feeds.PutAudience", putAudience{s}, writes...),
 			deleteAudience:   writ.NewCommand("feeds.DeleteAudience", deleteAudience{s}, writes...),
@@ -106,6 +111,7 @@ func (s *Service) useCases() *useCases {
 			listReactions:     writ.NewQuery("feeds.ListReactions", writ.Func[ListReactions, Listed[Reactor]](s.listReactions), reads...),
 			listSubscriptions: writ.NewQuery("feeds.ListSubscriptions", writ.Func[ListSubscriptions, Listed[SubscriptionView]](s.listSubscriptions), reads...),
 			getPerson:         writ.NewQuery("feeds.GetPerson", writ.Func[GetPerson, PersonView](s.getPerson), reads...),
+			listTakedowns:     writ.NewQuery("feeds.ListTakedowns", writ.Func[ListTakedowns, Listed[feed.Takedown]](s.listTakedowns), reads...),
 		}
 	})
 	return &s.uc

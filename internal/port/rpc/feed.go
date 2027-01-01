@@ -166,6 +166,41 @@ func (s *Feed) ReportComment(ctx context.Context, r *murmurv1.ReportCommentReque
 	return &murmurv1.ReportCommentResponse{Report: report, Duplicate: duplicate}, nil
 }
 
+func (s *Feed) ListTakedowns(ctx context.Context, r *murmurv1.ListTakedownsRequest) (*murmurv1.ListTakedownsResponse, error) {
+	u, err := s.Auth.User(ctx)
+	if err != nil {
+		return nil, err
+	}
+	l, err := s.Service.Takedowns(ctx, u, page(r.GetPageSize(), r.GetPageToken()))
+	if err != nil {
+		return nil, err
+	}
+	return &murmurv1.ListTakedownsResponse{Takedowns: each(l.Items, takedownOf), NextPageToken: l.Next}, nil
+}
+
+func (s *Feed) AppealTakedown(ctx context.Context, r *murmurv1.AppealTakedownRequest) (*murmurv1.Takedown, error) {
+	u, err := s.Auth.User(ctx)
+	if err != nil {
+		return nil, err
+	}
+	t, err := s.Service.Appeal(ctx, u, r.GetId(), r.GetText())
+	if err != nil {
+		return nil, err
+	}
+	return takedownOf(t), nil
+}
+
+// takedownOf leaves out who took it down, and who answered.
+func takedownOf(t feed.Takedown) *murmurv1.Takedown {
+	out := &murmurv1.Takedown{
+		Id: t.SubjectID(), PostId: t.PostID, CommentId: t.CommentID, Content: wireContent(t.Content), Time: timestamp(t.At), Reason: t.Reason,
+	}
+	if a := t.Appeal; !a.At.IsZero() {
+		out.Appeal = &murmurv1.Appeal{Text: a.Text, CreateTime: timestamp(a.At), SettleTime: timestamp(a.SettledAt), Granted: a.Granted, Reply: a.Reply}
+	}
+	return out
+}
+
 func (s *Feed) Subscribe(ctx context.Context, r *murmurv1.SubscribeRequest) (*murmurv1.Subscription, error) {
 	u, err := s.Auth.User(ctx)
 	if err != nil {

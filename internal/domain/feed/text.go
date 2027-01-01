@@ -28,6 +28,7 @@ const (
 	MaxAudiences      = 5
 	MaxReason         = 500
 	MaxReportNote     = 500
+	MaxAppeal         = 1_000
 )
 
 var (

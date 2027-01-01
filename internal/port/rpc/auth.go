@@ -62,6 +62,8 @@ var ToPublic = ErrorDomain.MapCodes(map[string]trans.Code{
 	"MURMUR_SUBSCRIPTIONS_BY_USERS":   trans.FailedPrecondition,
 	"MURMUR_REPORTS_OFF":              trans.FailedPrecondition,
 	"MURMUR_CASE_SETTLED":             trans.FailedPrecondition,
+	"MURMUR_APPEALED":                 trans.FailedPrecondition,
+	"MURMUR_APPEAL_SETTLED":           trans.FailedPrecondition,
 	"MURMUR_UNKNOWN_APP":              trans.PermissionDenied,
 	"MURMUR_APP_EXISTS":               trans.AlreadyExists,
 	"MURMUR_APP_IN_USE":               trans.FailedPrecondition,

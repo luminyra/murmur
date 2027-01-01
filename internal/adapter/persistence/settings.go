@@ -187,7 +187,8 @@ func (s Settings) DeleteApp(ctx context.Context, id string) error {
 func (s Settings) AppUsed(ctx context.Context, id string) (bool, error) {
 	return value[bool](ctx, s.Store, `SELECT EXISTS (SELECT 1 FROM posts WHERE app_id = $1) OR EXISTS (SELECT 1 FROM audiences WHERE app_id = $1)
 		OR EXISTS (SELECT 1 FROM people WHERE app_id = $1) OR EXISTS (SELECT 1 FROM subscriptions WHERE app_id = $1)
-		OR EXISTS (SELECT 1 FROM hidden_pairs WHERE app_id = $1) OR EXISTS (SELECT 1 FROM report_cases WHERE app_id = $1)`, id)
+		OR EXISTS (SELECT 1 FROM hidden_pairs WHERE app_id = $1) OR EXISTS (SELECT 1 FROM report_cases WHERE app_id = $1)
+		OR EXISTS (SELECT 1 FROM takedowns WHERE app_id = $1)`, id)
 }
 
 // ofApps are the tables of what users and backends made, whose rows an app does
@@ -195,7 +196,7 @@ func (s Settings) AppUsed(ctx context.Context, id string) (bool, error) {
 // sake goes before that.
 var ofApps = []string{
 	"listings", "reactions", "reaction_counts", "comments", "posts", "memberships", "audience_parts", "audiences",
-	"hidden_pairs", "subscriptions", "people", "reports", "report_cases", "daily_counts",
+	"hidden_pairs", "subscriptions", "people", "reports", "report_cases", "takedowns", "daily_counts",
 }
 
 // EmptyApp implements settings.Store.

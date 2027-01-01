@@ -204,7 +204,8 @@ type Expiry struct {
 	Tombstones time.Time
 	// Parts are those of replacements that never became whole.
 	Parts time.Time
-	// Reports are the settled cases, with their reports.
+	// Reports are the settled cases, with their reports, and the takedowns
+	// of which no appeal waits.
 	Reports time.Time
 	// Days are the counts of a day.
 	Days time.Time
@@ -218,6 +219,7 @@ type Store interface {
 
 	PostStore
 	ReportStore
+	AppealStore
 	RegisterStore
 	Reader
 	Cleaner
@@ -284,6 +286,19 @@ type ReportStore interface {
 	Case(ctx context.Context, app, id string) (feed.Case, error)
 	// CloseCase settles the open case of a post or a comment and returns it.
 	CloseCase(ctx context.Context, app, subjectID string, to Settled) (feed.Case, error)
+}
+
+// AppealStore keeps what was taken down, with the appeals against it.
+type AppealStore interface {
+	// AddTakedown stores t, unless it is there.
+	AddTakedown(ctx context.Context, t feed.Takedown) error
+	// Takedown returns the takedown of a post or a comment, and holds it until
+	// the transaction ends.
+	Takedown(ctx context.Context, app, id string) (feed.Takedown, error)
+	// SaveAppeal stores t's appeal.
+	SaveAppeal(ctx context.Context, t feed.Takedown) error
+	// TakedownsOf lists what was taken down of u's, the latest first.
+	TakedownsOf(ctx context.Context, u User, after Position, limit int) ([]feed.Takedown, error)
 }
 
 // RegisterStore keeps what the backends tell. The methods that lock hold
@@ -353,6 +368,10 @@ type Cleaner interface {
 	// ForgetReports takes u and their notes out of reports they made, which
 	// count on.
 	ForgetReports(ctx context.Context, u User, limit int) (int, error)
+
+	// ForgetTakedowns deletes the copies of what was taken down of u's, with
+	// their appeals.
+	ForgetTakedowns(ctx context.Context, u User, limit int) (int, error)
 
 	// CasesOf returns cases, open and settled, about what u wrote, and
 	// ForgetCase deletes one with its reports, and returns it.

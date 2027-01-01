@@ -22,6 +22,8 @@ var (
 	ErrTooManySubs      = sentinel("MURMUR_TOO_MANY_SUBSCRIPTIONS", "You subscribe to as many authors as you may.")
 	ErrReportsOff       = sentinel("MURMUR_REPORTS_OFF", "The app does not take reports here.")
 	ErrCaseSettled      = sentinel("MURMUR_CASE_SETTLED", "The case was settled another way.")
+	ErrAppealed         = sentinel("MURMUR_APPEALED", "You appealed this before.")
+	ErrAppealSettled    = sentinel("MURMUR_APPEAL_SETTLED", "The appeal was settled another way.")
 	// ErrByBackend and ErrByUsers refuse a change of subscriptions to those
 	// of the two who do not write them in the app.
 	ErrByBackend = sentinel("MURMUR_SUBSCRIPTIONS_BY_BACKEND", "The app's backend decides who subscribes to whom.")

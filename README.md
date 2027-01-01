@@ -232,6 +232,7 @@ An app's users report posts and comments to murmur's operators once its [rules](
 - **Once.** While a user's report of a thing is open, reporting it again returns that one, with `duplicate`. `limits.reports` bounds the others, 20 an hour by default.
 - **Cases.** All open reports of one thing are a case, with a copy of the post or the comment as it was at the first report: its author may delete the original, and the case stays open.
 - **Settling** closes every report of the case. An operator [dismisses](#operators) them, or takes the thing down. Whatever takes it down settles them, `DeletePost` and `DeleteComment` of the backend too. A report after that opens another case.
+- **Appeals.** In an app that takes reports, what an operator or the backend takes down is kept as a copy for its author, who finds it, with the reason, in `ListTakedowns` and may object once with `AppealTakedown`. An operator [answers](#operators). Nothing comes back by itself: of a granted appeal, the author may post again. `appeal.created` and `appeal.settled` tell of it. Available from v0.6.0, for what is taken down since then.
 - **Events.** `report.created` tells of each report and `report.settled` once of the case, with the same `caseId`. Neither has the note. Thank the reporters, or tell the author, on them.
 - **Kept.** Open cases stay until they are settled, and settled ones for `retention.reports`, 90 days by default.
 
@@ -253,6 +254,7 @@ To review posts before many see them, consume `post.created`, read each post, an
 |---|---|
 | Overview | The open reports that have waited longest, posts and comments per day of the last 30 days, and what was taken down lately |
 | Reports | A queue of what was reported, each post or comment once, and what was settled. A case has the content as it was when reported, who reported it and why, and the author's record. **Dismiss** it, or **take down** what it is about |
+| Appeals | What authors say against a takedown, with the copy and the reason. An admin grants or denies it with a reply, which the author reads |
 | Posts, comments | By author, audience, state and day. A post has its audience, reactions, comments and open case. **Take down** |
 | A user | Their latest posts and comments, what of theirs was taken down, and the reports about them and by them |
 | Settings | Everything of an [app](#apps): whether it is on, its reactions, reporting, limits and other rules, its word list, webhook, ward key and keys. An operator with `murmur.settings` changes it, adds apps and deletes them; everyone else reads it |

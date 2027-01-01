@@ -57,6 +57,12 @@ func (h deleteComment) Handle(ctx context.Context, c DeleteComment) (struct{}, e
 			return none, feed.ErrNotYours
 		}
 	}
+	var on feed.Post
+	if c.By.TakesDown() {
+		if on, err = s.postOf(ctx, m); err != nil {
+			return none, err
+		}
+	}
 	now := s.now()
 	deleted, err := s.Store.DeleteComment(ctx, m, c.By, c.Reason, now)
 	if err != nil || !deleted {
@@ -64,7 +70,7 @@ func (h deleteComment) Handle(ctx context.Context, c DeleteComment) (struct{}, e
 	}
 	writ.Raise(ctx, m.DeletedBy(c.By, c.Reason, now))
 	if c.By.TakesDown() {
-		return none, s.tookDown(ctx, c.App, "comment", m.ID, Settled{feed.TakenDown, c.By, c.User, c.Reason, now}, map[string]any{"author": m.Author, "post": m.PostID})
+		return none, s.tookDown(ctx, c.App, "comment", m.Case(on, now), Settled{feed.TakenDown, c.By, c.User, c.Reason, now}, map[string]any{"author": m.Author, "post": m.PostID})
 	}
 	return none, nil
 }

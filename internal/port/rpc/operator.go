@@ -29,7 +29,7 @@ var viewerMethods = map[string]bool{
 	"GetOperator": true, "ListApps": true, "GetOverview": true,
 	"GetApp": true, "ListAppKeys": true, "GetWebhook": true, "GetWordList": true,
 	"ListPosts": true, "GetPost": true, "ListPostComments": true, "ListComments": true, "GetComment": true,
-	"ListCases": true, "GetCase": true, "ListCaseReports": true,
+	"ListCases": true, "GetCase": true, "ListCaseReports": true, "ListAppeals": true, "GetAppeal": true,
 	"GetUserActivity": true, "ListUserReports": true, "ListAuditEvents": true,
 }
 

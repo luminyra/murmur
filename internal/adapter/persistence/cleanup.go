@@ -31,6 +31,7 @@ func (s *Store) Users(ctx context.Context, app string) ([]string, error) {
 			UNION SELECT peer_id FROM hidden_pairs WHERE app_id = $1
 			UNION SELECT reporter FROM reports WHERE app_id = $1
 			UNION SELECT author FROM report_cases WHERE app_id = $1
+			UNION SELECT author FROM takedowns WHERE app_id = $1
 		) u WHERE id <> '' AND NOT EXISTS (SELECT 1 FROM people p WHERE p.app_id = $1 AND p.user_id = u.id AND p.deleted_at IS NOT NULL)
 		ORDER BY id`, app)
 }
@@ -40,7 +41,7 @@ func (s *Store) Users(ctx context.Context, app string) ([]string, error) {
 func (s *Store) Kept(ctx context.Context, u feeds.User) (feeds.Kept, error) {
 	found, err := rows(ctx, s, func(r *sql.Rows) (feeds.Kept, error) {
 		var k feeds.Kept
-		err := r.Scan(&k.Posts, &k.Comments, &k.Reactions, &k.Subscriptions, &k.Memberships, &k.Pairs, &k.Reports, &k.Cases)
+		err := r.Scan(&k.Posts, &k.Comments, &k.Reactions, &k.Subscriptions, &k.Memberships, &k.Pairs, &k.Reports, &k.Cases, &k.Takedowns)
 		return k, err
 	}, `SELECT (SELECT count(*) FROM posts WHERE app_id = $1 AND author = $2 AND deleted_at IS NULL),
 			(SELECT count(*) FROM comments WHERE app_id = $1 AND author = $2 AND deleted_at IS NULL),
@@ -49,7 +50,8 @@ func (s *Store) Kept(ctx context.Context, u feeds.User) (feeds.Kept, error) {
 			(SELECT count(*) FROM memberships WHERE app_id = $1 AND user_id = $2),
 			(SELECT count(*) FROM hidden_pairs WHERE app_id = $1 AND (user_id = $2 OR peer_id = $2)),
 			(SELECT count(*) FROM reports WHERE app_id = $1 AND reporter = $2),
-			(SELECT count(*) FROM report_cases WHERE app_id = $1 AND author = $2)
+			(SELECT count(*) FROM report_cases WHERE app_id = $1 AND author = $2),
+			(SELECT count(*) FROM takedowns WHERE app_id = $1 AND author = $2)
 		WHERE NOT EXISTS (SELECT 1 FROM people WHERE app_id = $1 AND user_id = $2 AND deleted_at IS NOT NULL)`, u.App, u.ID)
 	if err != nil || len(found) == 0 {
 		return feeds.Kept{}, err
@@ -251,6 +253,7 @@ func (s *Store) Expire(ctx context.Context, before feeds.Expiry, limit int) (int
 		{"people", "forgotten_at IS NOT NULL AND forgotten_at < $1", before.Tombstones},
 		{"audience_parts", "created_at < $1", before.Parts},
 		{"report_cases c", "settled_at IS NOT NULL AND settled_at < $1 AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.app_id = c.app_id AND r.case_id = c.id)", before.Reports},
+		{"takedowns", "GREATEST(taken_at, settled_at) < $1 AND (appealed_at IS NULL OR settled_at IS NOT NULL)", before.Reports},
 		{"daily_counts", "day < $1", before.Days},
 	} {
 		//nolint:gosec // the table and the condition are constants

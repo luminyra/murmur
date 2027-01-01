@@ -171,6 +171,15 @@ func outward(ev writ.Event) (outwardEvent, bool) {
 			AppID: c.App, CaseID: c.ID, PostID: c.PostID, CommentID: c.CommentID, AuthorID: c.Author, UserID: c.Author,
 			Resolution: event.Resolution(c.Resolution), Reason: ev.Reason, Operator: ev.By == feed.ByOperator, ReportCount: c.Reports, SettleTime: ev.At.UTC(),
 		}
+	case *feed.AppealChanged:
+		t, a := ev.Takedown, ev.Takedown.Appeal
+		out.id, out.app, out.post = ev.ID, t.App, t.PostID
+		data := event.AppealData{AppID: t.App, PostID: t.PostID, CommentID: t.CommentID, UserID: t.Author, CreateTime: a.At.UTC()}
+		if !a.SettledAt.IsZero() {
+			at := a.SettledAt.UTC()
+			data.Granted, data.Reply, data.SettleTime = a.Granted, a.Reply, &at
+		}
+		out.data = data
 	default:
 		return out, false
 	}

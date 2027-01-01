@@ -45,7 +45,7 @@ func (s *Admin) GetOverview(ctx context.Context, r *adminv1.GetOverviewRequest) 
 		Days: each(o.Days, func(d console.Day) *adminv1.DayCount {
 			return &adminv1.DayCount{Date: d.Date.Format(time.DateOnly), PostCount: d.Posts, CommentCount: d.Comments}
 		}),
-		OpenCaseCount: o.OpenCases, OpenReportCount: o.OpenReports,
+		OpenCaseCount: o.OpenCases, OpenReportCount: o.OpenReports, OpenAppealCount: o.OpenAppeals,
 		Takedowns: each(o.Takedowns, func(t console.Takedown) *adminv1.Takedown {
 			return &adminv1.Takedown{
 				Subject: adminv1.Subject(t.Subject), PostId: t.PostID, CommentId: t.CommentID, Author: t.Author, Reason: t.Reason,
@@ -165,6 +165,37 @@ func (s *Admin) SettleCase(ctx context.Context, r *adminv1.SettleCaseRequest) (*
 		return nil, err
 	}
 	return caseOf(v), nil
+}
+
+func (s *Admin) ListAppeals(ctx context.Context, r *adminv1.ListAppealsRequest) (*adminv1.ListAppealsResponse, error) {
+	l, err := s.Console.Appeals(ctx, readerOf(ctx), r.GetAppId(), r.GetSettled(), page(r.GetPageSize(), r.GetPageToken()))
+	if err != nil {
+		return nil, err
+	}
+	return &adminv1.ListAppealsResponse{Appeals: each(l.Items, adminAppeal), NextPageToken: l.Next}, nil
+}
+
+func (s *Admin) GetAppeal(ctx context.Context, r *adminv1.GetAppealRequest) (*adminv1.Appeal, error) {
+	a, err := s.Console.Appeal(ctx, readerOf(ctx), r.GetAppId(), r.GetId())
+	if err != nil {
+		return nil, err
+	}
+	return adminAppeal(a), nil
+}
+
+func (s *Admin) SettleAppeal(ctx context.Context, r *adminv1.SettleAppealRequest) (*adminv1.Appeal, error) {
+	if _, err := s.Console.App(r.GetAppId()); err != nil {
+		return nil, err
+	}
+	c := feeds.SettleAppeal{App: r.GetAppId(), ID: r.GetId(), Operator: operatorOf(ctx).ID, Granted: r.GetGranted(), Reply: r.GetReply()}
+	if err := s.Service.AnswerAppeal(ctx, c); err != nil {
+		return nil, err
+	}
+	a, err := s.Console.AppealSummary(ctx, readerOf(ctx), r.GetAppId(), r.GetId())
+	if err != nil {
+		return nil, err
+	}
+	return adminAppeal(a), nil
 }
 
 func (s *Admin) GetUserActivity(ctx context.Context, r *adminv1.GetUserActivityRequest) (*adminv1.UserActivity, error) {
@@ -323,4 +354,18 @@ func reportOf(r console.Report) *adminv1.Report {
 		Subject: adminv1.Subject(r.Subject), PostId: r.PostID, CommentId: r.CommentID, Author: r.Author, Resolution: resolutions[r.Resolution],
 		NoteWithheld: withheldOf(r.NoteWithheld),
 	}
+}
+
+func adminAppeal(a console.Appeal) *adminv1.Appeal {
+	t, x := a.Takedown, a.Appeal
+	out := &adminv1.Appeal{
+		Id: t.SubjectID(), Subject: adminv1.Subject(t.Subject), PostId: t.PostID, CommentId: t.CommentID, Author: t.Author,
+		Content: wireContent(t.Content), Withheld: withheldOf(a.Withheld), TextCut: a.Cut, SubjectCreateTime: timestamp(t.MadeAt),
+		Takedown: &adminv1.Settlement{Resolution: adminv1.Resolution_RESOLUTION_TAKEN_DOWN, Time: timestamp(t.At), Actor: actors[t.By], ActorId: t.ByID, Reason: t.Reason},
+		Text:     x.Text, CreateTime: timestamp(x.At),
+	}
+	if !x.SettledAt.IsZero() {
+		out.Answer = &adminv1.AppealAnswer{Granted: x.Granted, Reply: x.Reply, Time: timestamp(x.SettledAt), ActorId: x.SettledBy}
+	}
+	return out
 }

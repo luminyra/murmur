@@ -325,7 +325,7 @@ func TestWebhookSettings(t *testing.T) {
 		return must[*adminv1.WebhookSettings](t)(d.GetWebhook(d.viewer, &adminv1.GetWebhookRequest{AppId: shop}))
 	}
 	was := hook()
-	if !was.GetEnabled() || was.GetSettings()["events"] != "post.*, comment.*, reaction.added, report.*" || !strings.HasPrefix(was.GetSecretHints()["url"], "http://127.0.0.1:") || len(was.GetSecretHints()) != 2 {
+	if !was.GetEnabled() || was.GetSettings()["events"] != "post.*, comment.*, reaction.added, report.*, appeal.*" || !strings.HasPrefix(was.GetSecretHints()["url"], "http://127.0.0.1:") || len(was.GetSecretHints()) != 2 {
 		t.Errorf("imported: %v", was)
 	}
 	there, secret := startPosts(t), hail.NewSecret().Encode()

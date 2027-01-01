@@ -115,6 +115,13 @@ type Case struct {
 	Cut      bool
 }
 
+// Appeal is an appeal as an operator sees it, with what was taken down.
+type Appeal struct {
+	feed.Takedown
+	Withheld Withheld
+	Cut      bool
+}
+
 // KindCount is how many reports of a case are of a kind.
 type KindCount struct {
 	Kind  string
@@ -168,6 +175,7 @@ type Takedown struct {
 type Overview struct {
 	Days                   []Day
 	OpenCases, OpenReports int64
+	OpenAppeals            int64
 	Takedowns              []Takedown
 }
 
@@ -220,6 +228,12 @@ type Store interface {
 	CaseReports(ctx context.Context, app, caseID string, after feeds.Position, limit int) ([]Report, error)
 	ReportsBy(ctx context.Context, app, user string, after feeds.Position, limit int) ([]Report, error)
 
+	// Appeals lists the appeals that wait, or the settled ones, the latest
+	// first, and AppealCount counts those that wait, up to most.
+	Appeals(ctx context.Context, app string, settled bool, after feeds.Position, limit int) ([]feed.Takedown, error)
+	AppealView(ctx context.Context, app, id string) (feed.Takedown, error)
+	AppealCount(ctx context.Context, app string, most int) (int64, error)
+
 	// Days returns the days from since on that have counts.
 	Days(ctx context.Context, app string, since time.Time) ([]Day, error)
 	// OpenCount counts the open cases, up to most, and their reports.
@@ -259,6 +273,7 @@ type useCases struct {
 	openComment  writ.Command[OpenComment, Comment]
 	openComments writ.Command[OpenComments, feeds.Listed[Comment]]
 	openCase     writ.Command[OpenCase, Case]
+	openAppeal   writ.Command[OpenAppeal, Appeal]
 	caseReports  writ.Command[OpenCaseReports, feeds.Listed[Report]]
 	userReports  writ.Command[OpenUserReports, feeds.Listed[Report]]
 
@@ -266,6 +281,7 @@ type useCases struct {
 	posts    writ.Query[ListPosts, feeds.Listed[Post]]
 	comments writ.Query[ListComments, feeds.Listed[Comment]]
 	cases    writ.Query[ListCases, feeds.Listed[Case]]
+	appeals  writ.Query[ListAppeals, feeds.Listed[Appeal]]
 	activity writ.Query[GetActivity, Activity]
 	events   writ.Query[wake.Query, wake.Page]
 }
@@ -283,6 +299,7 @@ func (s *Service) useCases() *useCases {
 			openComment:  writ.NewCommand("console.OpenComment", writ.Func[OpenComment, Comment](s.openComment), opens...),
 			openComments: writ.NewCommand("console.OpenComments", writ.Func[OpenComments, feeds.Listed[Comment]](s.openComments), opens...),
 			openCase:     writ.NewCommand("console.OpenCase", writ.Func[OpenCase, Case](s.openCase), opens...),
+			openAppeal:   writ.NewCommand("console.OpenAppeal", writ.Func[OpenAppeal, Appeal](s.openAppeal), opens...),
 			caseReports:  writ.NewCommand("console.OpenCaseReports", writ.Func[OpenCaseReports, feeds.Listed[Report]](s.openCaseReports), opens...),
 			userReports:  writ.NewCommand("console.OpenUserReports", writ.Func[OpenUserReports, feeds.Listed[Report]](s.openUserReports), opens...),
 
@@ -290,6 +307,7 @@ func (s *Service) useCases() *useCases {
 			posts:    writ.NewQuery("console.ListPosts", writ.Func[ListPosts, feeds.Listed[Post]](s.listPosts), reads...),
 			comments: writ.NewQuery("console.ListComments", writ.Func[ListComments, feeds.Listed[Comment]](s.listComments), reads...),
 			cases:    writ.NewQuery("console.ListCases", writ.Func[ListCases, feeds.Listed[Case]](s.listCases), reads...),
+			appeals:  writ.NewQuery("console.ListAppeals", writ.Func[ListAppeals, feeds.Listed[Appeal]](s.listAppeals), reads...),
 			activity: writ.NewQuery("console.Activity", writ.Func[GetActivity, Activity](s.activity), reads...),
 			events:   writ.NewQuery("console.AuditEvents", writ.Func[wake.Query, wake.Page](s.Audit.Query), slices.Clone(s.Layers)...),
 		}
