@@ -37,8 +37,8 @@ func (h addComment) Handle(ctx context.Context, c AddComment) (Made, error) {
 	if err != nil {
 		return Made{}, err
 	}
-	// A reply can outlive the comment it answered and the word list
-	// that allowed it. The post must still be visible to the caller.
+	// A reply can outlive the comment it answered, and the word list and
+	// the bounds that allowed it. The post must still be visible to the caller.
 	first := func(missing error) (Made, error) {
 		m, err := s.Store.CommentByRequest(ctx, c.Author.App, c.Author.ID, c.ByBackend, c.RequestID)
 		switch {
@@ -66,6 +66,9 @@ func (h addComment) Handle(ctx context.Context, c AddComment) (Made, error) {
 	}
 	if err := s.present(ctx, c.Author); err != nil {
 		return Made{}, err
+	}
+	if err := s.Apps.App(m.App).Bounds.CheckComment(m.Text); err != nil {
+		return first(err)
 	}
 	if m.Text, err = s.filter(m.App, m.Text); err != nil {
 		return first(err)

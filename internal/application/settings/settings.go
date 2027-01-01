@@ -184,6 +184,9 @@ type Service struct {
 	// ConsoleApp is the app that operators sign in to, which cannot be one of
 	// those that murmur serves: its backend could make its users operators.
 	ConsoleApp string
+	// MaxSubscriptions is how many authors a user may subscribe to in any app,
+	// as feeds.Service has it. An app may allow fewer.
+	MaxSubscriptions int
 	// Changed, when set, is called after each committed change.
 	Changed func(ctx context.Context)
 	Audit   feeds.Recorder

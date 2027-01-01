@@ -34,6 +34,16 @@ func (c SetSubscriptions) Validate() error {
 	return nil
 }
 
+// maxSubscriptions returns how many authors a user of the app subscribes to at
+// most. Who has more, from before it was lowered, keeps them.
+func (s *Service) maxSubscriptions(app string) int64 {
+	most := s.MaxSubscriptions
+	if n, ok := s.Apps.App(app).Bounds[feed.Subscriptions]; ok {
+		most = min(most, n)
+	}
+	return int64(most)
+}
+
 type setSubscriptions struct{ s *Service }
 
 func (h setSubscriptions) Handle(ctx context.Context, c SetSubscriptions) ([]feed.Outcome, error) {
@@ -54,12 +64,12 @@ func (h setSubscriptions) Handle(ctx context.Context, c SetSubscriptions) ([]fee
 		return nil, err
 	}
 	before, changed := maps.Clone(states), map[Edge]feed.State{}
-	outcomes := make([]feed.Outcome, len(c.Items))
+	outcomes, most := make([]feed.Outcome, len(c.Items)), s.maxSubscriptions(c.App)
 	for i, x := range c.Items {
 		was, who := states[x.Edge], standings[x.Subscriber]
 		state, o := was.Set(x.State)
 		if o == feed.Applied && state.On != was.On {
-			if state.On && who.Subscriptions >= int64(s.MaxSubscriptions) {
+			if state.On && who.Subscriptions >= most {
 				outcomes[i] = feed.Limited
 				continue
 			}
@@ -135,7 +145,7 @@ func (h subscribe) Handle(ctx context.Context, c Subscribe) (time.Time, error) {
 		if standings[c.Author].Deleted {
 			return now, feed.ErrNotFound
 		}
-		if standings[c.ID].Subscriptions >= int64(s.MaxSubscriptions) {
+		if standings[c.ID].Subscriptions >= s.maxSubscriptions(c.App) {
 			return now, feed.ErrTooManySubs
 		}
 	}

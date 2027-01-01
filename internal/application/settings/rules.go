@@ -41,6 +41,10 @@ type Rules struct {
 	// Limits bound what one user does, across replicas. One that is not there
 	// has its default.
 	Limits map[feeds.Action]Rate
+	// Bounds are the most that the app takes of what is new. One of
+	// feed.ContentBounds that is not there has its default, which is its most,
+	// and without feed.Subscriptions the app goes by the configuration.
+	Bounds feed.Bounds
 }
 
 // Rate is how many of something a user may do per window. A Max of zero is no
@@ -67,6 +71,12 @@ func (r Rules) filled() Rules {
 	limits := DefaultLimits()
 	maps.Copy(limits, r.Limits)
 	r.Limits = limits
+	bounds := feed.Bounds{}
+	for _, b := range feed.ContentBounds {
+		bounds[b] = b.Most()
+	}
+	maps.Copy(bounds, r.Bounds)
+	r.Bounds = bounds
 	return r
 }
 
@@ -116,6 +126,14 @@ func (r Rules) Validate() error {
 			return feed.Invalid("limits."+string(a), "max must not be negative, and window must be whole seconds, up to 31 days")
 		}
 	}
+	for _, b := range feed.ContentBounds {
+		if n, ok := r.Bounds[b]; ok && (n < b.Least() || n > b.Most()) {
+			return feed.Invalid("bounds."+string(b), fmt.Sprintf("must be %d to %d", b.Least(), b.Most()))
+		}
+	}
+	if n, ok := r.Bounds[feed.Subscriptions]; ok && n < feed.Subscriptions.Least() {
+		return feed.Invalid("bounds."+string(feed.Subscriptions), "must be positive")
+	}
 	return nil
 }
 
@@ -135,6 +153,11 @@ func (r Rules) differing(old Rules) []string {
 	note("report_kinds", slices.Equal(r.ReportKinds, old.ReportKinds))
 	for _, a := range Actions {
 		note("limits."+string(a), r.Limits[a] == old.Limits[a])
+	}
+	// Both are filled, so a bound that is not there is that of subscriptions,
+	// which cannot be zero.
+	for _, b := range append(slices.Clone(feed.ContentBounds), feed.Subscriptions) {
+		note("bounds."+string(b), r.Bounds[b] == old.Bounds[b])
 	}
 	return out
 }

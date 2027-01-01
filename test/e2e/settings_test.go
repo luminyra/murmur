@@ -160,6 +160,16 @@ func TestAppSettings(t *testing.T) {
 	if again := must[*adminv1.AppSettings](t)(d.update("news", func(*adminv1.UpdateAppRequest) {})); again.GetRevision() != saved.GetRevision() {
 		t.Error("saving the same made a change")
 	}
+	if b, most := saved.GetRules().GetBounds(), saved.GetHighest(); b.GetPostText() != 10_000 || b.GetAttachments() != 20 || b.Subscriptions != nil ||
+		most.GetCommentText() != 2_000 || most.GetTags() != 10 || most.GetSubscriptions() != 2_000 {
+		t.Errorf("bounds that were left out: %v, at most %v", b, most)
+	}
+	lower := must[*adminv1.AppSettings](t)(d.update("news", func(r *adminv1.UpdateAppRequest) {
+		r.Rules.Bounds = &adminv1.Bounds{PostText: new(int32(5)), Attachments: new(int32(0)), Subscriptions: new(int32(3))}
+	}))
+	if b := lower.GetRules().GetBounds(); b.GetPostText() != 5 || b.Attachments == nil || b.GetAttachments() != 0 || b.GetTags() != 10 || b.GetSubscriptions() != 3 {
+		t.Errorf("lower bounds: %v", b)
+	}
 	user := d.in("news", "bo")
 	for i, want := range []string{"", "MURMUR_RATE_LIMITED"} {
 		_, err := d.CreatePost(user, &murmurv1.CreatePostRequest{RequestId: fmt.Sprint(i), Content: murmursdk.Everyone("x")})
@@ -172,6 +182,9 @@ func TestAppSettings(t *testing.T) {
 		"a limit":           func(r *adminv1.AppRules) { r.Limits.Reports = &adminv1.Rate{Max: -1} },
 		"a window":          func(r *adminv1.AppRules) { r.Limits.Posts = &adminv1.Rate{Max: 1} },
 		"a long window":     func(r *adminv1.AppRules) { r.Limits.Posts = &adminv1.Rate{Max: 1, WindowSeconds: 1 << 60} },
+		"a bound":           func(r *adminv1.AppRules) { r.Bounds.PostText = new(int32(10_001)) },
+		"no text":           func(r *adminv1.AppRules) { r.Bounds.CommentText = new(int32(0)) },
+		"subscriptions":     func(r *adminv1.AppRules) { r.Bounds.Subscriptions = new(int32(2_001)) },
 		"many reactions":    func(r *adminv1.AppRules) { r.Reactions = slices.Repeat(r.Reactions, 6) },
 		"many report kinds": func(r *adminv1.AppRules) { r.ReportKinds = slices.Repeat(r.ReportKinds, 31) },
 	} {

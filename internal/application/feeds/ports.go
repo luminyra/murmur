@@ -30,6 +30,9 @@ type App struct {
 	Filter Filter
 	// Limits hold how often a user may do what; without one, always.
 	Limits map[Action]Limiter
+	// Bounds are the most that the app takes of what is new, from its users and
+	// its backend.
+	Bounds feed.Bounds
 	// ReportKinds are the kinds of report that users choose from. Without
 	// one, they cannot report.
 	ReportKinds []string

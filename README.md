@@ -134,7 +134,7 @@ Each change has an outcome:
 | `STALE` | murmur has something newer: it came late | |
 | `PENDING` | A part that waits for the others | Send the others |
 | `CONFLICT` | Another state has this revision, and stands | Fix the backend: it gave one revision to two states. Send the right one at a higher revision |
-| `LIMIT` | The audience has `audiences.max_members`, or the user `subscriptions.max_per_user` | |
+| `LIMIT` | The audience has `audiences.max_members`, or the user as many subscriptions as the app allows | |
 
 One item that is not applied holds up no other of its call. Two full replacements of one revision are not compared: the first stands, and the second is `UNCHANGED`.
 
@@ -149,7 +149,7 @@ The following list holds the posts of whom a user subscribes to, and their own. 
 - `subscriptions = "backend"`, the default: the backend does, with `SetSubscriptions`, up to 1,000 a call, each at its revision.
 - `subscriptions = "users"`: each user does for themselves, with `Subscribe` and `Unsubscribe`. murmur is then where they are kept. The backend may do it in a user's place.
 
-A user subscribes to at most `subscriptions.max_per_user` authors, 2,000 by default. Subscribing gives no right to see anything: a post for an audience shows up only for its members.
+A user subscribes to at most `subscriptions.max_per_user` authors, 2,000 by default, or fewer where the app's `bounds.subscriptions` says so. Who has more when it is lowered keeps them, and adds none until there is room. Subscribing gives no right to see anything: a post for an audience shows up only for its members.
 
 ## Starting late and catching up
 
@@ -166,6 +166,8 @@ Go on sending changes as they happen meanwhile. What is older than what murmur h
 
 ## Posts
 
+These are the most that murmur takes. An app may take fewer characters, attachments and tags, by the `bounds` of its [rules](#apps).
+
 | Field | Bounds |
 |---|---|
 | `text` | 10,000 characters. A post needs a text, an attachment or a ref |
@@ -179,6 +181,7 @@ Go on sending changes as they happen meanwhile. What is older than what murmur h
 - **Attributes** of a user's post are what their client said. For ones that you rely on, let your backend post in the user's name.
 - **Request IDs.** The same `request_id` of the same author returns the first post or comment with `duplicate`, even after the word list changes. IDs of users and of backends are apart. A retry still requires access to the post. For `retention.deleted` after deletion, retries return `MURMUR_NOT_FOUND`.
 - **A post cannot be edited.** Comments, reactions, and the decision of whoever reviewed it were about the text as it was, and events carry no text by which you could tell that it changed. Delete it and post again.
+- **Lowering a bound** of the app holds for posts and comments made from then on, by users and the backend alike. Longer ones from before are read, listed and deleted as ever, and the retry of a request that made one returns it. As nothing can be edited, none has to fit later; who deletes one to post it again keeps to the new bound.
 - **Posting as anyone.** `BackendService.CreatePost` takes any author ID, also one that is no ward user, such as an official account, and any audience.
 - **Deleting.** An author deletes their posts, and the backend any, for a reason. The content is gone at once; the comments and reactions follow in the background.
 
@@ -285,7 +288,7 @@ Which apps of ward murmur serves, and how, is in the database. Operators change 
 | Of an app | Calls | What it is |
 |---|---|---|
 | Itself | `CreateApp`, `UpdateApp`, `DeleteApp` | Its ID at ward, and whether it is on. murmur asks ward for its name and icon |
-| Rules | `UpdateApp` | All of them at once: an update without `rules` is refused, and what is left out of them is turned off or gets its default. `machines`: whether ward's machines may use the feed. `userSubscriptions`: whether users subscribe themselves, rather than the backend. `attachmentPrefix`, such as `{author}/`. Up to 10 `reactions`. `reportsEnabled` with up to 30 `reportKinds`. `limits` of posts, comments, reactions, subscriptions and reports |
+| Rules | `UpdateApp` | All of them at once: an update without `rules` is refused, and what is left out of them is turned off or gets its default. `machines`: whether ward's machines may use the feed. `userSubscriptions`: whether users subscribe themselves, rather than the backend. `attachmentPrefix`, such as `{author}/`. Up to 10 `reactions`. `reportsEnabled` with up to 30 `reportKinds`. `limits` of posts, comments, reactions, subscriptions and reports. `bounds`, the most that the app takes: characters of a post (`postText`, 1 to 10,000) and a comment (`commentText`, 1 to 2,000), `attachments` (0 to 20) and `tags` (0 to 10) of a post, and `subscriptions` of a user, up to `subscriptions.max_per_user`. Those left out are as high as they may be, which `highest` of the app's settings tells |
 | Keys | `CreateAppKey`, `RevokeAppKey` | Up to 20 `murmur_sk_` keys of its backends. murmur keeps the SHA-256 of each; the key is in the answer that makes it, and nowhere after |
 | Webhook | `SaveWebhook`, `DeleteWebhook` | Where its [events](#events) go. The setting `events`, such as `post.created, comment.*`, or all without it; the secrets `url`, `secret` (`whsec_…`) and `previous_secret`, which signs too while the receiver moves from it |
 | Word list | `SaveWordList` | Its words, a line each in [comb](https://github.com/luminyra/comb)'s format, up to 1 MiB, and what happens to a text with one: `OFF`, `MASK` or `REJECT` |
@@ -479,7 +482,7 @@ Every setting is in [deploy/murmur.toml](deploy/murmur.toml). The apps are [in t
 | `auth` | ward's `issuer`, `jwks_url`, and quay's `gateway_secrets` |
 | `ward` | Where ward's deletions and ended sessions come from: `events` over NATS, `webhook` on the internal listener; `token_ttl` |
 | `console` | The [operators' API](#operators), off until `app` names its ward app: `admin_roles`, `settings_roles`, `viewer_roles`, `cors_origins`, `read_posts` |
-| `audiences`, `subscriptions` | `max_members` of an audience, `max_per_user` of a user's subscriptions |
+| `audiences`, `subscriptions` | `max_members` of an audience, `max_per_user` of a user's subscriptions, which an app may lower |
 | `database`, `nats`, `events` | Storage and events |
 | `webhooks` | `allow_networks`: the internal networks that webhooks may be in; how long they are tried |
 | `cleanup`, `retention` | Deletions in the background, and how long tombstones, parts, settled cases and audit records are kept |

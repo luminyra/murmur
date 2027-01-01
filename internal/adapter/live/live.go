@@ -173,7 +173,7 @@ func (s *Settings) app(ctx context.Context, stored settings.App, before *app) *a
 		a.known, a.Rules = true, before.Rules
 		log.ErrorContext(ctx, "the settings of an app cannot be used; those from before stay in use", slog.Any("error", a.Problem))
 	}
-	a.use = feeds.App{Reactions: a.Reactions, UserSubscriptions: a.UserSubscriptions, AttachmentPrefix: a.AttachmentPrefix, Limits: map[feeds.Action]feeds.Limiter{}}
+	a.use = feeds.App{Reactions: a.Reactions, UserSubscriptions: a.UserSubscriptions, AttachmentPrefix: a.AttachmentPrefix, Bounds: a.Bounds, Limits: map[feeds.Action]feeds.Limiter{}}
 	if a.Reports {
 		a.use.ReportKinds = a.ReportKinds
 	}

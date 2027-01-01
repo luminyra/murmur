@@ -19,7 +19,7 @@ type Service struct {
 	Store Store
 	Apps  Apps
 	// MaxMembers bounds the members of an audience, and MaxSubscriptions the
-	// authors that a user subscribes to.
+	// authors that a user subscribes to, of which an app may allow fewer.
 	MaxMembers, MaxSubscriptions int
 	// Layers are the outermost layers of every use case, such as otelwrit's
 	// middleware and writ.Log; nil adds none.

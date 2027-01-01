@@ -378,6 +378,53 @@ func TestOutcomes(t *testing.T) {
 	}
 }
 
+// A bound that an app lowers holds for what is new, from its users and its
+// backend alike. What was taken before stays, and a retry of it returns it.
+func TestLoweredBounds(t *testing.T) {
+	_, s := open(t)
+	ctx, me := t.Context(), feeds.User{App: "users", ID: "u1"}
+	long := feed.Content{Text: "long", Tags: []string{"a", "b"}, Visibility: feed.Everyone}
+	first, _, err := s.CreatePost(ctx, me, "1", long)
+	if err != nil {
+		t.Fatal(err)
+	}
+	comment, _, err := s.AddComment(ctx, me, first.ID, "1", "long", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, author := range []string{"x", "y"} {
+		if _, err := s.Subscribe(ctx, me, author, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.Apps = served{"users": {UserSubscriptions: true, Bounds: feed.Bounds{feed.PostText: 3, feed.CommentText: 3, feed.PostTags: 1, feed.Subscriptions: 1}}}
+
+	if p, again, err := s.CreatePost(ctx, me, "1", long); err != nil || !again || p.ID != first.ID || p.Text != "long" {
+		t.Errorf("a retry of a post: %+v, %v, %v", p, again, err)
+	}
+	if c, again, err := s.AddComment(ctx, me, first.ID, "1", "long", ""); err != nil || !again || c.ID != comment.ID {
+		t.Errorf("a retry of a comment: %+v, %v, %v", c, again, err)
+	}
+	if _, _, err := s.CreatePost(ctx, me, "2", long); !errors.Is(err, feed.ErrInvalid) {
+		t.Errorf("a long post: %v", err)
+	}
+	if _, _, err := s.CreatePostAs(ctx, me.App, me.ID, "2", long); !errors.Is(err, feed.ErrInvalid) {
+		t.Errorf("a long post by the backend: %v", err)
+	}
+	if _, _, err := s.AddComment(ctx, me, first.ID, "2", "long", ""); !errors.Is(err, feed.ErrInvalid) {
+		t.Errorf("a long comment: %v", err)
+	}
+	if _, err := s.Subscribe(ctx, me, "z", true); !errors.Is(err, feed.ErrTooManySubs) {
+		t.Errorf("one more subscription: %v", err)
+	}
+	if p, err := s.GetPerson(ctx, me, me.ID); err != nil || p.Subscriptions != 2 {
+		t.Errorf("the subscriptions of before: %+v, %v", p, err)
+	}
+	if err := s.DeletePost(ctx, me, first.ID); err != nil {
+		t.Errorf("delete the long post: %v", err)
+	}
+}
+
 // An audience of 100,000 members: replaced in parts that arrive in any
 // order, changed, read and deleted.
 func TestLargeAudience(t *testing.T) {

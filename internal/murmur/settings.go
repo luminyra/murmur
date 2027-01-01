@@ -50,7 +50,7 @@ func registerSettings(c *ioc.Container) {
 	c.Provide(func(c *ioc.Container) (*settings.Service, error) {
 		return &settings.Service{
 			Store: c.Need[*persistence.Store]().Settings(), Secrets: c.Need[*safe.Keyring](), Endpoints: c.Need[*endpoints.Endpoints](),
-			Ward: c.Need[*apps.Directory](), ConsoleApp: c.Need[Config]().Console.App, Changed: c.Need[*live.Settings]().Changed,
+			Ward: c.Need[*apps.Directory](), ConsoleApp: c.Need[Config]().Console.App, MaxSubscriptions: c.Need[Config]().Subscriptions.MaxPerUser, Changed: c.Need[*live.Settings]().Changed,
 			Audit: c.Need[*wake.Recorder](), Layers: layers(c), Commit: writ.Transaction(c.Need[*cask.DB]()),
 		}, nil
 	})

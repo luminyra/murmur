@@ -67,6 +67,7 @@ type rulesJSON struct {
 	Reports           bool                         `json:"reports,omitempty"`
 	ReportKinds       []string                     `json:"report_kinds,omitempty"`
 	Limits            map[feeds.Action]settingRate `json:"limits,omitempty"`
+	Bounds            feed.Bounds                  `json:"bounds,omitempty"`
 }
 
 type reactionJSON struct {
@@ -97,7 +98,7 @@ func scanApp(r *sql.Rows) (settings.App, error) {
 	}
 	rules := settings.Rules{
 		Machines: x.Machines, UserSubscriptions: x.UserSubscriptions, AttachmentPrefix: x.AttachmentPrefix,
-		Reports: x.Reports, ReportKinds: x.ReportKinds, Limits: map[feeds.Action]settings.Rate{},
+		Reports: x.Reports, ReportKinds: x.ReportKinds, Limits: map[feeds.Action]settings.Rate{}, Bounds: x.Bounds,
 	}
 	for _, r := range x.Reactions {
 		rules.Reactions = append(rules.Reactions, feeds.Reaction(r))
@@ -112,7 +113,7 @@ func scanApp(r *sql.Rows) (settings.App, error) {
 func encodedRules(r settings.Rules) (string, error) {
 	x := rulesJSON{
 		Machines: r.Machines, UserSubscriptions: r.UserSubscriptions, AttachmentPrefix: r.AttachmentPrefix,
-		Reports: r.Reports, ReportKinds: r.ReportKinds, Limits: map[feeds.Action]settingRate{},
+		Reports: r.Reports, ReportKinds: r.ReportKinds, Limits: map[feeds.Action]settingRate{}, Bounds: r.Bounds,
 	}
 	for _, y := range r.Reactions {
 		x.Reactions = append(x.Reactions, reactionJSON(y))

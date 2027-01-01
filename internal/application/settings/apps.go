@@ -102,6 +102,11 @@ func (h updateApp) Handle(ctx context.Context, c UpdateApp) (App, error) {
 	if a.Revision != c.Revision {
 		return App{}, feed.ErrSettingsChanged
 	}
+	// One from before the configuration was lowered may stay: the lower of the
+	// two holds.
+	if n := c.Bounds[feed.Subscriptions]; n > s.MaxSubscriptions && n != a.Bounds[feed.Subscriptions] {
+		return App{}, feed.Invalid("bounds."+string(feed.Subscriptions), fmt.Sprintf("must be 1 to %d", s.MaxSubscriptions))
+	}
 	next := c.filled()
 	fields := next.differing(a.Rules)
 	if a.Enabled != c.Enabled {

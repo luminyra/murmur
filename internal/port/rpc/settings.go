@@ -82,12 +82,36 @@ func (s *Admin) appSettings(ctx context.Context, a settings.App, err error) (*ad
 	a = s.inUse(a)
 	out := &adminv1.AppSettings{
 		App: s.view(a, s.Settings.Profiles(ctx, a.ID)[a.ID]), Revision: a.Revision, Rules: rulesOf(a.Rules), WardKeyHint: a.WardKeyHint,
-		CreateTime: timestamp(a.CreateTime), UpdateTime: timestamp(a.UpdateTime),
+		CreateTime: timestamp(a.CreateTime), UpdateTime: timestamp(a.UpdateTime), Highest: highest(s.Settings.MaxSubscriptions),
 	}
 	if _, err := a.OpenWardKey(s.Settings.Secrets); err != nil {
 		out.WardKeyProblem = problem(err)
 	}
 	return out, nil
+}
+
+// highest returns the most that the bounds of an app may be.
+func highest(subscriptions int) *adminv1.Bounds {
+	all := feed.Bounds{feed.Subscriptions: subscriptions}
+	for _, b := range feed.ContentBounds {
+		all[b] = b.Most()
+	}
+	return boundsOf(all)
+}
+
+// boundsOf leaves out the bounds that are not there.
+func boundsOf(all feed.Bounds) *adminv1.Bounds {
+	one := func(b feed.Bound) *int32 {
+		n, ok := all[b]
+		if !ok {
+			return nil
+		}
+		return new(int32(min(n, math.MaxInt32))) //nolint:gosec // bounded.
+	}
+	return &adminv1.Bounds{
+		PostText: one(feed.PostText), CommentText: one(feed.CommentText), Attachments: one(feed.PostFiles), Tags: one(feed.PostTags),
+		Subscriptions: one(feed.Subscriptions),
+	}
 }
 
 func rulesOf(r settings.Rules) *adminv1.AppRules {
@@ -104,6 +128,7 @@ func rulesOf(r settings.Rules) *adminv1.AppRules {
 			Posts: rate(feeds.Posting), Comments: rate(feeds.Commenting), Reactions: rate(feeds.Reacting),
 			Subscriptions: rate(feeds.Subscribing), Reports: rate(feeds.Reporting),
 		},
+		Bounds: boundsOf(r.Bounds),
 	}
 }
 
@@ -127,7 +152,7 @@ func (s *Admin) UpdateApp(ctx context.Context, r *adminv1.UpdateAppRequest) (*ad
 		Reactions: each(x.GetReactions(), func(k *adminv1.ReactionKind) feeds.Reaction {
 			return feeds.Reaction{Name: k.GetName(), Private: k.GetPrivate()}
 		}),
-		Reports: x.GetReportsEnabled(), ReportKinds: x.GetReportKinds(), Limits: map[feeds.Action]settings.Rate{}}
+		Reports: x.GetReportsEnabled(), ReportKinds: x.GetReportKinds(), Limits: map[feeds.Action]settings.Rate{}, Bounds: feed.Bounds{}}
 	l := x.GetLimits()
 	for action, rate := range map[feeds.Action]*adminv1.Rate{
 		feeds.Posting: l.GetPosts(), feeds.Commenting: l.GetComments(), feeds.Reacting: l.GetReactions(),
@@ -136,6 +161,16 @@ func (s *Admin) UpdateApp(ctx context.Context, r *adminv1.UpdateAppRequest) (*ad
 		if rate != nil {
 			seconds := min(max(rate.GetWindowSeconds(), 0), int64(365*24*time.Hour/time.Second)) // which Validate refuses.
 			c.Limits[action] = settings.Rate{Max: int(rate.GetMax()), Window: time.Duration(seconds) * time.Second}
+		}
+	}
+	if b := x.GetBounds(); b != nil {
+		for bound, n := range map[feed.Bound]*int32{
+			feed.PostText: b.PostText, feed.CommentText: b.CommentText, feed.PostFiles: b.Attachments, feed.PostTags: b.Tags,
+			feed.Subscriptions: b.Subscriptions,
+		} {
+			if n != nil {
+				c.Bounds[bound] = int(*n)
+			}
 		}
 	}
 	a, err := s.Settings.UpdateApp(ctx, c)

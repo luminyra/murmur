@@ -24,8 +24,9 @@ type createPost struct{ s *Service }
 
 func (h createPost) Handle(ctx context.Context, c CreatePost) (Made, error) {
 	s, app := h.s, c.Author.App
-	// A new word list or a vanished audience can refuse a new post, but
-	// a retry still returns the original post if the author can see it.
+	// A new word list, a lower bound or a vanished audience can refuse a new
+	// post, but a retry still returns the original post if the author can see
+	// it.
 	first := func(missing error) (Made, error) {
 		p, err := s.Store.PostByRequest(ctx, app, c.Author.ID, c.ByBackend, c.RequestID)
 		if errors.Is(err, feed.ErrNotFound) {
@@ -47,6 +48,9 @@ func (h createPost) Handle(ctx context.Context, c CreatePost) (Made, error) {
 	}
 	if err := s.present(ctx, c.Author); err != nil {
 		return Made{}, err
+	}
+	if err := s.Apps.App(app).Bounds.CheckPost(p.Content); err != nil {
+		return first(err)
 	}
 	if p.Content, err = s.filterContent(app, p.Content); err != nil {
 		return first(err)
