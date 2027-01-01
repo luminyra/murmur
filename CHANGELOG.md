@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+Released as `v0.7.0`.
+
 ### Added
 
 - Bounds per app: `AppRules.bounds` of `UpdateApp` lowers how many characters a post and a comment have, how many attachments and tags a post has, and how many authors a user subscribes to. `AppSettings.highest` tells how high each may be: as before, 10,000 and 2,000 characters, 20 attachments, 10 tags, and `subscriptions.max_per_user`. An app that sets none works as before. Lower bounds hold for what is new, from users and the backend; posts, comments and subscriptions from before stay. Set none until every instance runs this version: one of the version before keeps to the highest, and drops them when it saves the rules of an app.
