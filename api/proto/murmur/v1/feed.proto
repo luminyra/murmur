@@ -268,7 +268,7 @@ message AddCommentRequest {
   string post_id = 1;
   // As that of CreatePostRequest; comments and posts have their own.
   string request_id = 2;
-  // 1 to 2,000 characters.
+  // 1 to 2,000 characters, or as many as the app takes.
   string text = 3;
   // The comment of the post that it answers, or empty.
   string reply_to = 4;

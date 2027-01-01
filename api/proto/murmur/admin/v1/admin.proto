@@ -390,6 +390,10 @@ message AppSettings {
   string ward_key_problem = 5;
   google.protobuf.Timestamp create_time = 6;
   google.protobuf.Timestamp update_time = 7;
+  // The highest that each of the rules' bounds may be. Those of texts,
+  // attachments and tags are murmur's own, and that of subscriptions is
+  // subscriptions.max_per_user of its configuration.
+  Bounds highest = 8;
 }
 
 // AppRules are what operators decide for an app.
@@ -410,6 +414,7 @@ message AppRules {
   // at most 30.
   repeated string report_kinds = 6;
   Limits limits = 7;
+  Bounds bounds = 8;
 }
 
 // ReactionKind is a reaction that users set on a post once each.
@@ -438,6 +443,23 @@ message Rate {
   int32 max = 1;
   // At most 31 days.
   int64 window_seconds = 2;
+}
+
+// Bounds are the most that an app takes, from its users and its backend. They
+// hold for what is new: posts, comments and subscriptions from before stay. One
+// that a request leaves out is as high as it may be.
+message Bounds {
+  // The characters of a post's text, from 1.
+  optional int32 post_text = 1;
+  // The characters of a comment, from 1.
+  optional int32 comment_text = 2;
+  // The attachments of a post. Zero takes none.
+  optional int32 attachments = 3;
+  // The tags of a post. Zero takes none.
+  optional int32 tags = 4;
+  // The authors that a user subscribes to, from 1. An app that leaves it out
+  // goes by the configuration, also when that changes.
+  optional int32 subscriptions = 5;
 }
 
 message GetAppRequest {

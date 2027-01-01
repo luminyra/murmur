@@ -332,7 +332,9 @@ func (x *Ref) GetTitle() string {
 // PostContent is what a post says. It never changes once posted.
 type PostContent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// At most 10,000 characters. A post has a text, an attachment or a ref.
+	// At most 10,000 characters, or as many as the app takes: operators may
+	// lower this, and the bounds of attachments and tags, for new posts. A post
+	// has a text, an attachment or a ref.
 	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
 	// At most 20, each key once.
 	Attachments []*Attachment `protobuf:"bytes,2,rep,name=attachments,proto3" json:"attachments,omitempty"`
