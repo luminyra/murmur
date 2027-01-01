@@ -13,7 +13,18 @@ function recording(...responses) {
 }
 
 test('only the reviewed user methods are exposed', () => {
-  assert.equal(Object.getOwnPropertyNames(MurmurClient.prototype).length - 1, 17)
+  assert.equal(Object.getOwnPropertyNames(MurmurClient.prototype).length - 1, 19)
+})
+
+test('lists takedowns and appeals against one', async () => {
+  const { options, calls } = recording()
+  const client = new MurmurClient(options)
+  await client.listTakedowns({ pageSize: 5 })
+  await client.appealTakedown({ id: 'pst/1', text: 'why' })
+  assert.deepEqual(calls.map(({ method, url, body }) => [method, String(url), body]), [
+    ['GET', 'https://gateway.test/api/v1/feed/takedowns?pageSize=5', undefined],
+    ['POST', 'https://gateway.test/api/v1/feed/takedowns/pst%2F1:appeal', '{"text":"why"}'],
+  ])
 })
 
 test('binds the HTTP path, body, credentials and abort signal', async () => {
