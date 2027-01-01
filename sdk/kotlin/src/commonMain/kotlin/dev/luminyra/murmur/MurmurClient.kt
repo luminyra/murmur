@@ -49,6 +49,12 @@ class MurmurClient(
     suspend fun reportComment(input: ReportCommentRequest): ReportCommentResponse =
         http.request("POST", "/v1/feed/posts/${segment(input.postId)}/comments/${segment(input.id)}/reports", json(input, "postId", "id"))
 
+    suspend fun listTakedowns(input: ListTakedownsRequest = ListTakedownsRequest()): ListTakedownsResponse =
+        http.request("GET", "/v1/feed/takedowns", json(input))
+
+    suspend fun appealTakedown(input: AppealTakedownRequest): Takedown =
+        http.request("POST", "/v1/feed/takedowns/${segment(input.id)}:appeal", json(input, "id"))
+
     suspend fun subscribe(input: SubscribeRequest): Subscription =
         http.request("PUT", "/v1/feed/subscriptions/${segment(input.userId)}", json(input, "userId"))
 
@@ -258,6 +264,43 @@ data class ReportCommentResponse(
 }
 
 @Serializable
+data class ListTakedownsRequest(
+    val pageSize: Int? = null,
+    val pageToken: String? = null,
+) {
+    override fun toString(): String = "ListTakedownsRequest([redacted])"
+}
+
+@Serializable
+data class ListTakedownsResponse(
+    val takedowns: List<Takedown>? = null,
+    val nextPageToken: String? = null,
+) {
+    override fun toString(): String = "ListTakedownsResponse([redacted])"
+}
+
+@Serializable
+data class AppealTakedownRequest(
+    val id: String,
+    val text: String? = null,
+) {
+    override fun toString(): String = "AppealTakedownRequest([redacted])"
+}
+
+@Serializable
+data class Takedown(
+    val id: String? = null,
+    val postId: String? = null,
+    val commentId: String? = null,
+    val content: PostContent? = null,
+    val time: String? = null,
+    val reason: String? = null,
+    val appeal: Appeal? = null,
+) {
+    override fun toString(): String = "Takedown([redacted])"
+}
+
+@Serializable
 data class SubscribeRequest(
     val userId: String,
 ) {
@@ -368,6 +411,17 @@ data class Report(
     val createTime: String? = null,
 ) {
     override fun toString(): String = "Report([redacted])"
+}
+
+@Serializable
+data class Appeal(
+    val text: String? = null,
+    val createTime: String? = null,
+    val settleTime: String? = null,
+    val granted: Boolean? = null,
+    val reply: String? = null,
+) {
+    override fun toString(): String = "Appeal([redacted])"
 }
 
 @Serializable

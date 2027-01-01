@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [sdk/kotlin 0.3.0, sdk/swift 0.2.0, sdk/typescript 0.2.0] - 2027-01-01
+
+Released as `sdk/kotlin/v0.3.0`, `sdk/swift/v0.2.0` and `sdk/typescript/v0.2.0`.
+
+### Added
+
+- clients: `listTakedowns` and `appealTakedown`. They need murmur v0.6.0.
+
 ## [sdk/go 0.2.0] - 2027-01-01
 
 Released as `sdk/go/v0.2.0`.

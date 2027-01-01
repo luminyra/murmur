@@ -49,6 +49,14 @@ extension MurmurClient {
         return try await request("POST", "/v1/feed/posts/\(segment(input.postId))/comments/\(segment(input.id))/reports", input, excluding: ["postId", "id"])
     }
 
+    public func listTakedowns(_ input: Murmur.ListTakedownsRequest = .init()) async throws -> Murmur.ListTakedownsResponse {
+        return try await request("GET", "/v1/feed/takedowns", input)
+    }
+
+    public func appealTakedown(_ input: Murmur.AppealTakedownRequest) async throws -> Murmur.Takedown {
+        return try await request("POST", "/v1/feed/takedowns/\(segment(input.id)):appeal", input, excluding: ["id"])
+    }
+
     public func subscribe(_ input: Murmur.SubscribeRequest) async throws -> Murmur.Subscription {
         return try await request("PUT", "/v1/feed/subscriptions/\(segment(input.userId))", input, excluding: ["userId"])
     }
@@ -406,6 +414,73 @@ extension Murmur {
         }
     }
 
+    public struct ListTakedownsRequest: Codable, Sendable {
+        public var pageSize: Int32?
+        public var pageToken: String?
+
+        public init(
+            pageSize: Int32? = nil,
+            pageToken: String? = nil
+        ) {
+            self.pageSize = pageSize
+            self.pageToken = pageToken
+        }
+    }
+
+    public struct ListTakedownsResponse: Codable, Sendable {
+        public var takedowns: [Takedown]?
+        public var nextPageToken: String?
+
+        public init(
+            takedowns: [Takedown]? = nil,
+            nextPageToken: String? = nil
+        ) {
+            self.takedowns = takedowns
+            self.nextPageToken = nextPageToken
+        }
+    }
+
+    public struct AppealTakedownRequest: Codable, Sendable {
+        public var id: String
+        public var text: String?
+
+        public init(
+            id: String,
+            text: String? = nil
+        ) {
+            self.id = id
+            self.text = text
+        }
+    }
+
+    public struct Takedown: Codable, Sendable {
+        public var id: String?
+        public var postId: String?
+        public var commentId: String?
+        public var content: PostContent?
+        public var time: String?
+        public var reason: String?
+        public var appeal: Appeal?
+
+        public init(
+            id: String? = nil,
+            postId: String? = nil,
+            commentId: String? = nil,
+            content: PostContent? = nil,
+            time: String? = nil,
+            reason: String? = nil,
+            appeal: Appeal? = nil
+        ) {
+            self.id = id
+            self.postId = postId
+            self.commentId = commentId
+            self.content = content
+            self.time = time
+            self.reason = reason
+            self.appeal = appeal
+        }
+    }
+
     public struct SubscribeRequest: Codable, Sendable {
         public var userId: String
 
@@ -605,6 +680,28 @@ extension Murmur {
             self.id = id
             self.kind = kind
             self.createTime = createTime
+        }
+    }
+
+    public struct Appeal: Codable, Sendable {
+        public var text: String?
+        public var createTime: String?
+        public var settleTime: String?
+        public var granted: Bool?
+        public var reply: String?
+
+        public init(
+            text: String? = nil,
+            createTime: String? = nil,
+            settleTime: String? = nil,
+            granted: Bool? = nil,
+            reply: String? = nil
+        ) {
+            self.text = text
+            self.createTime = createTime
+            self.settleTime = settleTime
+            self.granted = granted
+            self.reply = reply
         }
     }
 

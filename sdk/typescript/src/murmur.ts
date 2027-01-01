@@ -66,6 +66,15 @@ export class MurmurClient {
     return this.#http.request('POST', `/v1/feed/posts/${segment(postId)}/comments/${segment(id)}/reports`, rest, { signal })
   }
 
+  listTakedowns(input: Murmur.ListTakedownsRequest = {}, signal?: AbortSignal): Promise<Murmur.ListTakedownsResponse> {
+    return this.#http.request('GET', `/v1/feed/takedowns`, input, { signal })
+  }
+
+  appealTakedown(input: Murmur.AppealTakedownRequest, signal?: AbortSignal): Promise<Murmur.Takedown> {
+    const { id, ...rest } = input
+    return this.#http.request('POST', `/v1/feed/takedowns/${segment(id)}:appeal`, rest, { signal })
+  }
+
   subscribe(input: Murmur.SubscribeRequest, signal?: AbortSignal): Promise<Murmur.Subscription> {
     const { userId, ...rest } = input
     return this.#http.request('PUT', `/v1/feed/subscriptions/${segment(userId)}`, rest, { signal })
@@ -218,6 +227,31 @@ export namespace Murmur {
     duplicate?: boolean
   }
 
+  export interface ListTakedownsRequest {
+    pageSize?: number
+    pageToken?: string
+  }
+
+  export interface ListTakedownsResponse {
+    takedowns?: Takedown[]
+    nextPageToken?: string
+  }
+
+  export interface AppealTakedownRequest {
+    id: string
+    text?: string
+  }
+
+  export interface Takedown {
+    id?: string
+    postId?: string
+    commentId?: string
+    content?: PostContent
+    time?: string
+    reason?: string
+    appeal?: Appeal
+  }
+
   export interface SubscribeRequest {
     userId: string
   }
@@ -292,6 +326,14 @@ export namespace Murmur {
     id?: string
     kind?: string
     createTime?: string
+  }
+
+  export interface Appeal {
+    text?: string
+    createTime?: string
+    settleTime?: string
+    granted?: boolean
+    reply?: string
   }
 
   export interface Attachment {
