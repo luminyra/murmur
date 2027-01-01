@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [api 0.4.0] - 2027-01-01
+
+Released as `api/v0.4.0`.
+
+### Added
+
+- api: `AppRules.bounds`, `AppSettings.highest` and the message `Bounds`. Servers before `v0.7.0` do not know them.
+
 ## [0.6.0] - 2027-01-01
 
 Released as `v0.6.0`.
