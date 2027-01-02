@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The connection of a request refused for its token closes at once, without waiting for the rest of the body.
+
 ## [0.7.0] - 2027-01-01
 
 Released as `v0.7.0`.
