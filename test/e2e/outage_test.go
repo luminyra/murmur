@@ -76,6 +76,7 @@ func (e *env) published(typ event.Type, want int) {
 // starts it again: murmur is ready and takes posts throughout, and what
 // happened meanwhile is told once there is a connection.
 func TestNATSOutages(t *testing.T) {
+	t.Parallel()
 	server := newNATS(t)
 	e := startOn(t, server, settings{})
 

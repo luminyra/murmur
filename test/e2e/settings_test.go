@@ -90,6 +90,7 @@ func (d *desk) update(id string, change func(*adminv1.UpdateAppRequest)) (*admin
 // An app of ward is added, called at once and on another replica, changed, turned
 // off and deleted, and no answer but one has its key.
 func TestAppSettings(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	for id, want := range map[string]string{"": invalid, "a/b": invalid, "nobody": invalid, consoleApp: invalid, shop: "MURMUR_APP_EXISTS"} {
 		_, err := d.CreateApp(d.setter, &adminv1.CreateAppRequest{AppId: id})
@@ -246,6 +247,7 @@ func TestAppSettings(t *testing.T) {
 // A reaction that was set while its kind was private stays known to its user
 // alone when the kind becomes public, until they set it anew.
 func TestPrivateReactionMadePublic(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	post := d.post("ann", murmursdk.Everyone("text"))
 	kind := func(private bool) {
@@ -332,6 +334,7 @@ func TestPrivateReactionMadePublic(t *testing.T) {
 // The webhook of an app moves, is turned off and deleted while murmur runs, and
 // its secrets are never shown.
 func TestWebhookSettings(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	hook := func() *adminv1.WebhookSettings {
 		t.Helper()
@@ -404,6 +407,7 @@ func TestWebhookSettings(t *testing.T) {
 
 // Word lists are checked when they are saved.
 func TestWordListSettings(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	const off, reject = adminv1.WordListMode_WORD_LIST_MODE_OFF, adminv1.WordListMode_WORD_LIST_MODE_REJECT
 	now := must[*adminv1.WordList](t)(d.GetWordList(d.viewer, &adminv1.GetWordListRequest{AppId: shop}))
@@ -428,6 +432,7 @@ func TestWordListSettings(t *testing.T) {
 }
 
 func TestRetryAfterWordListChange(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	publish := func(id string) (*murmurv1.CreatePostResponse, error) {
 		return d.CreatePost(d.as("ann"), &murmurv1.CreatePostRequest{RequestId: id, Content: murmursdk.Everyone("a badword")})
@@ -467,6 +472,7 @@ func TestRetryAfterWordListChange(t *testing.T) {
 // What cannot be used of one app holds nothing else back: it goes on as before,
 // or alone stands still when there is no before, and a save repairs it.
 func TestBrokenSettings(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	must[*adminv1.WordList](t)(d.SaveWordList(d.setter, &adminv1.SaveWordListRequest{AppId: shop, Mode: adminv1.WordListMode_WORD_LIST_MODE_MASK, Words: "badword\n"}))
 	d.sql(`UPDATE apps SET settings = '{"machines": 5}' WHERE app_id = 'shop'`)
@@ -537,6 +543,7 @@ func TestBrokenSettings(t *testing.T) {
 // Somebody who can only write to the database cannot have what is sealed there
 // opened beside other settings or in another row.
 func TestMovedSecrets(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	thief := startPosts(t)
 	saved := must[*adminv1.WebhookSettings](t)(d.SaveWebhook(d.setter, &adminv1.SaveWebhookRequest{
@@ -568,6 +575,7 @@ func TestMovedSecrets(t *testing.T) {
 
 // Without rules, a change is refused, and does not turn all of them off.
 func TestUpdateNeedsRules(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	was := d.app(shop)
 	_, err := d.UpdateApp(d.setter, &adminv1.UpdateAppRequest{AppId: shop, Revision: was.GetRevision(), Enabled: true})
@@ -580,6 +588,7 @@ func TestUpdateNeedsRules(t *testing.T) {
 // Nothing begins in an app that was deleted a moment ago, as a replica that has
 // not heard of it yet would have it: nobody would ever delete it.
 func TestAppGone(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	// Without a new revision, this murmur does not look again.
 	if _, err := d.db.ExecContext(t.Context(), "DELETE FROM apps WHERE app_id = $1", blog); err != nil {
@@ -598,6 +607,7 @@ func TestAppGone(t *testing.T) {
 
 // Of those who save at the same time, one does, and the others are told.
 func TestSettingsAtOnce(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	now := d.app(shop)
 	var saved, refused atomic.Int32
@@ -624,6 +634,7 @@ func TestSettingsAtOnce(t *testing.T) {
 // A new key of [secrets] seals everything again at the start, and with the wrong
 // one murmur starts and says so.
 func TestRotateSecrets(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{moved: "[ward.secret_keys]\nshop = \"sk_shop\"\n"})
 	raw, err := os.ReadFile(d.config)
 	if err != nil {
@@ -663,6 +674,7 @@ func TestRotateSecrets(t *testing.T) {
 
 // murmur import says what it would do and does it once, all or nothing.
 func TestImport(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	dir := t.TempDir()
 	vars := map[string]string{} // of the environment.

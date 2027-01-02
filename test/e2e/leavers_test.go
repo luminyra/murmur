@@ -60,6 +60,7 @@ func wardID(n int) string { return fmt.Sprintf("0193c3b0-0000-7000-8000-%012d", 
 // ward deleted a user and a machine without murmur hearing of it, and an
 // operator has murmur delete what they left.
 func TestDeleteUsers(t *testing.T) {
+	t.Parallel()
 	here, gone, agent, silent := wardID(1), wardID(2), "machine_"+wardID(3), wardID(4)
 	ward := wardOf(t, shop, "sk_1", here)
 	e := startWith(t, settings{moved: "[ward.secret_keys]\nshop = \"sk_1\"\n"})

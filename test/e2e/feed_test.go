@@ -17,6 +17,7 @@ import (
 // Any number of calls at once, on two replicas: each user's reaction counts
 // once, and is told of once, and each request makes one post or comment.
 func TestConcurrency(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	replicas := []murmurv1.FeedServiceClient{e, e.connect(e.run())}
 	post := e.post("ann", murmursdk.Everyone("text"))
@@ -158,6 +159,7 @@ func TestConcurrency(t *testing.T) {
 // Every list, in pages of any size, holds each row once and in order, also
 // when rows share a time and when new ones come meanwhile.
 func TestPaging(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	ctx := e.as("vic")
 	e.members("team", 1, "vic")
@@ -326,6 +328,7 @@ func TestPaging(t *testing.T) {
 
 // What a post and its comments hold, and what becomes of them.
 func TestPostsAndComments(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	content := &murmurv1.PostContent{
 		Text: "  line\r\nline  ", Attachments: []*murmurv1.Attachment{{Key: "ann/1.webp", ContentType: "image/webp"}}, Tags: []string{"#Go Lang", "golang"},

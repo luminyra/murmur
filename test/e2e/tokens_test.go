@@ -21,6 +21,7 @@ import (
 // The token of a session that ward ended, or of a user that it disabled, is
 // refused at once, also by a murmur that started after.
 func TestEndedSession(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	if _, err := e.js.CreateStream(t.Context(), jetstream.StreamConfig{Name: "WARD_EVENTS", Subjects: []string{"ward.events.>"}}); err != nil {
 		t.Fatal(err)
@@ -58,6 +59,7 @@ func TestEndedSession(t *testing.T) {
 // A body without an end: who has no token hears so at once, and the
 // connection ends.
 func TestNobodysBody(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	send := func(authorization string) (*bufio.Reader, time.Time) {
 		c, err := new(net.Dialer).DialContext(t.Context(), "tcp", e.addrs["http"].String())

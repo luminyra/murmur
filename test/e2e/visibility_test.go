@@ -17,6 +17,7 @@ const (
 
 // Who sees which post, in every call that names or lists one.
 func TestVisibility(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	// ann writes. bo is her friend, cy in the team, dee both, flo a
 	// stranger; hal is both, but hidden from her; ivy was a friend.
@@ -169,6 +170,7 @@ func TestVisibility(t *testing.T) {
 
 // Two hidden users see nothing of each other on what a third shows both.
 func TestHiddenPairs(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	post := e.post("ann", murmursdk.Everyone("text"))
 	other := e.post("ann", murmursdk.Everyone("other"))
@@ -235,6 +237,7 @@ func TestHiddenPairs(t *testing.T) {
 
 // Nothing of one app reaches another, though they share their users.
 func TestAppsApart(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	e.members("team", 1, "ann", "bo")
 	if _, err := e.blog.ReplaceMembers(t.Context(), "team", 1, []string{"bo"}); err != nil {

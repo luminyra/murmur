@@ -125,6 +125,7 @@ func (d *desk) told(typ event.Type, id string) []told {
 // Every method of AdminService as everyone who might try it, and the other
 // services with an operator's token.
 func TestAdminAccess(t *testing.T) {
+	t.Parallel()
 	e := startWith(t, settings{more: withConsole})
 	conn := e.dial()
 	code := func(headers map[string]string, method string) codes.Code {
@@ -235,6 +236,7 @@ func TestAdminAccess(t *testing.T) {
 // Without console.app there is no AdminService, and without reports nobody
 // reports.
 func TestAdminOff(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	token := e.operator("root", "murmur.admin")
 	ctx := metadata.AppendToOutgoingContext(t.Context(), "authorization", "Bearer "+token)
@@ -251,6 +253,7 @@ func TestAdminOff(t *testing.T) {
 // Lists by author, audience, day and state, in pages; what they withhold;
 // and what opening something leaves in the audit log.
 func TestAdminPosts(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{app: withReports})
 	d.members("team", 1, "ann", "bo")
 	must[murmursdk.Outcome](t)(d.shop.PutAudience(t.Context(), "team", murmursdk.Settings{Posting: murmursdk.PostingMembers}, 1))
@@ -485,6 +488,7 @@ func TestAdminPosts(t *testing.T) {
 
 // With read_posts = "reported", operators read what was reported alone.
 func TestReadReported(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{app: withReports, more: `read_posts = "reported"`})
 	if l := must[*adminv1.ListAppsResponse](t)(d.ListApps(d.viewer, &adminv1.ListAppsRequest{})); !l.GetReportedOnly() || len(l.GetApps()[1].GetReportKinds()) != 3 || l.GetApps()[0].GetReportsEnabled() {
 		t.Errorf("apps: %v", l)
@@ -546,6 +550,7 @@ func TestReadReported(t *testing.T) {
 // An operator takes down as the backend does, events and all, under their
 // own name.
 func TestAdminTakeDown(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{app: withReports})
 	post, kept := d.post("ann", murmursdk.Everyone("text")), d.post("ann", murmursdk.Everyone("text"))
 	comment := d.comment("bo", kept, "")
@@ -597,6 +602,7 @@ func TestAdminTakeDown(t *testing.T) {
 // Users report what they see, once while it is open; operators find the
 // reports by what they are about, and settle all of them at once.
 func TestReports(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{app: withReports})
 	d.members("team", 1, "ann", "bo", "cy")
 	must[murmursdk.Outcome](t)(d.shop.PutAudience(t.Context(), "team", murmursdk.Settings{Posting: murmursdk.PostingMembers}, 1))
@@ -856,6 +862,7 @@ func TestReports(t *testing.T) {
 // Reports are limited as everything else is; the same one again is not
 // counted.
 func TestReportLimit(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{app: `limits = { posts = { max = 0 }, reports = { max = 2, window = "1h" } }
 reports = { enabled = true, kinds = ["spam"] }`})
 	var got []string
@@ -872,6 +879,7 @@ reports = { enabled = true, kinds = ["spam"] }`})
 // Of a user whom ward deleted, nothing is left in the reports: the cases
 // about them go, and what they reported stays without them.
 func TestReportsOfDeletedUser(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{app: withReports})
 	theirs, other := d.post("gone", murmursdk.Everyone(secretText)), d.post("ann", murmursdk.Everyone("text"))
 	comment := d.comment("gone", other, "")
@@ -920,6 +928,7 @@ func TestReportsOfDeletedUser(t *testing.T) {
 
 // The overview of an app, what one user did, and the audit log in pages.
 func TestAdminOverview(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{app: withReports})
 	d.members("team", 1, "ann")
 	must[murmursdk.Outcome](t)(d.shop.PutAudience(t.Context(), "team", murmursdk.Settings{Posting: murmursdk.PostingMembers}, 1))
@@ -1012,6 +1021,7 @@ func TestAdminOverview(t *testing.T) {
 }
 
 func TestAppeals(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{app: withReports})
 	d.members("team", 1, "ann", "bo")
 	must[murmursdk.Outcome](t)(d.shop.PutAudience(t.Context(), "team", murmursdk.Settings{Posting: murmursdk.PostingMembers}, 1))
@@ -1119,6 +1129,7 @@ func TestAppeals(t *testing.T) {
 }
 
 func TestNoTakedownsWithoutReports(t *testing.T) {
+	t.Parallel()
 	d := openDesk(t, settings{})
 	id := d.post("ann", murmursdk.Everyone("text"))
 	must[*adminv1.Post](t)(d.TakeDownPost(d.admin, &adminv1.TakeDownPostRequest{AppId: shop, Id: id, Reason: "rule 1"}))

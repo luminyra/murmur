@@ -17,6 +17,7 @@ import (
 // What was deleted is remembered for a while without its content, so that a
 // late retry finds it, and then forgotten; what is not deleted stays.
 func TestExpire(t *testing.T) {
+	t.Parallel()
 	db, s := open(t)
 	now := time.Now()
 	s.Now = func() time.Time { return now }
@@ -84,6 +85,7 @@ func TestExpire(t *testing.T) {
 
 // Every input of the backend's calls is checked before anything changes.
 func TestBounds(t *testing.T) {
+	t.Parallel()
 	db, s := open(t)
 	long := strings.Repeat("x", feed.MaxID+1)
 	on := feed.State{On: true, Revision: 1}

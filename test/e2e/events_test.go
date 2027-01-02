@@ -33,6 +33,7 @@ const secretText = "xyzzy"
 // Everything that happens is told once by NATS and by webhook, with who may
 // want to know, and never what anyone wrote.
 func TestEvents(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	e.hook.mu.Lock()
 	e.hook.fail = 2 // the endpoint is down at first
@@ -234,6 +235,7 @@ func encode(v any) []byte {
 // What a user leaves whom ward deleted goes, in batches of three, whether
 // ward tells of it over NATS or by webhook; and nothing else does.
 func TestDeletedUser(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	if _, err := e.js.CreateStream(t.Context(), jetstream.StreamConfig{Name: "WARD_EVENTS", Subjects: []string{"ward.events.>"}}); err != nil {
 		t.Fatal(err)
@@ -338,6 +340,7 @@ func TestDeletedUser(t *testing.T) {
 // Everything of an app goes that ward deleted, used or not, and nothing of
 // another; what ward still has stays, whatever an event says of it.
 func TestDeletedApp(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	if _, err := e.js.CreateStream(t.Context(), jetstream.StreamConfig{Name: "WARD_EVENTS", Subjects: []string{"ward.events.>"}}); err != nil {
 		t.Fatal(err)
@@ -425,6 +428,7 @@ func TestDeletedApp(t *testing.T) {
 // again, and ward does not tell of it twice: once murmur's consumers of
 // ward's stream are deleted, murmur hears it all again, as the README says.
 func TestDeletedUserAfterRestore(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	stream, err := e.js.CreateStream(t.Context(), jetstream.StreamConfig{Name: "WARD_EVENTS", Subjects: []string{"ward.events.>"}})
 	if err != nil {
@@ -465,6 +469,7 @@ func TestDeletedUserAfterRestore(t *testing.T) {
 // The secrets of ward's webhooks change without a restart; other changes
 // wait for one.
 func TestReload(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	next := hail.NewSecret()
 	config, err := os.ReadFile(e.config)

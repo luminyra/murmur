@@ -44,6 +44,7 @@ func signed(t testing.TB, app, user string) map[string]string {
 // Who may call what: users and machines by token or gateway, backends by
 // key, also in the place of a user; over gRPC and HTTP/JSON alike.
 func TestCallers(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	const machine = "machine_0b6f0e7a-6c1d-4d6e-9c51-2f0a3b1c4d5e"
 	post := e.post("ann", murmursdk.Everyone("text"))
@@ -195,6 +196,7 @@ func TestCallers(t *testing.T) {
 
 // Word lists mask or refuse, and reload; limits hold over two replicas.
 func TestSafety(t *testing.T) {
+	t.Parallel()
 	words := filepath.Join(t.TempDir(), "words.txt")
 	if err := os.WriteFile(words, []byte("badword\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -291,6 +293,7 @@ limits = { posts = { max = 5, window = "1h" }, comments = { max = 2, window = "1
 // A murmur that starts late, or lost what it was told, is brought up to date
 // by sending it everything again, whatever it has.
 func TestResync(t *testing.T) {
+	t.Parallel()
 	e := startWith(t, settings{})
 	// What the app knows, each with the version of its row; blog's backend
 	// writes the subscriptions.

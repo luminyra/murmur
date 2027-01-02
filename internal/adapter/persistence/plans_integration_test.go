@@ -95,6 +95,7 @@ const mostPages = 40_000
 // No list reads a whole table, whether PostgreSQL plans for the arguments
 // or, after a statement ran a few times, for any.
 func TestPlans(t *testing.T) {
+	t.Parallel()
 	db := casktest.Open(t, databaseURL, migrations.FS)
 	conn, err := db.Pool().Conn(t.Context())
 	if err != nil {

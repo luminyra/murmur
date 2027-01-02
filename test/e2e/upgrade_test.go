@@ -21,6 +21,7 @@ import (
 // The upgrade runs on the released migration in testdata, before the same
 // import and server start as a fresh installation.
 func TestUpgradeV010(t *testing.T) {
+	t.Parallel()
 	words := filepath.Join(t.TempDir(), "words.txt")
 	if err := os.WriteFile(words, []byte("badword\n"), 0o600); err != nil {
 		t.Fatal(err)

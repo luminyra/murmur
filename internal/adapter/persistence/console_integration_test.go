@@ -19,6 +19,7 @@ import (
 // A page of something rare looks at so many rows and no more, and the pages
 // after it find the rest.
 func TestRarePages(t *testing.T) {
+	t.Parallel()
 	db, _ := open(t)
 	if _, err := db.Pool().ExecContext(t.Context(), `INSERT INTO posts (app_id, id, author, by_backend, request_id, text, visibility, audience_keys, created_at)
 		SELECT 'shop', 'p' || lpad(i::text, 5, '0'), 'ann', false, 'r' || i, '', 2, CASE WHEN i IN (1, 2, 11000) THEN ARRAY[7::bigint] ELSE '{}' END, timestamptz '2026-01-01' + i * interval '1 second'
@@ -58,6 +59,7 @@ type noAudit struct{ console.Auditor }
 // Settled cases go with their reports after retention.reports, and the open
 // ones stay; of a race between a report and a deletion one comes first.
 func TestReportsKept(t *testing.T) {
+	t.Parallel()
 	db, s := open(t)
 	now := time.Now()
 	s.Now = func() time.Time { return now }

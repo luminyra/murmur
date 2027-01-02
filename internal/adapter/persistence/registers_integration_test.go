@@ -162,6 +162,7 @@ func send(ctx context.Context, s *feeds.Service, name string, c change, part int
 // The changes of an audience come to the same whatever the order in which
 // they arrive, however often, and also when they arrive at once.
 func TestAudienceConverges(t *testing.T) {
+	t.Parallel()
 	db, s := open(t)
 	users := []string{"u1", "u2", "u3", "u4", "u5"}
 	type call struct {
@@ -231,6 +232,7 @@ func TestAudienceConverges(t *testing.T) {
 // Pairs and subscriptions settle on the highest revision, in any order, and
 // the counts are those of the rows.
 func TestPairsAndSubscriptionsConverge(t *testing.T) {
+	t.Parallel()
 	db, s := open(t)
 	users := []string{"u1", "u2", "u3", "u4"}
 	r := rand.New(rand.NewPCG(1, 2))
@@ -299,6 +301,7 @@ func TestPairsAndSubscriptionsConverge(t *testing.T) {
 
 // What each item of a call came to.
 func TestOutcomes(t *testing.T) {
+	t.Parallel()
 	_, s := open(t)
 	s.MaxMembers, s.MaxSubscriptions = 2, 1
 	member := func(user string, on bool, revision int64) feeds.Membership {
@@ -381,6 +384,7 @@ func TestOutcomes(t *testing.T) {
 // A bound that an app lowers holds for what is new, from its users and its
 // backend alike. What was taken before stays, and a retry of it returns it.
 func TestLoweredBounds(t *testing.T) {
+	t.Parallel()
 	_, s := open(t)
 	ctx, me := t.Context(), feeds.User{App: "users", ID: "u1"}
 	long := feed.Content{Text: "long", Tags: []string{"a", "b"}, Visibility: feed.Everyone}
@@ -428,6 +432,7 @@ func TestLoweredBounds(t *testing.T) {
 // An audience of 100,000 members: replaced in parts that arrive in any
 // order, changed, read and deleted.
 func TestLargeAudience(t *testing.T) {
+	t.Parallel()
 	db, s := open(t)
 	const parts = 10
 	users := make([]string, 100_000)
@@ -495,6 +500,7 @@ func TestLargeAudience(t *testing.T) {
 
 // Every part of an audience belongs to its app.
 func TestAudiencesByApp(t *testing.T) {
+	t.Parallel()
 	_, s := open(t)
 	s.Apps = served{app: s.Apps.App(app), "blog": {}}
 	for _, a := range []string{app, "blog"} {

@@ -12,7 +12,7 @@ if [ "$#" -gt 0 ]; then shift; fi
 export GOWORK=${GOWORK:-off}
 
 if [ -n "${MURMUR_TEST_DATABASE_URL:-}" ]; then
-    exec "$go_bin" test -p 3 -race -count=1 -tags=integration "$@" ./...
+    exec "$go_bin" test -p 3 -race -count=1 -parallel=4 -tags=integration "$@" ./...
 fi
 
 project=murmur-integration-$(openssl rand -hex 6)
@@ -47,4 +47,4 @@ database=$(compose port postgres 5432)
 MURMUR_TEST_DATABASE_URL="postgres://murmur:$password@$database/murmur?sslmode=disable"
 export MURMUR_TEST_DATABASE_URL
 
-"$go_bin" test -p 3 -race -count=1 -tags=integration "$@" ./...
+"$go_bin" test -p 3 -race -count=1 -parallel=4 -tags=integration "$@" ./...
