@@ -3,13 +3,16 @@ package rpc
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
 
+	"github.com/luminyra/dock/httptools"
 	"github.com/luminyra/trans"
 	"github.com/luminyra/trans/rpc/mw"
 	"github.com/luminyra/wake"
 	ward "github.com/luminyra/ward/sdk/go"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 )
 
 // adminPrefix begins the methods of AdminService, which only operators call.
@@ -86,8 +89,18 @@ func (o *Operators) authorize(ctx context.Context, method string) (context.Conte
 	case !op.Admin:
 		return ctx, errViewerOnly
 	}
-	ctx = wake.WithOrigin(ctx, wake.Origin{Actor: wake.UserActor(op.ID), Client: wake.Client{IP: mw.PeerIP(ctx)}})
+	ctx = wake.WithOrigin(ctx, wake.Origin{Actor: wake.UserActor(op.ID), Client: wake.Client{IP: mw.PeerIP(ctx), UserAgent: mcpClient(ctx)}})
 	return context.WithValue(ctx, operatorKey{}, op), nil
+}
+
+// mcpClient is what the audit log has of the client of a call that came over
+// MCP: "mcp" and the client's name for itself. It is empty for any other call.
+func mcpClient(ctx context.Context) string {
+	md, _ := metadata.FromIncomingContext(ctx)
+	if !slices.Contains(md.Get(httptools.HeaderVia), "mcp") {
+		return ""
+	}
+	return strings.TrimSpace("mcp " + strings.Join(md.Get(httptools.HeaderClient), " "))
 }
 
 // middleware authenticates and authorizes the calls of AdminService. A

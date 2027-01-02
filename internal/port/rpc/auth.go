@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/luminyra/dock/httptools"
 	"github.com/luminyra/murmur/internal/application/feeds"
 	"github.com/luminyra/murmur/internal/application/settings"
 	"github.com/luminyra/murmur/internal/domain/feed"
@@ -98,8 +99,9 @@ type Auth struct {
 }
 
 // ForwardHeaders are the headers that the HTTP gateway passes on to the
-// RPCs: a gateway's signed identity, and the user a backend acts for.
-var ForwardHeaders = append(slices.Clone(ward.GatewayHeaders), UserHeader)
+// RPCs: a gateway's signed identity, the user a backend acts for, and that an
+// operator's call came over MCP, from which client.
+var ForwardHeaders = append(slices.Clone(ward.GatewayHeaders), UserHeader, httptools.HeaderVia, httptools.HeaderClient)
 
 type backendKey struct{}
 

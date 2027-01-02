@@ -246,6 +246,9 @@ func TestAdminOff(t *testing.T) {
 	if c, _ := e.call(http.MethodGet, "/v1/admin/operator", bearer(token), nil); c != http.StatusNotFound {
 		t.Errorf("HTTP: %d", c)
 	}
+	if c := e.mcpStatus(token); c != http.StatusNotFound {
+		t.Errorf("MCP: %d", c)
+	}
 	_, err := e.ReportPost(e.as("bo"), &murmurv1.ReportPostRequest{PostId: e.post("ann", murmursdk.Everyone("x")), Kind: "spam"})
 	e.expect("a report where they are off", err, "MURMUR_REPORTS_OFF")
 }

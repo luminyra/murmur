@@ -281,6 +281,14 @@ read_posts = "all"                         # or "reported"
 - **Taking down** does what the backend's deletion does, events included. Its `deletedBy` is `backend`, as receivers know it, with `operator: true` beside it.
 - **Lists** are read from indexes, in pages. One that filters what no index has together, such as an author's posts for an audience, looks at 5,000 rows a page at most: a page may then be short, or empty, and still have a next one.
 
+### For an AI
+
+With `console.app` set, `/console/mcp` on `http.addr` serves the same operations as tools over MCP (Streamable HTTP), one for each method of `AdminService`, such as `list_cases` and `take_down_post`. Deck's [MCP endpoint](https://github.com/luminyra/deck#mcp-operate-deck-from-an-ai) reaches it there; an MCP client of your own can too.
+
+- **It is the operator's own access.** It takes the same token of `console.app`, and a tool call goes through the API above in the operator's name. Roles, what is withheld, revisions and the audit log are the same. Whoever signs in may list the tools.
+- **Nothing is asked twice.** A tool that deletes, or settles a case, is marked destructive, and takes effect at once.
+- **The audit log** has such a call with `mcp` and the client's name as the `user_agent` in `murmur_audit`.
+
 ## Apps
 
 Which apps of ward murmur serves, and how, is in the database. Operators change it on the [console](#operators)'s page Settings, or with `AdminService`, while murmur runs, and a change holds for every replica within about a second.
@@ -364,7 +372,7 @@ gRPC on `grpc.addr` and HTTP/JSON on `http.addr`, from [api/proto/murmur/v1](api
 |---|---|---|
 | `FeedService` | `/v1/feed/…` | Users with ward's access tokens or quay's signed identity; machines, where the app sets `machines`; backends with a key in the place of the user in the `Murmur-User-Id` header, who then see and may do what that user may |
 | `BackendService` | `/v1/backend/…` | Backends with one of the app's `murmur_sk_` keys, which names the app |
-| `AdminService` | `/v1/admin/…` | [Operators](#operators) with ward's access tokens of `console.app` and a role, when it is set |
+| `AdminService` | `/v1/admin/…`, and [as MCP tools](#for-an-ai) `/console/mcp` | [Operators](#operators) with ward's access tokens of `console.app` and a role, when it is set |
 
 | `FeedService` | HTTP |
 |---|---|
